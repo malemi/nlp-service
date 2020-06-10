@@ -1,0 +1,2 @@
+PORT=8999
+LOG_LEVEL=debug
