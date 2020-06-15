@@ -23,7 +23,13 @@ pytest --capture=no
 eg
 
 ```
-curl -X GET -H "key: pippo" localhost:8000/extract/ -d '{"text": "domani a questora",  "language": "it", "entity_types": ["DATETIME"]}'
+PORT=8000
+HOST=localhost
+KEY=simple_key
+# Check:
+curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/"
+
+curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "domani a questora",  "language": "it", "entity_types": ["DATETIME"]}'
 ```
 
 # Credits
