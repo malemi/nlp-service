@@ -4,7 +4,7 @@ from typing import Optional, Tuple, Dict
 from langid.langid import LanguageIdentifier, model
 import dateparser
 import arrow
-import dateutil
+from dateutil import tz
 import re
 import os
 #import datetime
@@ -50,7 +50,7 @@ class Extractor:
             then  service_type=in_house and necessary_variables={datetime}
 
     """
-    def __init__(self,  timezone: dateutil.tz.tz.tzfile = dateutil.tz.gettz('Europe/Rome')):
+    def __init__(self,  timezone: str ='Europe/Rome'):
         self.timezone = timezone
         self.day = (8, 0, 16*60)  # dalle 08:00 a mezzanotte (+16 ore)
         self.morning = (9, 0, 4*60)
@@ -139,22 +139,28 @@ class Extractor:
                                     "sera": lambda: self.evening,
                                     "per cena": lambda: self.evening,
                                     "notte": lambda: self.night,
-                                    "adesso": lambda: Extractor.just_now(),
-                                    "immediatamente": lambda: Extractor.just_now(),
-                                    "il prima possibile": lambda: Extractor.just_now(),
-                                    "subito": lambda: Extractor.just_now()},
+                                    "adesso": lambda: Extractor.just_now(time_range=self.exact_time_timerange,
+                                                                         timezone=self.timezone),
+                                    "immediatamente": lambda: Extractor.just_now(time_range=self.exact_time_timerange,
+                                                                                 timezone=self.timezone),
+                                    "il prima possibile": lambda: Extractor.just_now(time_range=self.exact_time_timerange,
+                                                                                     timezone=self.timezone),
+                                    "subito": lambda: Extractor.just_now(time_range=self.exact_time_timerange,
+                                                                         timezone=self.timezone)},
                              "en": {"morning": lambda: self.morning,
                                     "for lunch": lambda: self.lunch,
                                     "afternoon": lambda: self.afternoon,
                                     "evening": lambda: self.evening,
                                     "night": lambda: self.night,
-                                    "as soon as possible": lambda: Extractor.just_now()},
+                                    "as soon as possible": lambda: Extractor.just_now(time_range=self.exact_time_timerange,
+                                                                                      timezone=self.timezone)},
                              "fr": {"matin": lambda: self.morning,
                                     "pour le déjeuner": lambda: self.lunch,
                                     "après-midi": lambda: self.afternoon,
                                     "soirée": lambda: self.evening,
                                     "nuit": lambda: self.night,
-                                    "dès que possible": lambda: Extractor.just_now()}
+                                    "dès que possible": lambda: Extractor.just_now(time_range=self.exact_time_timerange,
+                                                                                   timezone=self.timezone)}
                              }
 
         # If there is a number and am_pm, eg 8 di mattina
@@ -276,13 +282,13 @@ class Extractor:
         return -1, -1, -1
 
     @staticmethod
-    def just_now(time_range: int = 60):
-        now_ = arrow.utcnow()
+    def just_now(time_range: int, timezone: str):
+        now_ = arrow.utcnow().to(tz.gettz(timezone))
         return now_.datetime.hour, now_.datetime.minute, time_range
 
     @staticmethod
-    def today():
-        now_ = arrow.now()
+    def today(timezone: str):
+        now_ = arrow.now().to(tz.gettz(timezone))
         return now_.datetime.hour, now_.datetime.minute, 60*(24 - now_.datetime.hour)
 
     def humanize_arrow(self, date: arrow.arrow,
@@ -290,6 +296,8 @@ class Extractor:
                        round_to_five: bool = True):
         if language is None:
             language = self.language
+
+        date = date.to(tz.gettz(self.timezone))
 
         date += arrow.arrow.timedelta(minutes=5)
         date -= arrow.arrow.timedelta(minutes=date.minute % 10,
