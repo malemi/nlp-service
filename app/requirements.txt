@@ -10,8 +10,8 @@ arrow>=0.15.5
 pytest==5.4.1
 requests==2.23.0
 spacy==2.2.4
-https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-2.2.0/en_core_web_sm-2.2.0.tar.gz#egg=en_core_web_sm
-https://github.com/explosion/spacy-models/releases/download/it_core_news_sm-2.2.0/it_core_news_sm-2.2.0.tar.gz#egg=it_core_news_sm
+#https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-2.2.0/en_core_web_sm-2.2.0.tar.gz#egg=en_core_web_sm
+#https://github.com/explosion/spacy-models/releases/download/it_core_news_sm-2.2.0/it_core_news_sm-2.2.0.tar.gz#egg=it_core_news_sm
 dateparser==0.7.4
 langid==1.1.6
 dateparser==0.7.4
