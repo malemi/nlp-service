@@ -501,8 +501,8 @@ class Extractor:
 
         final_datetime = extracted_day.replace(hour=extracted_time.hour,
                                                minute=extracted_time.minute)
-        logging.debug(f"extract_time: In the end time: f{extracted_time}")
-        logging.debug(f">>>>{self.humanize_arrow(final_datetime)}")
+        logging.info(f"extracted time: f{extracted_time}")
+        logging.info(f"final time: {self.humanize_arrow(final_datetime)}")
         return {"DATE": final_datetime.format("YYYY-MM-DD"),
                 "TIME": final_datetime.format("HH:mm"),
                 "TIME_RANGE_MINUTES": str(time_range),
