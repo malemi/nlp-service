@@ -1,5 +1,4 @@
 alembic==1.4.2
-fastapi==0.54.1
 pydantic==1.5.1
 python-dateutil==2.8.1
 python-editor==1.0.4

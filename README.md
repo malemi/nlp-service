@@ -9,9 +9,8 @@ Run for test: `uvicorn main:app --reload` (in app)
 
 Docker:
 ```
-tag=0.1.2
-docker build -t ner-image:${tag} .
-docker run --name ner-container -p 8999:80 ner-image:${tag}
+docker build -t services/nlp-image:v0.1.0 .
+docker run --name nlp-container -p 8999:80 services/nlp-image:v0.1.0
 ```
 
 Test:
