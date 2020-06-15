@@ -4,6 +4,7 @@ from typing import Optional, Tuple, Dict
 from langid.langid import LanguageIdentifier, model
 import dateparser
 import arrow
+import dateutil
 import re
 import os
 #import datetime
@@ -49,7 +50,8 @@ class Extractor:
             then  service_type=in_house and necessary_variables={datetime}
 
     """
-    def __init__(self):
+    def __init__(self,  timezone: dateutil.tz.tz.tzfile = dateutil.tz.gettz('Europe/Rome')):
+        self.timezone = timezone
         self.day = (8, 0, 16*60)  # dalle 08:00 a mezzanotte (+16 ore)
         self.morning = (9, 0, 4*60)
         self.lunch = (12, 30, 2.5*60)
@@ -254,7 +256,8 @@ class Extractor:
             language = self.language
         for s in d[language].keys():
             if s in q.lower():
-                return arrow.get(dateparser.parse(d[language][s], languages=[language]))
+                return arrow.get(dateparser.parse(d[language][s], languages=[language]),
+                                 tzinfo=self.timezone)
         return None
 
     def _extract_time_range(self, q: str, d: dict,
@@ -380,10 +383,12 @@ class Extractor:
                         adv_pos = token2index.get(adv)
                         if adv_pos is not None:
                             if abs(adv_pos-wd_pos) == 1:
-                                extracted_day = arrow.get(dateparser.parse(wd, languages=[language]))
+                                extracted_day = arrow.get(dateparser.parse(wd, languages=[language]),
+                                                          tzinfo=self.timezone)
                                 break
                     if extracted_day is None:  # no past but there is a weekday: add a week
-                        extracted_day = arrow.get(dateparser.parse(wd, languages=[language])).shift(days=7)
+                        extracted_day = arrow.get(dateparser.parse(wd, languages=[language]),
+                                                  tzinfo=self.timezone).shift(days=7)
         # try with number + month
         if extracted_day is None:
             for month in self.months[language]:
@@ -392,7 +397,8 @@ class Extractor:
                     if len(n_indexes) > 0:
                         if abs(n_indexes[0] - month_pos) <= 2:
                             extracted_day = arrow.get(dateparser.parse(str(tokens[n_indexes[0]]) + " " + month,
-                                                                       languages=[language]))
+                                                                       languages=[language]),
+                                                      tzinfo=self.timezone)
 
         # give up and set today
         extracted_day_guessed_today = False
