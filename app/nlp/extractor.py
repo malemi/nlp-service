@@ -489,11 +489,12 @@ class Extractor:
                                             round_to_minutes=self.round_to_minutes)
         logging.info(f"extracted time: f{extracted_time}")
         logging.info(f"final time: {humanized_datetime}")
-        time_from = final_datetime.format("HH:mm")
+        just_time = final_datetime.format("HH:mm")
         time_to = final_datetime.shift(minutes=time_range).replace(microsecond=0).isoformat()
-        return {"DATE": final_datetime.format("YYYY-MM-DD"),
-                "TIME": time_from,
-                "TIME_TO": time_to,
+        return {"DATETIME"
+                "JUST_DATE": final_datetime.format("YYYY-MM-DD"),
+                "JUST_TIME": just_time,
+                "TO_TIME": time_to,
                 "TIME_RANGE_MINUTES": str(time_range),
                 "HUMANIZED_DATETIME": humanized_datetime}
 

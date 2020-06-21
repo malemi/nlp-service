@@ -1,27 +1,33 @@
 from typing import Optional
 import arrow
-from dateutil import tz
+import datetime
+from datetime import timezone
 
 
 def humanize_arrow(date: arrow.arrow,
                    language: str = 'it',
-                   timezone: str = 'Europe/Rome',
-                   round_to_minutes: int = 10):
+                   round_to_minutes: int = 10,
+                   field: Optional[str] = None):
     """
     If modified: has to be modified also in crm-service (TODO: make a package)
     :param date:
     :param language:
-    :param timezone
     :param round_to_minutes:
+    :param field: "date", "time" or None (both)
     :return:
     """
-
+    assert field in {"date", "time", None}
+    old_date = date
     if round_to_minutes > 0:
         date += arrow.arrow.timedelta(minutes=round_to_minutes)
         date -= arrow.arrow.timedelta(minutes=date.minute % (round_to_minutes*2),
                                       seconds=date.second,
                                       microseconds=date.microsecond)
-    if language == "it":
+    now = datetime.datetime.now(timezone.utc).astimezone()
+
+    if language[:2] == "it":
+        if abs(now - old_date).total_seconds() / 60 < round_to_minutes:
+            return "adesso"
         if date.minute == 0:
             and_min = ''
         else:
@@ -33,11 +39,19 @@ def humanize_arrow(date: arrow.arrow,
             at_hour = f"alle ore {date.hour} "
 
         if date.datetime.date() == arrow.now().datetime.date():
-            day = " di oggi "
+            day = "di oggi"
         else:
-            day = f"del giorno {date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)}"
-        return f"{at_hour} {and_min}  {day}"
-    elif language == "en":
+            day = f"del giorno {date.format('dddd', locale=language)} {date.day} {date.format('MMMM', locale=language)}"
+        if field is None:
+            return f"{at_hour} {and_min}  {day}"
+        elif field == "time":
+            return f"{at_hour} {and_min}"
+        elif field == "date":
+            return day
+    elif language[:2] == "en":
+        if abs(now - old_date).total_seconds() / 60 < round_to_minutes:
+            return "now"
+
         if date.minute == 0:
             and_min = "o' clock"
         else:
@@ -47,14 +61,25 @@ def humanize_arrow(date: arrow.arrow,
             day = " today "
         else:
             day = f"{date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)}"
-        return f" {day} at {date.hour} {and_min}"
-    elif language == "fr":
+        if field is None:
+            return f" {day} at {date.hour} {and_min}"
+        elif field == "time":
+            return f"at {date.hour} {and_min}"
+        elif field == "date":
+            return day
+
+    elif language[:2] == "fr":
         and_min = date.minute
 
         if date.datetime.date() == arrow.now().datetime.date():
             day = " aujourd'hui "
         else:
             day = f"{date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)}"
-        return f"a {date.hour} heur {and_min} du {day}"
+        if field is None:
+            return f"a {date.hour} heur {and_min} du {day}"
+        elif field == "time":
+            return f"a {date.hour} heur {and_min}"
+        elif field == "date":
+            return day
     else:
         return f"{date.hour} {date.minute}, {date.day} {date.month} {date.year}"
