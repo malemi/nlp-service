@@ -1,6 +1,6 @@
 from fastapi import FastAPI, Body, Security, HTTPException, Depends
 from pydantic import BaseModel, Field
-from ner.extractor import Extractor
+from nlp.extractor import Extractor
 import logging
 from fastapi.security import APIKeyHeader
 from decouple import RepositoryIni, Config, config

@@ -1,14 +1,15 @@
-from typing import Optional, Tuple, Dict
-#from spacy.lang.en import English
-#from spacy.lang.it import Italian
+from typing import Optional, Tuple
+# from spacy.lang.en import English
+# from spacy.lang.it import Italian
 from langid.langid import LanguageIdentifier, model
 import dateparser
 import arrow
 from dateutil import tz
 import re
 import os
-#import datetime
+# import datetime
 from utils.w2n import tokens2numbers
+from utils.humanize_arrow import humanize_arrow
 from collections import OrderedDict
 import logging
 
@@ -50,10 +51,12 @@ class Extractor:
             then  service_type=in_house and necessary_variables={datetime}
 
     """
-    def __init__(self,  timezone: str ='Europe/Rome'):
+    def __init__(self,  timezone: str = 'Europe/Rome', guess_time=False, round_to_minutes=10):
         self.timezone = timezone
-        self.day = (8, 0, 16*60)  # dalle 08:00 a mezzanotte (+16 ore)
-        self.morning = (9, 0, 4*60)
+        self.guess_time = guess_time
+        self.round_to_minutes = round_to_minutes
+        self.day = (9, 0, 0)  # from 9am, but time_range=0 bc we don't accept this time -too broad
+        self.morning = (9, 0, 4*60)  # dalle 09:00 alle 13:00 (+4 ore)
         self.lunch = (12, 30, 2.5*60)
         self.afternoon = (15, 0, 4*60)
         self.evening = (19, 30, 4*60)
@@ -291,52 +294,6 @@ class Extractor:
         now_ = arrow.now().to(tz.gettz(timezone))
         return now_.datetime.hour, now_.datetime.minute, 60*(24 - now_.datetime.hour)
 
-    def humanize_arrow(self, date: arrow.arrow,
-                       language: Optional[str] = None,
-                       round_to_five: bool = True):
-        if language is None:
-            language = self.language
-
-        date = date.to(tz.gettz(self.timezone))
-
-        date += arrow.arrow.timedelta(minutes=5)
-        date -= arrow.arrow.timedelta(minutes=date.minute % 10,
-                                      seconds=date.second,
-                                      microseconds=date.microsecond)
-        if language == "it":
-            if date.minute == 0:
-                and_min = ''
-            else:
-                and_min = f"e {date.minute}"
-            if date.datetime.date() == arrow.now().datetime.date():
-                day = "di oggi"
-            else:
-                day = f"di {date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)}"
-            return f"Alle ore {date.hour} {and_min} {day}"
-        elif language == "en":
-            if date.minute == 0:
-                and_min = "o' clock"
-            else:
-                and_min = f"{date.minute}"
-            if date.datetime.date() == arrow.now().datetime.date():
-                day = "today"
-            else:
-                day = f", {date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)}"
-            return f"At {date.hour} {and_min} {day}"
-        elif language == "fr":
-            if date.minute == 0:
-                and_min = "heurs"
-            else:
-                and_min = f"{date.minute}"
-            if date.datetime.date() == arrow.now().datetime.date():
-                day = " aujourd'hui "
-            else:
-                day = f"{date.format('dddd', locale=language)} le {date.day} de {date.format('MMMM', locale=language)}"
-
-            return f"A {date.hour} {and_min} du {day}"
-        else:
-            return f"{date.hour} {date.minute}, {date.day} {date.format('MMMM', locale=language)}"
-
     def extract_datetime(self, q: str,
                          language: Optional[str] = None,
                          convert_night_hours_to_pm: bool = True) -> Optional[dict]:
@@ -494,7 +451,7 @@ class Extractor:
         else:  # No numbers or no time separator, e.g. "oggi pomeriggio alle... boh", "un tavolo per 7 domani", "domani"
             logging.debug("extract_time: No time separator or No numbers")
             hour, minute, time_range = self._extract_time_range(q, self.time_setters)
-            # Day was understood, eg "tomorrow". Take the whole day
+            # Day was understood, eg "tomorrow". No time though.
             if hour == -1 and not extracted_day_guessed_today:
                 assert hour == minute
                 if extracted_day.date() == arrow.now().date():  # today, then start from now, not from 8
@@ -527,14 +484,18 @@ class Extractor:
 
         final_datetime = extracted_day.replace(hour=extracted_time.hour,
                                                minute=extracted_time.minute)
+        humanized_datetime = humanize_arrow(date=final_datetime.to(tz.gettz(self.timezone)),
+                                            language=self.language,
+                                            round_to_minutes=self.round_to_minutes)
         logging.info(f"extracted time: f{extracted_time}")
-        logging.info(f"final time: {self.humanize_arrow(final_datetime)}")
+        logging.info(f"final time: {humanized_datetime}")
+        time_from = final_datetime.format("HH:mm")
+        time_to = final_datetime.shift(minutes=time_range).replace(microsecond=0).isoformat()
         return {"DATE": final_datetime.format("YYYY-MM-DD"),
-                "TIME": final_datetime.format("HH:mm"),
+                "TIME": time_from,
+                "TIME_TO": time_to,
                 "TIME_RANGE_MINUTES": str(time_range),
-                "HUMANIZED_DATETIME": self.humanize_arrow(final_datetime)}
-
-
+                "HUMANIZED_DATETIME": humanized_datetime}
 
 
 

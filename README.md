@@ -7,6 +7,13 @@ A service which provides NLP related tasks, available through a RESTful API.
 Run for test: `uvicorn main:app --reload` (in app)
 
 
+## Guess time when not given
+
+"Domani sera"  is seen as "tomorrow between Extractor.day[0]:Extractor.day[1] for the next Extractor.day[2] minutes".
+"Domani pomeriggio" same thing, but Extractor.afternoon[0] etc.
+
+If you don't want a time to be decided (e.g. "Domani" is too generic, and you want to ask after that "Domani a che ora?") just initiate the Extractor with guess_time = False (default)
+
 Docker:
 ```
 docker build -t services/nlp-image:v0.1.0 .
