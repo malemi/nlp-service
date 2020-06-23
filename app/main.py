@@ -64,7 +64,7 @@ def extract_entities(request: NerRequest = Body(...,
     result = extractor.extract_entities(q=request.text, language=request.language,
                                         entity_types=tuple(request.entity_types))
 
-    logging.debug(f"nlp result: {result}")
+    logging.info(f"nlp result: {result}")
     if result is not None:
         return {"score": "1", **result}
     else:
