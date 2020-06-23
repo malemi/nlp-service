@@ -491,7 +491,7 @@ class Extractor:
         logging.info(f"final time: {humanized_datetime}")
         just_time = final_datetime.format("HH:mm")
         time_to = final_datetime.shift(minutes=time_range).replace(microsecond=0).isoformat()
-        return {"DATETIME": final_datetime.replace(microsecond=0).isoformat()
+        return {"DATETIME": final_datetime.replace(microsecond=0).isoformat(),
                 "JUST_DATE": final_datetime.format("YYYY-MM-DD"),
                 "JUST_TIME": just_time,
                 "TO_TIME": time_to,
