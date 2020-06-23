@@ -54,7 +54,8 @@ def extract_entities(request: NerRequest = Body(...,
                                                          }),
                      auth: Token = Depends(is_authorized)):
     """
-    Extract entities
+    Extract entities.
+    FIRSTNAME:
     """
 
     if not auth.is_valid:
