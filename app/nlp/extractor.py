@@ -345,14 +345,15 @@ class Extractor:
                 logging.debug(f"Settato am/pm a {am_pm}")
                 break
 
-        # extracted_time: Optional[datetime] = None
+        extracted_time = None
         time_range: Optional[float] = None
         numbers = []  # Numbers in the query
 
         # Let's see if there are "altroieri", "ieri" etc.
         # If so just set the day.
         extracted_day = self._extract_day(q, self.day_setters)
-
+        final_datetime: Optional[arrow.arrow] = None
+        humanized_datetime: Optional[str] = None
         # if not look for weekday
         # "martedi prossimo" or "next tuesday" are not understood by parse
         if extracted_day is None:
@@ -501,16 +502,16 @@ class Extractor:
                     return None
         if extracted_day is not None:
             final_datetime = extracted_day.replace(hour=extracted_time.hour,
-                                               minute=extracted_time.minute)
+                                                   minute=extracted_time.minute)
             humanized_datetime = humanize_arrow(date=final_datetime.to(tz.gettz(self.timezone)),
-                                            language=self.language,
-                                            round_to_minutes=self.round_to_minutes)
+                                                language=self.language,
+                                                round_to_minutes=self.round_to_minutes)
             logging.info(f"final time: {humanized_datetime}")
 
         logging.info(f"extracted time: f{extracted_time}")
         just_time = arrow.get(extracted_time).format("HH:mm")
         time_to = arrow.get(extracted_time).shift(minutes=time_range).replace(microsecond=0).format("HH:mm")
-        if extracted_day is not None:
+        if extracted_day is not None and final_datetime is not None and humanized_datetime is not None:
             return {"DATETIME": final_datetime.replace(microsecond=0).isoformat(),
                     "JUST_DATE": final_datetime.format("YYYY-MM-DD"),
                     "JUST_TIME": just_time,
