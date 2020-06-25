@@ -2,6 +2,7 @@ from typing import Optional
 import arrow
 import datetime
 from datetime import timezone
+import logging
 
 
 def humanize_arrow(date: arrow.arrow,
@@ -19,8 +20,8 @@ def humanize_arrow(date: arrow.arrow,
     assert field in {"date", "time", None}
     old_date = date
     if round_to_minutes > 0:
-        date += arrow.arrow.timedelta(minutes=round_to_minutes)
-        date -= arrow.arrow.timedelta(minutes=date.minute % (round_to_minutes*2),
+        date += arrow.arrow.timedelta(minutes=int(round_to_minutes/2))
+        date -= arrow.arrow.timedelta(minutes=date.minute % round_to_minutes,
                                       seconds=date.second,
                                       microseconds=date.microsecond)
     now = datetime.datetime.now(timezone.utc).astimezone()
@@ -34,7 +35,7 @@ def humanize_arrow(date: arrow.arrow,
             and_min = f"e {date.minute}"
 
         if round_to_minutes > 0:
-            at_hour = f"verso le ore {date.hour} "
+            at_hour = f"alle ore {date.hour} "
         else:
             at_hour = f"alle ore {date.hour} "
 

@@ -393,7 +393,6 @@ class Extractor:
             extracted_day = arrow.now()
             extracted_day_guessed_today = True
 
-            
         logging.debug(f"extracted_day: {extracted_day}, {extracted_day_guessed_today}")
 
         hour: int = -1
@@ -406,7 +405,7 @@ class Extractor:
 
         logging.info(f"n_indexes: {n_indexes}, time_separators: {time_separators}, guess_date: {guess_date}")
         # There are numbers and time separators
-        if (len(n_indexes) > 0 and len(time_separators) > 0) or (not guess_date and len(n_indexes) > 0 and len(time_separators) == 0) :
+        if (len(n_indexes) > 0 and len(time_separators) > 0) or (extracted_day_guessed_today and len(n_indexes) > 0 and len(time_separators) == 0):
             for n in n_indexes:
                 if len(time_separators) > 0:
                     if n > token2index[time_separators[0]]:
@@ -471,13 +470,13 @@ class Extractor:
         else:  # No numbers or no time separator, e.g. "oggi pomeriggio alle... boh", "un tavolo per 7 domani", "domani"
             logging.info("extract_time: No time separator or No numbers")
             hour, minute, time_range = self._extract_time_range(q, self.time_setters)
+            logging.debug(f"extracted_time: {hour:02d}:{minute:02d}{am_pm}")
             # Day was understood, eg "tomorrow". No time though.
             if hour == -1 and not extracted_day_guessed_today:
                 assert hour == minute
-                if extracted_day is not None:
-                    if extracted_day.date() == arrow.now().date():  # today, then start from now, not from 8
-                        hour, minute, time_range = self.today
-                        extracted_time = dateparser.parse(f"{hour:02d}:{minute:02d}",
+                if extracted_day is not None and extracted_day.date() == arrow.now().date():  # today, then start from now, not from 8
+                    hour, minute, time_range = self.today
+                    extracted_time = dateparser.parse(f"{hour:02d}:{minute:02d}",
                                                       settings={'RETURN_AS_TIMEZONE_AWARE': True,
                                                                 'TIMEZONE': self.timezone})
                 else:
