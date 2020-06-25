@@ -449,23 +449,24 @@ class Extractor:
                         if token2index[numbers[0]] < meno_pos < token2index[numbers[1]]:
                             hour = hour - 1
                             minute = 60 - minute
-                logging.debug(f"AM/PM: '{am_pm}'")
-                if len(am_pm) == 0:
-                    if not(0 <= hour <= 24 and 0 <= minute <= 60):
-                        raise ValueError(f"hours or minutes out of range (no am/pm): {hour:02d}:{minute:02d}")
-                    if convert_night_hours_to_pm and hour < self.day[0]:
-                        logging.debug(f"Converting {hour}AM to PM")
-                        hour = hour + 12
-                    logging.debug(f"extract_time: No am/pm, {hour:02d}:{minute:02d}")
-                else:
-                    if not(0 <= hour <= 12 and 0 <= minute <= 60):
-                        raise ValueError(f"hours or minutes out of range: {hour:02d}:{minute:02d}{am_pm}")
-                    logging.debug(f"extract_time: With am/pm {hour:02d}:{minute:02d}")
+            logging.debug(f"AM/PM: '{am_pm}'")
+            if not (0 <= hour <= 24 and 0 <= minute <= 60):
+                raise ValueError(f"hours or minutes out of range (no am/pm): {hour:02d}:{minute:02d}")
+            if len(am_pm) == 0:
+                if convert_night_hours_to_pm and hour < self.day[0]:
+                    logging.debug(f"Converting {hour}AM to PM")
+                    hour = hour + 12
+            else:
+                if 13 <= hour <= 24 and am_pm == 'PM':
+                    am_pm = ''
+
+            logging.debug(f"extracted_time: {hour:02d}:{minute:02d}{am_pm}")
 
             # Compute the time
             extracted_time = dateparser.parse(f"{hour:02d}:{minute:02d}{am_pm}",
                                               settings={'RETURN_AS_TIMEZONE_AWARE': True,
                                                         'TIMEZONE': self.timezone})
+            logging.debug(f"extracted_time:  {extracted_time}")
         else:  # No numbers or no time separator, e.g. "oggi pomeriggio alle... boh", "un tavolo per 7 domani", "domani"
             logging.info("extract_time: No time separator or No numbers")
             hour, minute, time_range = self._extract_time_range(q, self.time_setters)
