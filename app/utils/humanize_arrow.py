@@ -2,7 +2,6 @@ from typing import Optional
 import arrow
 import datetime
 from datetime import timezone
-import logging
 
 
 def humanize_arrow(date: arrow.arrow,
@@ -40,15 +39,9 @@ def humanize_arrow(date: arrow.arrow,
             at_hour = f"alle ore {date.hour} "
 
         if date.datetime.date() == arrow.now().datetime.date():
-            if field == 'date':
-                day = 'oggi'
-            else:
-                day = "di oggi"
+            day = "di oggi"
         else:
-            if field == 'date':
-                day = f"il giorno {date.format('dddd', locale=language)} {date.day} {date.format('MMMM', locale=language)}"
-            else:
-                day = f"del giorno {date.format('dddd', locale=language)} {date.day} {date.format('MMMM', locale=language)}"
+            day = f"del giorno {date.format('dddd', locale=language)} {date.day} {date.format('MMMM', locale=language)}"
         if field is None:
             return f"{at_hour} {and_min}  {day}"
         elif field == "time":
@@ -90,3 +83,21 @@ def humanize_arrow(date: arrow.arrow,
             return day
     else:
         return f"{date.hour} {date.minute}, {date.day} {date.month} {date.year}"
+
+
+def relativize_date(date: arrow.arrow,
+                    language: str = 'it'):
+    """
+
+    :param date:
+    :param language:
+    :return:
+    """
+
+    try:
+        r = date.humanize(locale=language)
+    except ValueError:  # Italian has problems with weeks (arrow 15.6 should have solved it)
+        r = date.humanize(locale=language, granularity=["day"])
+    return r
+
+
