@@ -39,9 +39,15 @@ def humanize_arrow(date: arrow.arrow,
             at_hour = f"alle ore {date.hour} "
 
         if date.datetime.date() == arrow.now().datetime.date():
-            day = "di oggi"
+            if field == 'date':
+                day = "oggi"
+            else:
+                day = "di oggi"
         else:
-            day = f"del giorno {date.format('dddd', locale=language)} {date.day} {date.format('MMMM', locale=language)}"
+            if field == 'date':
+                day = f"il giorno {date.format('dddd', locale=language)} {date.day} {date.format('MMMM', locale=language)}"
+            else:
+                day = f"del giorno {date.format('dddd', locale=language)} {date.day} {date.format('MMMM', locale=language)}"
         if field is None:
             return f"{at_hour} {and_min}  {day}"
         elif field == "time":
