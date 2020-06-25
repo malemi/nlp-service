@@ -51,10 +51,10 @@ class Extractor:
             then  service_type=in_house and necessary_variables={datetime}
 
     """
-    def __init__(self,  timezone: str = 'Europe/Rome',
+    def __init__(self, timezone_str: str = 'Europe/Rome',
                  guess_time=False,
                  round_to_minutes=10):
-        self.timezone = timezone
+        self.timezone_str = timezone_str
         self.round_to_minutes = round_to_minutes
         self.day = (9, 0, 0)  # from 9am, but time_range=0 bc we don't accept this time -too broad
         self.morning = (9, 0, 4*60)  # dalle 09:00 alle 13:00 (+4 ore)
@@ -146,27 +146,27 @@ class Extractor:
                                     "per cena": lambda: self.evening,
                                     "notte": lambda: self.night,
                                     "adesso": lambda: Extractor.just_now(time_range=self.exact_time_timerange,
-                                                                         timezone=self.timezone),
+                                                                         timezone=self.timezone_str),
                                     "immediatamente": lambda: Extractor.just_now(time_range=self.exact_time_timerange,
-                                                                                 timezone=self.timezone),
+                                                                                 timezone=self.timezone_str),
                                     "il prima possibile": lambda: Extractor.just_now(time_range=self.exact_time_timerange,
-                                                                                     timezone=self.timezone),
+                                                                                     timezone=self.timezone_str),
                                     "subito": lambda: Extractor.just_now(time_range=self.exact_time_timerange,
-                                                                         timezone=self.timezone)},
+                                                                         timezone=self.timezone_str)},
                              "en": {"morning": lambda: self.morning,
                                     "for lunch": lambda: self.lunch,
                                     "afternoon": lambda: self.afternoon,
                                     "evening": lambda: self.evening,
                                     "night": lambda: self.night,
                                     "as soon as possible": lambda: Extractor.just_now(time_range=self.exact_time_timerange,
-                                                                                      timezone=self.timezone)},
+                                                                                      timezone=self.timezone_str)},
                              "fr": {"matin": lambda: self.morning,
                                     "pour le déjeuner": lambda: self.lunch,
                                     "après-midi": lambda: self.afternoon,
                                     "soirée": lambda: self.evening,
                                     "nuit": lambda: self.night,
                                     "dès que possible": lambda: Extractor.just_now(time_range=self.exact_time_timerange,
-                                                                                   timezone=self.timezone)}
+                                                                                   timezone=self.timezone_str)}
                              }
 
         # If there is a number and am_pm, eg 8 di mattina
@@ -272,7 +272,7 @@ class Extractor:
                 return arrow.get(dateparser.parse(d[language][s],
                                                   languages=[language],
                                                   settings={'RETURN_AS_TIMEZONE_AWARE': True}),
-                                 tzinfo=self.timezone)
+                                 tzinfo=self.timezone_str)
         return None
 
     def _extract_time_range(self, q: str, d: dict,
@@ -296,7 +296,7 @@ class Extractor:
     @staticmethod
     def today(timezone: str):
         now_ = arrow.now().to(tz.gettz(timezone))
-        return now_.datetime.hour, now_.datetime.minute, 60*(24 - now_.datetime.hour)
+        return now_.datetime.hour, now_.datetime.minute, 0
 
     def extract_time(self, q: str,
                      language: Optional[str] = None,
@@ -368,13 +368,13 @@ class Extractor:
                                 extracted_day = arrow.get(dateparser.parse(wd,
                                                                            languages=[language],
                                                                            settings={'RETURN_AS_TIMEZONE_AWARE': True}),
-                                                          tzinfo=self.timezone)
+                                                          tzinfo=self.timezone_str)
                                 break
                     if extracted_day is None:  # no past but there is a weekday: add a week
                         extracted_day = arrow.get(dateparser.parse(wd,
                                                                    languages=[language],
                                                                    settings={'RETURN_AS_TIMEZONE_AWARE': True}),
-                                                  tzinfo=self.timezone).shift(days=7)
+                                                  tzinfo=self.timezone_str).shift(days=7)
         # try with number + month
         if extracted_day is None:
             for month in self.months[language]:
@@ -385,7 +385,7 @@ class Extractor:
                             extracted_day = arrow.get(dateparser.parse(str(tokens[n_indexes[0]]) + " " + month,
                                                                        languages=[language],
                                                                        settings={'RETURN_AS_TIMEZONE_AWARE': True}),
-                                                      tzinfo=self.timezone)
+                                                      tzinfo=self.timezone_str)
 
         # give up and set today
         extracted_day_guessed_today = False
@@ -465,7 +465,7 @@ class Extractor:
             # Compute the time
             extracted_time = dateparser.parse(f"{hour:02d}:{minute:02d}{am_pm}",
                                               settings={'RETURN_AS_TIMEZONE_AWARE': True,
-                                                        'TIMEZONE': self.timezone})
+                                                        'TIMEZONE': self.timezone_str})
             logging.debug(f"extracted_time:  {extracted_time}")
         else:  # No numbers or no time separator, e.g. "oggi pomeriggio alle... boh", "un tavolo per 7 domani", "domani"
             logging.info("extract_time: No time separator or No numbers")
@@ -475,19 +475,19 @@ class Extractor:
             if hour == -1 and not extracted_day_guessed_today:
                 assert hour == minute
                 if extracted_day is not None and extracted_day.date() == arrow.now().date():  # today, then start from now, not from 8
-                    hour, minute, time_range = self.today
+                    hour, minute, time_range = self.today(timezone=self.timezone_str)
                     extracted_time = dateparser.parse(f"{hour:02d}:{minute:02d}",
                                                       settings={'RETURN_AS_TIMEZONE_AWARE': True,
-                                                                'TIMEZONE': self.timezone})
+                                                                'TIMEZONE': self.timezone_str})
                 else:
                     hour, minute, time_range = self.day
                     extracted_time = dateparser.parse(f"{hour:02d}:{minute:02d}",
                                                       settings={'RETURN_AS_TIMEZONE_AWARE': True,
-                                                                'TIMEZONE': self.timezone})
+                                                                'TIMEZONE': self.timezone_str})
             elif hour >= 0 and minute >= 0:  # hour and time are fine, don't care about guessing the day
                 extracted_time = dateparser.parse(f"{hour:02d}:{minute:02d}",
                                                   settings={'RETURN_AS_TIMEZONE_AWARE': True,
-                                                            'TIMEZONE': self.timezone})
+                                                            'TIMEZONE': self.timezone_str})
                 logging.debug(f"parsed extract_time: Time = {extracted_time}")
 
             else:  # hour == -1 and extracted_day_guessed_today:  # e.g. "tra 2 ore"
@@ -496,7 +496,7 @@ class Extractor:
                 extracted_time = dateparser.parse(" ".join(tokens),
                                                   languages=[language],
                                                   settings={'RETURN_AS_TIMEZONE_AWARE': True,
-                                                            'TIMEZONE': self.timezone})
+                                                            'TIMEZONE': self.timezone_str})
                 time_range = self.exact_time_timerange
                 if extracted_time is None:
                     logging.info(f"extract_time: No time and day was guessed {extracted_day}. Returning None.")
@@ -504,25 +504,38 @@ class Extractor:
         if extracted_day is not None:
             final_datetime = extracted_day.replace(hour=extracted_time.hour,
                                                    minute=extracted_time.minute)
-            humanized_datetime = humanize_arrow(date=final_datetime.to(tz.gettz(self.timezone)),
+            humanized_datetime = humanize_arrow(date=final_datetime.to(tz.gettz(self.timezone_str)),
                                                 language=self.language,
                                                 round_to_minutes=self.round_to_minutes)
             logging.info(f"final time: {humanized_datetime}")
 
         logging.info(f"extracted time: f{extracted_time}")
         just_time = arrow.get(extracted_time).format("HH:mm")
+        humanized_just_time = humanize_arrow(date=final_datetime.to(tz.gettz(self.timezone_str)),
+                                             language=self.language,
+                                             round_to_minutes=self.round_to_minutes,
+                                             field='time')
         time_to = arrow.get(extracted_time).shift(minutes=time_range).replace(microsecond=0).format("HH:mm")
         if extracted_day is not None and final_datetime is not None and humanized_datetime is not None:
+            humanized_just_date = humanize_arrow(date=final_datetime.to(tz.gettz(self.timezone_str)),
+                                                 language=self.language,
+                                                 round_to_minutes=self.round_to_minutes,
+                                                 field='date')
+
             return {"DATETIME": final_datetime.replace(microsecond=0).isoformat(),
                     "JUST_DATE": final_datetime.format("YYYY-MM-DD"),
                     "JUST_TIME": just_time,
                     "TO_TIME": time_to,
                     "TIME_RANGE_MINUTES": str(time_range),
-                    "HUMANIZED_DATETIME": humanized_datetime}
+                    "HUMANIZED_DATETIME": humanized_datetime,
+                    "HUMANIZED_JUST_TIME": humanized_just_time,
+                    "HUMANIZED_JUST_DATE": humanized_just_date
+                    }
         else:
             return {"JUST_TIME": just_time,
                     "TO_TIME": time_to,
-                    "TIME_RANGE_MINUTES": str(time_range)}
+                    "TIME_RANGE_MINUTES": str(time_range),
+                    "HUMANIZED_JUST_TIME": humanized_just_time}
             
 
 
