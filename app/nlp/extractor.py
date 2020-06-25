@@ -304,12 +304,12 @@ class Extractor:
         return self.extract_datetime(q=q,
                                      language=language,
                                      convert_night_hours_to_pm=convert_night_hours_to_pm,
-                                     guess_date=False)
+                                     extract_date=False)
 
     def extract_datetime(self, q: str,
                          language: Optional[str] = None,
                          convert_night_hours_to_pm: bool = True,
-                         guess_date: bool = True ) -> Optional[dict]:
+                         extract_date: bool = True) -> Optional[dict]:
         """
         Extract a date, a time and assign a range of validity in minutes.
 
@@ -322,6 +322,7 @@ class Extractor:
         :param q:
         :param language:
         :param convert_night_hours_to_pm: "domani alle 4" if 4 < self.day[0] then becomes 16
+        :param extract_date: ***NB*** if true q as "1 e 30" won't be accepted. they could be date.
         :return:  {"DATE": YYYY-MM-DD", "TIME": HH:mm, "TIME_RANGE_MINUTES": int}
         """
         if language is None:
@@ -389,7 +390,7 @@ class Extractor:
 
         # give up and set today
         extracted_day_guessed_today = False
-        if extracted_day is None and guess_date:
+        if extracted_day is None and extract_date:
             extracted_day = arrow.now()
             extracted_day_guessed_today = True
 
@@ -403,9 +404,13 @@ class Extractor:
         time_separators = list(set(tokens).intersection(self.day_time_separator[language]))
         logging.debug(f"Time separators: {time_separators}")
 
-        logging.info(f"n_indexes: {n_indexes}, time_separators: {time_separators}, guess_date: {guess_date}")
+        logging.info(f"n_indexes: {n_indexes}, time_separators: {time_separators}, extract_date: {extract_date}")
         # There are numbers and time separators
-        if (len(n_indexes) > 0 and len(time_separators) > 0) or (extracted_day_guessed_today and len(n_indexes) > 0 and len(time_separators) == 0):
+        if (len(n_indexes) > 0 and len(time_separators) > 0) or \
+                (extracted_day_guessed_today and
+                 len(n_indexes) > 0 and len(time_separators) == 0) or \
+                (not extract_date and
+                 len(n_indexes) > 0 and len(time_separators) == 0):
             for n in n_indexes:
                 if len(time_separators) > 0:
                     if n > token2index[time_separators[0]]:
@@ -511,7 +516,7 @@ class Extractor:
 
         logging.info(f"extracted time: f{extracted_time}")
         just_time = arrow.get(extracted_time).format("HH:mm")
-        humanized_just_time = humanize_arrow(date=final_datetime.to(tz.gettz(self.timezone_str)),
+        humanized_just_time = humanize_arrow(date=arrow.get(extracted_time).to(tz.gettz(self.timezone_str)),
                                              language=self.language,
                                              round_to_minutes=self.round_to_minutes,
                                              field='time')
