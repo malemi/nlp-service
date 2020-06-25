@@ -102,7 +102,8 @@ class Extractor:
                                            "e mezza": "e 30", "e tre quarti": "e 45",
                                            "e 3 quarti": "e 45", "questora": "adesso",
                                            "quest'ora": "adesso", "stessa ora": "adesso",
-                                           "il prima possibile": "adesso", "subito": "adesso"},
+                                           "il prima possibile": "adesso", "subito": "adesso",
+                                           "all'una": "alle 1"},
                                     "en": {},
                                     "fr": {}}
 
@@ -238,6 +239,7 @@ class Extractor:
         if language is None:
             language = self.language
 
+        q = q.replace("'", " ")
         tokens = re.findall(r"\w+", q.lower(), re.UNICODE)
         token2index = dict((p, i) for i, p in enumerate(tokens))
         names = [w for w in tokens if w in self.first_names]
@@ -300,12 +302,10 @@ class Extractor:
                      language: Optional[str] = None,
                      convert_night_hours_to_pm: bool = True) -> Optional[dict]:
         return self.extract_datetime(q=q,
-                                language=language,
-                                convert_night_hours_to_pm=convert_night_hours_to_pm,
-                                guess_date=False)
+                                     language=language,
+                                     convert_night_hours_to_pm=convert_night_hours_to_pm,
+                                     guess_date=False)
 
-
-    
     def extract_datetime(self, q: str,
                          language: Optional[str] = None,
                          convert_night_hours_to_pm: bool = True,
@@ -326,9 +326,10 @@ class Extractor:
         """
         if language is None:
             language = self.language
-
+        logging.debug(f"q prima: {q}")
         for k, v in self.time_string_replace[language].items():
             q = q.replace(k, v)
+        logging.debug(f"q dopo: {q}")
         # Spacy tokenizer? It seems useless with speech2text anyway
         tokens = re.findall(r"\w+", q.lower(), re.UNICODE)
         # We could have {'t': [i1, i2], ...} because words could be repeated,
