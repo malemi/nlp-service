@@ -92,6 +92,8 @@ class Extractor:
                                  }
 
         self.time_string_replace = {"it": {"domattina": "domani mattina",
+                                           "stasera": "oggi sera",
+                                           "stamattina": "oggi mattina",
                                            "un'oretta": "1 ora", "un'ora": "1 ora",
                                            "un oretta": "1 ora", "un ora": "1 ora",
                                            "un giorno": "1 giorno", "una decina di": "10", "una dozzina di": "12",
@@ -140,10 +142,12 @@ class Extractor:
                                    "fr": {"à"}}  # tomorrow _at_ 3
 
         self.time_setters = {"it": {"mattina": lambda: self.morning,
-                                    "a pranzo":lambda: self.lunch,
+                                    "a pranzo": lambda: self.lunch,
+                                    "per pranzo": lambda: self.lunch,
                                     "pomeriggio": lambda: self.afternoon,
                                     "sera": lambda: self.evening,
                                     "per cena": lambda: self.evening,
+                                    "a cena": lambda: self.evening,
                                     "notte": lambda: self.night,
                                     "adesso": lambda: Extractor.just_now(time_range=self.exact_time_timerange,
                                                                          timezone=self.timezone_str),
