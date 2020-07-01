@@ -6,7 +6,7 @@ from datetime import timezone
 
 def humanize_arrow(date: arrow.arrow,
                    language: str = 'it',
-                   round_to_minutes: int = 10,
+                   round_to_minutes: int = 5,
                    field: Optional[str] = None):
     """
     If modified: has to be modified also in crm-service (TODO: make a package)
