@@ -17,7 +17,7 @@ if path.exists(INI_FILE):
 
 secret_key = config('API_KEY')
 
-extractor = Extractor()
+extractor = Extractor(timezone_str="Europe/Rome")
 
 app = FastAPI()
 
@@ -62,7 +62,8 @@ def extract_entities(request: NerRequest = Body(...,
         logging.error(f"Unauthorized token: {auth.key}")
         raise HTTPException(status_code=403, detail="Unauthorized")
     logging.debug(f"request.text: {request.text}")
-    result = extractor.extract_entities(q=request.text, language=request.language,
+    result = extractor.extract_entities(q=request.text,
+                                        language=request.language,
                                         entity_types=tuple(request.entity_types))
 
     logging.info(f"nlp result: {result}")
