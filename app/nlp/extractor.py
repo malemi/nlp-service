@@ -107,7 +107,11 @@ class Extractor:
                                            "e 3 quarti": "e 45", "questora": "adesso",
                                            "quest'ora": "adesso", "stessa ora": "adesso",
                                            "il prima possibile": "adesso", "subito": "adesso",
-                                           "all'una": "alle 1"},
+                                           "all'una": "alle 1",
+                                           "a mezzanotte": "alle ore 23 e 59",
+                                           "a mezza notte": "alle ore 23 e 59",
+                                           "a mezzogiorno": "alle ore 12 00 PM",
+                                           "a mezzo giorno": "alle ore 12 00 PM"},
                                     "en": {},
                                     "fr": {}}
 
