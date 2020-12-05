@@ -198,7 +198,7 @@ class Extractor:
         self.am_pm = {"it": {"am": "AM", "pm": "PM",
                              "mattina": "AM", "pomeriggio": "PM", "sera": "PM",
                              "cena": "PM"},
-                      "en": {"am": "AM", "pm": "PM"},
+                      "en": {"am": "AM", "morning": "AM", "pm": "PM", "afternoon": "PM"},
                       "fr": {"am": "AM", "pm": "PM", "matin": "AM",
                              "après-midi": "PM", "soir": "PM"}}
 
@@ -207,6 +207,8 @@ class Extractor:
                                 "en": {"name"},
                                 "fr": {"nom", "suis", "m'appelle", "appelle", "appareil"}
                                 }
+
+        logging.debug("Extractor instantiated.")
 
     def extract_entities(self, q: str,
                          language: Optional[str],
@@ -261,6 +263,8 @@ class Extractor:
         :param language:
         :return: "John"
         """
+        #TODO The file must have optional columns with each language pronunciation. For instance "Ludimilla" is pronunced "Lugimila", therefore will have it: Lugimila.
+        logging.debug(f"extract_first_name: {q}, language: {language}")
         if language is None:
             language = self.language
 
@@ -284,17 +288,22 @@ class Extractor:
         else:
             return {"FIRST_NAME": result.capitalize()}
 
-    def _extract_day(self, q: str, d: dict,
+    def _extract_day(self, q: str,
                      language: Optional[str] = None) -> Optional[arrow.arrow.Arrow]:
         """
-        _extract_time("dopo domani", d=self.day_setters)
+        _extract_day("dopo domani", d=self.day_setters)
+
+        :param q:
+        :param d:
+        :param language:
 
         """
+        logging.debug("Called _extract_day")
         if language is None:
             language = self.language
-        for s in d[language].keys():
+        for s in self.day_setters[language].keys():
             if s in q.lower():
-                return arrow.get(dateparser.parse(d[language][s],
+                return arrow.get(dateparser.parse(self.day_setters[language][language][s],
                                                   languages=[language],
                                                   settings={'RETURN_AS_TIMEZONE_AWARE': True})
                                  ).to(self.timezone_str)
@@ -385,7 +394,7 @@ class Extractor:
 
         # Let's see if there are "altroieri", "ieri" etc.
         # If so just set the day.
-        extracted_day = self._extract_day(q, self.day_setters)
+        extracted_day = self._extract_day(q=q, language=language)
         final_datetime: Optional[arrow.arrow] = None
         humanized_datetime: Optional[str] = None
         # if not look for weekday
@@ -410,15 +419,17 @@ class Extractor:
                                                   ).to(self.timezone_str).shift(days=7)
         # try with number + month
         if extracted_day is None:
+            logging.debug("trying with number + month")
             for month in self.months[language]:
                 month_pos = token2index.get(month)
                 if month_pos is not None:
                     if len(n_indexes) > 0:
                         if abs(n_indexes[0] - month_pos) <= 2:
-                            extracted_day = arrow.get(dateparser.parse(str(tokens[n_indexes[0]]) + " " + month,
-                                                                       languages=[language],
-                                                                       settings={'RETURN_AS_TIMEZONE_AWARE': True}),
-                                                      ).to(self.timezone_str)
+                            parsed_date = dateparser.parse(str(tokens[n_indexes[0]]) + " " + month,
+                                                           languages=[language],
+                                                           settings={'RETURN_AS_TIMEZONE_AWARE': True}),
+                            if parsed_date[0] is not None:
+                                extracted_day = arrow.get(parsed_date[0]).to(self.timezone_str)
 
         # parse does understand "in 1 day" but not "in 1 day at 5"
         if extracted_day is None \
@@ -433,13 +444,13 @@ class Extractor:
                                                        settings={'RETURN_AS_TIMEZONE_AWARE': True}),
                                       ).to(self.timezone_str)
 
-        # give up and set today
-        extracted_day_guessed_today = False
-        if extracted_day is None and extract_date:
-            extracted_day = arrow.now()
-            extracted_day_guessed_today = True
+# If you want to set to today the date when not understood
+#        extracted_day_guessed_today = False
+#         if extracted_day is None and extract_date:
+#             extracted_day = arrow.now()
+#             extracted_day_guessed_today = True
 
-        logging.debug(f"extracted_day: {extracted_day}, {extracted_day_guessed_today}")
+        logging.debug(f"extracted_day: {extracted_day}")
 
         hour: int = -1
         minute: int = -1
@@ -458,10 +469,8 @@ class Extractor:
         # There are numbers and time separators
         if extracted_time is None:
             if (len(n_indexes) > 0 and len(time_separators) > 0) or \
-                    (extracted_day_guessed_today and
-                     len(n_indexes) > 0 and len(time_separators) == 0) or \
-                    (not extract_date and
-                     len(n_indexes) > 0 and len(time_separators) == 0):
+                    (not extract_date and len(n_indexes) > 0 and len(time_separators) == 0):
+                #or...    (extracted_day_guessed_today and (len(n_indexes) > 0 and len(time_separators) == 0) or \
                 for n in n_indexes:
                     if len(time_separators) > 0:
                         if n > token2index[time_separators[0]]:
@@ -528,7 +537,7 @@ class Extractor:
                 hour, minute, time_range = self._extract_time_range(q, self.time_setters)
                 logging.debug(f"extracted_time: {hour:02d}:{minute:02d}{am_pm}")
                 # Day was understood, eg "tomorrow". No time though.
-                if hour == -1 and not extracted_day_guessed_today:
+                if hour == -1:  # and not extracted_day_guessed_today:
                     assert hour == minute
                     if extracted_day is not None and extracted_day.date() == arrow.now().date():  # today, then start from now, not from 8
                         hour, minute, time_range = self.today(timezone_str=self.timezone_str)

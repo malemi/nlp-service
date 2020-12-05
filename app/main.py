@@ -9,7 +9,7 @@ from os import path
 
 api_key = APIKeyHeader(name="key")
 
-logging.basicConfig(level=logging.WARNING)
+logging.basicConfig(level=logging.DEBUG)
 
 INI_FILE = './resources/settings.ini'
 if path.exists(INI_FILE):
