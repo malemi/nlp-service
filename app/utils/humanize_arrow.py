@@ -87,6 +87,35 @@ def humanize_arrow(date: arrow.arrow,
             return f"a {date.hour} heur {and_min}"
         elif field == "date":
             return day
+    elif language[:2] == "es":
+        if abs(now - old_date).total_seconds() / 60 < round_to_minutes:
+            return "ahora"
+        if date.minute == 0:
+            and_min = ''
+        else:
+            and_min = f"y {date.minute}"
+
+        if round_to_minutes > 0:
+            at_hour = f"a las {date.hour} "
+        else:
+            at_hour = f"a las {date.hour} "
+
+        if date.datetime.date() == arrow.now().datetime.date():
+            if field == 'date':
+                day = "hoy"
+            else:
+                day = "de hoy"
+        else:
+            if field == 'date':
+                day = f"el día {date.format('dddd', locale=language)} {date.day} {date.format('MMMM', locale=language)}"
+            else:
+                day = f"del día {date.format('dddd', locale=language)} {date.day} {date.format('MMMM', locale=language)}"
+        if field is None:
+            return f"{at_hour} {and_min}  {day}"
+        elif field == "time":
+            return f"{at_hour} {and_min}"
+        elif field == "date":
+            return day
     else:
         return f"{date.hour} {date.minute}, {date.day} {date.month} {date.year}"
 

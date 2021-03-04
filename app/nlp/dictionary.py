@@ -1,0 +1,259 @@
+import arrow
+from collections import OrderedDict
+from typing import Optional, Tuple, List
+import logging
+
+
+class Dictionary:
+    # def __init__(self):
+    #     self.day = (9, 0, 0)  # from 9am, but time_range=0 bc we don't accept this time -too broad
+    #     self.morning = (9, 0, 4*60)  # dalle 09:00 alle 13:00 (+4 ore)
+    #     self.lunch = (12, 30, 2.5*60)
+    #     self.afternoon = (15, 0, 4*60)
+    #     self.evening = (19, 30, 4*60)
+    #     self.night = (21, 0, 3*60)
+    #     self.exact_time_timerange = 30  # "Alle 5 e mezza" => (17, 30, 30)
+
+
+        # Set all attributes
+        # for k, v in locals().items():
+        #     if k == "self":
+        #         continue
+        #     self.__dict__[k] = v
+        #     logging.debug("Session. Parameter {k}: {v}".format(k=k, v=self.__dict__[k]))
+
+    def week_days(self, language: str):
+
+        d = {"it": ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica",
+                                 "lunedi", "martedi", "mercoledi", "giovedi", "venerdi",
+                                 "lunedí", "martedí", "mercoledí", "giovedí", "venerdí"],
+                          "en": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
+                          "fr": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi" "dimanche"],
+                          }
+        return d[language]
+
+    def past_adverb_list(self, language: str):
+        d = {"it": ["scorso", "passatp", "scorsa", "passata"],
+             "en": ["past", "last"],
+             "fr": ["dernière"]
+            }
+        return d[language]
+
+    def time_string_replace(self, language: str):
+
+        d = {"it": {"domattina": "domani mattina",
+                    "stasera": "oggi sera",
+                    "stamattina": "oggi mattina",
+                    "mezzora": "30 minuti",
+                    "Mezz'ora": "30 minuti",
+                    "un'oretta": "1 ora", "un'ora": "1 ora",
+                    "un oretta": "1 ora", "un ora": "1 ora",
+                    "un giorno": "1 giorno", "una decina di": "10", "una dozzina di": "12",
+                    "una ventina di": "20", "una trentina di": "30",
+                    "una quarantina di": "40", "una manciata di": "15",
+                    "una settimana": "1 settimana", "un minuto": "1 minuto",
+                    "e un quarto": "e 15", "e 1 quarto": "e 15",
+                    "e mezza": "e 30", "e mezzo": "e 30",
+                    "e tre quarti": "e 45",
+                    "e 3 quarti": "e 45", "questora": "adesso",
+                    "quest'ora": "adesso", "stessa ora": "adesso",
+                    "il prima possibile": "adesso", "subito": "adesso",
+                    "all'una": "alle 1",
+                    "a mezzanotte": "alle ore 23 e 59",
+                    "a mezza notte": "alle ore 23 e 59",
+                    "a mezzogiorno": "alle ore 12 00 PM",
+                    "a mezzo giorno": "alle ore 12 00 PM"},
+             "en": {"and a half": "30"},
+             "fr": {"minuit": "à 23:59"},
+             "es": {"media noche": "a las 23:59",
+                    "y media": "e 30",
+                    "a las": "a_las",
+                    "a la": "a_la",
+                    "alrededor de": "alrededor_de"}
+             }
+        return d[language]
+
+    def months(self, language: str):
+        d = {"it": ["gennaio", "febbraio",
+                    "marzo", "aprile", "maggio", "giugno",
+                    "luglio", "agosto", "settembre",
+                    "ottobre", "novembre", "dicembre"],
+             "en": ["january", "february", "march",
+                    "april", "may", "june", "august",
+                    "september", "october", "november", "december"],
+             "fr": ["janvier", "février", "mars",
+                    "avril", "mai", "juin", "août",
+                    "septembre", "octobre", "novembre", "décembre"],
+             "es": ["enero", "febrero", "marzo",
+                    "abril", "mayo", "junio", "agosto",
+                    "septiembre", "octubre", "noviembre", "diciembre"]}
+        return d[language]
+
+    def day_setters(self, language: str):
+        d = {"it": OrderedDict({"altroieri": "2 giorni fa", "altro ieri": "2 giorni fa", "l'altro ieri": "2 giorni fa",
+                                "ieri": "ieri", "oggi": "oggi",
+                                "dopo domani": "tra 2 giorni", "dopodomani": "tra 2 giorni",
+                                "domani": "domani"
+                                }),
+             "en": OrderedDict({"the day before yesterday": "2 days ago",
+                                "yesterday": "yesterday",
+                                "today": "today",
+                                "the day after tomorrow": "in 2 days",
+                                "tomorrow": "tomorrow"}),
+             "fr": OrderedDict({"avant-hier": "il y a 2 jours",
+                                "hier": "hier",
+                                "aujourd'hui": "aujourd'hui",
+                                "après-demain": "dans 2 jours",
+                                "demain": "demain"}),
+             "es": OrderedDict({"anteayer": "hace 2 días",
+                                "ayer": "ayer",
+                                "hoy": "hoy",
+                                "pasado mañana": "en 2 días",
+                                "mañana": "mañana"})
+            }
+
+        return d[language]
+
+    def future_indicator(self, language: str):
+        d = {"it": {"tra"},
+             "en": {"in"},
+             "fr": {"dens"},
+             "es": {"en"}}
+
+        return d[language]
+
+    def past_indicator(self, language: str):
+        d = {"it": {"fa"},
+             "en": {"ago"},
+             "fr": {"il y a"},
+             "es": {"hace"}
+             }
+
+        return d[language]
+
+    def date_indicator(self, language: str):
+        d = {"it": {"giorni", "giorno"},
+             "en": {"day", "days"},
+             "fr": {"jour", "jours"},
+             "es": {"día", "días"}}
+
+        return d[language]
+
+    def time_indicator(self, language: str):
+        d = {"it": {"ore", "minuti", "secondi", "ora", "minuto", "secondo"},
+             "en": {"hour", "hours", "minute", "minutes", "second", "seconds"},
+             "fr": {"heures", "heur", "minute", "minutes", "secondes", "seconde"},
+             "es": {"hora", "horas", "minuto", "minutos", "segundo", "segundos"}}
+
+        return d[language]
+
+    def day_time_separator(self, language: str):
+        """
+        If composed by more than 1 word (eg Spanish "a las"), it must be
+        put as "a-las" and "a las": "a-las" added time_string_replace.
+        :param language:
+        :return:
+        """
+        d = {"it": {"alle", "verso"},
+             "en": {"at", "around"},
+             "fr": {"à"},
+             "es": {"a_las", "a_la", "alrededor_de"}}  # tomorrow _at_ 3, 1
+
+        return d[language]
+
+    def time_setters(self, language: str,
+                     morning: Tuple,
+                     lunch: Tuple,
+                     afternoon: Tuple,
+                     evening: Tuple,
+                     night: Tuple,
+                     exact_time_timerange: int,
+                     timezone_str: str
+                     ):
+
+        d = {"it": {"mattina": lambda: morning,
+                    "a pranzo": lambda: lunch,
+                    "per pranzo": lambda: lunch,
+                    "pomeriggio": lambda: afternoon,
+                    "sera": lambda: evening,
+                    "per cena": lambda: evening,
+                    "a cena": lambda: evening,
+                    "notte": lambda: night,
+                    "adesso": lambda: Dictionary.just_now(time_range=exact_time_timerange,
+                                                          timezone_str=timezone_str),
+                    "immediatamente": lambda: Dictionary.just_now(time_range=exact_time_timerange,
+                                                                  timezone_str=timezone_str),
+                    "il prima possibile": lambda: Dictionary.just_now(time_range=exact_time_timerange,
+                                                                      timezone_str=timezone_str),
+                    "subito": lambda: Dictionary.just_now(time_range=exact_time_timerange,
+                                                          timezone_str=timezone_str)
+                    },
+             "en": {"morning": lambda: morning,
+                    "for lunch": lambda: lunch,
+                    "afternoon": lambda: afternoon,
+                    "evening": lambda: evening,
+                    "night": lambda: night,
+                    "as soon as possible": lambda: Dictionary.just_now(time_range=exact_time_timerange,
+                                                                       timezone_str=timezone_str),
+                    "now": lambda: Dictionary.just_now(time_range=exact_time_timerange,
+                                                       timezone_str=timezone_str),
+                    "immediately": lambda: Dictionary.just_now(time_range=exact_time_timerange,
+                                                               timezone_str=timezone_str)
+                    },
+             "fr": {"matin": lambda: morning,
+                    "pour le déjeuner": lambda: lunch,
+                    "après-midi": lambda: afternoon,
+                    "soirée": lambda: evening,
+                    "nuit": lambda: night,
+                    "dès que possible": lambda: Dictionary.just_now(time_range=exact_time_timerange,
+                                                                    timezone_str=timezone_str),
+                    "maintenant": lambda: Dictionary.just_now(time_range=exact_time_timerange,
+                                                              timezone_str=timezone_str)
+
+                    },
+             "es": {"mañana": lambda: morning,
+                    "para el almuerzo": lambda: lunch,
+                    "tarde": lambda: evening,
+                    "noche": lambda: night,
+                    "lo antes posible": lambda: Dictionary.just_now(time_range=exact_time_timerange,
+                                                                    timezone_str=timezone_str),
+                    "ahora mismo": lambda: Dictionary.just_now(time_range=exact_time_timerange,
+                                                               timezone_str=timezone_str)
+                    }
+             }
+
+        return d[language]
+
+        # If there is a number and am_pm, eg 8 di mattina
+    def am_pm(self, language: str):
+        d = {"it": {"am": "AM", "pm": "PM",
+                    "mattina": "AM", "pomeriggio": "PM", "sera": "PM",
+                    "cena": "PM"},
+             "en": {"am": "AM", "morning": "AM", "pm": "PM", "afternoon": "PM"},
+             "fr": {"am": "AM", "pm": "PM", "matin": "AM",
+                    "après-midi": "PM", "soir": "PM"},
+             "es": {"am": "AM", "por la mañana": "AM", "tarde": "PM", "noche": "PM"},
+             }
+
+        return d[language]
+
+        # FIRST_NAME
+    def name_indicators(self, language: str):
+        d = {"it": {"chiamo", "nome", "sono"},
+             "en": {"name"},
+             "fr": {"nom", "suis", "m'appelle", "appelle", "appareil"},
+             "es": {"llamo", "nombre", "soy"}
+            }
+
+        return d[language]
+
+    @staticmethod
+    def just_now(time_range: int, timezone_str: str):
+        now_ = arrow.now().to(timezone_str)
+        return now_.datetime.hour, now_.datetime.minute, time_range
+
+    @staticmethod
+    def today(timezone_str: str):
+        now_ = arrow.now().to(timezone_str)
+        return now_.datetime.hour, now_.datetime.minute, 0
+
