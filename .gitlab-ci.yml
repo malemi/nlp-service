@@ -1,3 +1,5 @@
+image: 'registry.gitlab.com/hahnbanach/docker-images/alpine-docker-sbt:1.0.0'
+
 services:
   - docker:19.03.12-dind
 
