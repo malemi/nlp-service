@@ -9,12 +9,13 @@ variables:
   DOCKER_TLS_CERTDIR: "/certs"
 
 before_script:
-  - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  - echo "${CI_REGISTRY_PASSWORD}" | docker login -u ${CI_REGISTRY_USER} ${CI_REGISTRY} --password-stdin
 
 build:
   stage: build
   script:
-    - docker buildx build -t "registry.gitlab.com/hahnbanach/docker-images/nlp-service:$(git describe --tags)" .
+    - docker build -t "${CI_REGISTRY}:$(git describe --tags)" .
+    - docker image push "${CI_REGISTRY}:$(git describe --tags)"
   only:
     refs:
       - master
