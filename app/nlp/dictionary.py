@@ -170,6 +170,7 @@ class Dictionary:
                      exact_time_timerange: int,
                      timezone_str: str
                      ):
+        print(f"time_setters timezone ================> {timezone_str}")
 
         d = {"it": {"mattina": lambda: morning,
                     "a pranzo": lambda: lunch,
@@ -249,6 +250,7 @@ class Dictionary:
 
     @staticmethod
     def just_now(time_range: int, timezone_str: str):
+        print(f"just_nowjust_nowjust_nowjust_nowjust_nowjust_nowjust_nowjust_now {timezone_str}")
         now_ = arrow.now().to(timezone_str)
         return now_.datetime.hour, now_.datetime.minute, time_range
 

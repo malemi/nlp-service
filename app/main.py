@@ -17,7 +17,7 @@ if path.exists(INI_FILE):
 
 secret_key = config('API_KEY')
 
-extractor = Extractor(timezone_str="Europe/Rome")
+extractor = Extractor()
 
 app = FastAPI()
 
@@ -55,7 +55,10 @@ class NerRequest(BaseModel):
                            example=(11, 0, 0))
     night: tuple = Field((21, 0, 3*60), description="Starts at [0]:[1] and lasts [2] minutes. If [2]==0 then time won't be extracted.",
                          example=(11, 0, 0))
-    extract_time_timerange: int = Field(30, description="When we extract time, the assigned time range (eg 'at five thirty' => (5,30,30) ie 5:30-6:00)")
+    am_pm: str = Field("", description="Should the time be considered forcefully AM, PM or guess it (empty)",
+                       example="AM")
+    extract_time_timerange: int = Field(30, description="When we extract time, the assigned time range (eg 'at five thirty' => (5,30,30) ie 5:30-6:00)"),
+    timezone_str: str = Field("Europe/Rome", description="Time zone.")
 
 
 
@@ -70,12 +73,20 @@ def extract_entities(request: NerRequest = Body(...,
                                                                   persone domani alle 7 di sera",
                                                          "language": "en",
                                                          "entity_types": ["FIRST_NAME", "DATETIME", "TIME"],
+                                                         "detect_language": False,
                                                          "day": (11, 0, 0),
-                                                         "morning": (9, 0, 240)
+                                                         "am_pm": "AM",
+                                                         "timezone_str": "CET"
                                                          }),
                      auth: Token = Depends(is_authorized)):
     """
-    Extract entities.
+    Extract entities. Parameters can be inserted, eg day: (11, 0, 0) means that day starts at 11am
+    --ie in any sentence like "tomorrow at X", X will be considered PM if < 11:00 (first and second item
+    in the tuple). The 3rd element (0) is the "time_range". If > 0 indicates ho long the period lasts.
+    Therefore "tomorrow morning" means from 9:00 to 9:00+240 minutes. If == 0 means that it is not
+    considered good for indicating time, therefore the exact time is asked: "Tomorrow" just set the day,
+    which has time_range=0, then the bot should ask for the time. If we set "evening: (21, 0, 0)", it means
+    "Tomorrow evening" should trigger the question "At what time?".
 
     """
 
@@ -83,9 +94,11 @@ def extract_entities(request: NerRequest = Body(...,
         logging.error(f"Unauthorized token: {auth.key}")
         raise HTTPException(status_code=403, detail="Unauthorized")
     logging.debug(f"request.text: {request.text}")
+    print(f"Request: {request}")
     result = extractor.extract_entities(q=request.text,
                                         language=request.language,
-                                        entity_types=tuple(request.entity_types))
+                                        entity_types=tuple(request.entity_types),
+                                        timezone_str=request.timezone_str)
 
     logging.info(f"nlp result: {result}")
     if result is not None:
