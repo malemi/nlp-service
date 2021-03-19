@@ -1,7 +1,7 @@
 version: "3.4"
 services:
   ner-service:
-    image: nlp-image:0.1.5
+    image: nlp-service:v0.3.0
     volumes:
       - ./resources:/app/resources
     ports:
