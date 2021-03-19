@@ -43,8 +43,10 @@ class NerRequest(BaseModel):
                           example="it")
     entity_types: tuple = Field(None, description="Entities to be extracted",
                                 example=("FIRST_NAME", "DATETIME", "TIME"))
-    day: tuple = Field((11, 0, 0), description="Starts at [0]:[1] and lasts [2] minutes. If [2]==0 then time won't be extracted.",
-                       example=(11, 0, 0))
+    detect_language: bool = Field(False)
+    day_start_hour: int = Field(11, description="Anything before day_start_hour:day_start_minutes is evening.")
+    day_start_minutes: int = Field(0, description="Anything before day_start_hour:day_start_minutes is evening.")
+    day_timerange: int = Field(0, description="If 0 'tomorrow' does not set a time.")
     morning: tuple = Field((9, 0, 4*60), description="Starts at [0]:[1] and lasts [2] minutes. If [2]==0 then time won't be extracted.",
                            example=(11, 0, 0))
     lunch: tuple = Field((12, 30, 2.5*60), description="Starts at [0]:[1] and lasts [2] minutes. If [2]==0 then time won't be extracted.",
@@ -61,7 +63,6 @@ class NerRequest(BaseModel):
     timezone_str: str = Field("Europe/Rome", description="Time zone.")
 
 
-
 @app.get("/")
 def read_root():
     return {"service": "on"}
@@ -71,10 +72,11 @@ def read_root():
 def extract_entities(request: NerRequest = Body(...,
                                                 example={"text": "Mi chiamo Anna voglio prenotare un tavolo per due \
                                                                   persone domani alle 7 di sera",
-                                                         "language": "en",
+                                                         "language": "it",
                                                          "entity_types": ["FIRST_NAME", "DATETIME", "TIME"],
                                                          "detect_language": False,
-                                                         "day": (11, 0, 0),
+                                                         "day_start_minutes": 0,
+                                                         "day_start_hour": 11,
                                                          "am_pm": "AM",
                                                          "timezone_str": "CET"
                                                          }),
@@ -98,10 +100,14 @@ def extract_entities(request: NerRequest = Body(...,
     result = extractor.extract_entities(q=request.text,
                                         language=request.language,
                                         entity_types=tuple(request.entity_types),
+                                        detect_language=request.detect_language,
+                                        day_start_hour=request.day_start_hour,
+                                        day_start_minutes=request.day_start_minutes,
+                                        day_timerange=request.day_timerange,
                                         timezone_str=request.timezone_str)
 
     logging.info(f"nlp result: {result}")
     if result is not None:
-        return {"score": "1", **result}
+        return {"score": "1", "result": result, "text": "It worked"}
     else:
-        return {"score": "0"}
+        return {"score": "0", "text": "nothing found"}

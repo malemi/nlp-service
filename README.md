@@ -6,6 +6,7 @@ A service which provides NLP related tasks, available through a RESTful API.
 
 Run for test: `uvicorn main:app --reload` (in app)
 
+In a REPL (ipython), remember to set loggin: `logging.getLogger().setLevel(logging.WARNING);`
 
 ## Guess time when not given
 
@@ -34,8 +35,26 @@ HOST=localhost
 KEY=simple_key
 # Check:
 curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/"
+```
 
-curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "domani a questora",  "language": "it", "entity_types": ["DATETIME"]}'
+```bash
+curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "domani alle 11:30",  "language": "it", "entity_types": ["DATETIME"], "day_start_hour": 12 }'
+```
+
+Returns:
+
+```json
+{"score":"1","result":{"DATETIME":"2021-03-20T23:30:18+01:00","JUST_DATE":"2021-03-20","JUST_TIME":"23:30","TO_TIME":"00:00","TIME_RANGE_MINUTES":"30","HUMANIZED_DATETIME":"alle ore 23  e 30  del giorno sabato 20 marzo","HUMANIZED_JUST_TIME":"alle ore 23  e 30","HUMANIZED_JUST_DATE":"il giorno sabato 20 marzo"},"text":"It worked"}
+```
+
+```bash
+curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "domani alle 11:30",  "language": "it", "entity_types": ["DATETIME"], "day_start_hour": 10}'
+```
+
+Returns:
+
+```json
+{"score":"1","result":{"DATETIME":"2021-03-20T11:30:59+01:00","JUST_DATE":"2021-03-20","JUST_TIME":"11:30","TO_TIME":"12:00","TIME_RANGE_MINUTES":"30","HUMANIZED_DATETIME":"alle ore 11  e 30  del giorno sabato 20 marzo","HUMANIZED_JUST_TIME":"alle ore 11  e 30","HUMANIZED_JUST_DATE":"il giorno sabato 20 marzo"},"text":"It worked"}
 ```
 
 # Credits

@@ -13,7 +13,7 @@ from nlp.dictionary import Dictionary
 
 # logging.basicConfig(level=logging.DEBUG)
 
-
+# TODO cambiare i return None in return {"result": None, "text": "etc etc"}
 class Extractor:
     """
 
@@ -85,7 +85,9 @@ class Extractor:
                          language: Optional[str] = None,
                          entity_types: Optional[Tuple] = None,
                          detect_language: bool = False,
-                         day: Optional[Tuple] = None,
+                         day_start_minutes: Optional[int] = None,
+                         day_start_hour: Optional[int] = None,
+                         day_timerange: Optional[int] = None,
                          morning: Optional[Tuple] = None,
                          lunch: Optional[Tuple] = None,
                          afternoon: Optional[Tuple] = None,
@@ -104,7 +106,6 @@ class Extractor:
         :param language:
         :param entity_types:
         :param detect_language:
-        :param day:
         :param morning:
         :param lunch:
         :param afternoon:
@@ -147,7 +148,9 @@ class Extractor:
                 extraction = self.extract_datetime(q=q,
                                                    language=language,
                                                    extract_date=True,
-                                                   day=day,
+                                                   day_start_hour=day_start_hour,
+                                                   day_start_minutes=day_start_minutes,
+                                                   day_timerange=day_timerange,
                                                    morning=morning,
                                                    lunch=lunch,
                                                    afternoon=afternoon,
@@ -160,7 +163,9 @@ class Extractor:
                 extraction = self.extract_datetime(q=q,
                                                    language=language,
                                                    extract_date=False,
-                                                   day=day,
+                                                   day_start_hour=day_start_hour,
+                                                   day_start_minutes=day_start_minutes,
+                                                   day_timerange=day_timerange,
                                                    morning=morning,
                                                    lunch=lunch,
                                                    afternoon=afternoon,
@@ -247,7 +252,9 @@ class Extractor:
     def extract_datetime(self, q: str,
                          language: Optional[str] = None,
                          extract_date: bool = True,
-                         day:  Optional[Tuple] = None,
+                         day_start_minutes: Optional[int] = None,
+                         day_start_hour: Optional[int] = None,
+                         day_timerange: Optional[int] = None,
                          morning: Optional[Tuple] = None,
                          lunch: Optional[Tuple] = None,
                          afternoon: Optional[Tuple] = None,
@@ -269,7 +276,9 @@ class Extractor:
         :param q:
         :param language:
         :param extract_date:
-        :param day:
+        :param day_start_hour:
+        :param day_start_minutes:
+        :param day_timerange:
         :param morning:
         :param lunch:
         :param afternoon:
@@ -283,8 +292,13 @@ class Extractor:
         logging.debug("Calling ")
         if language is None:
             language = self.language
-        if day is None:
-            day = self.day
+        if day_start_hour is None:
+            day_start_hour = self.day[0]
+        if day_start_minutes is None:
+            day_start_minutes = self.day[1]
+        if day_timerange is None:
+            day_timerange = self.day[2]
+        day = (day_start_hour, day_start_minutes, day_timerange)
         if morning is None:
             morning = self.morning
         if lunch is None:
