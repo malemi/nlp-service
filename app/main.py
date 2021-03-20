@@ -13,6 +13,7 @@ logging.basicConfig(level=logging.DEBUG)
 
 INI_FILE = './resources/settings.ini'
 if path.exists(INI_FILE):
+    print("FILE './resources/settings.ini'  FOUND")
     config = Config(RepositoryIni(INI_FILE))
 
 secret_key = config('API_KEY')
@@ -59,7 +60,7 @@ class NerRequest(BaseModel):
                          example=(11, 0, 0))
     am_pm: str = Field("", description="Should the time be considered forcefully AM, PM or guess it (empty)",
                        example="AM")
-    extract_time_timerange: int = Field(30, description="When we extract time, the assigned time range (eg 'at five thirty' => (5,30,30) ie 5:30-6:00)"),
+    extract_time_timerange: int = Field(30, description="When we extract time, the assigned time range (eg 'at five thirty' => (5,30,30) ie 5:30-6:00)")
     timezone_str: str = Field("Europe/Rome", description="Time zone.")
 
 
