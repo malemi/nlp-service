@@ -25,17 +25,19 @@ class Dictionary:
     def week_days(self, language: str):
 
         d = {"it": ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica",
-                                 "lunedi", "martedi", "mercoledi", "giovedi", "venerdi",
-                                 "lunedí", "martedí", "mercoledí", "giovedí", "venerdí"],
-                          "en": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
-                          "fr": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi" "dimanche"],
+                    "lunedi", "martedi", "mercoledi", "giovedi", "venerdi",
+                    "lunedí", "martedí", "mercoledí", "giovedí", "venerdí"],
+             "en": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
+             "fr": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi" "dimanche"],
+             "es": ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
                           }
         return d[language]
 
     def past_adverb_list(self, language: str):
         d = {"it": ["scorso", "passatp", "scorsa", "passata"],
              "en": ["past", "last"],
-             "fr": ["dernière"]
+             "fr": ["dernière"],
+             "es": ["pasado"]
             }
         return d[language]
 
@@ -53,6 +55,7 @@ class Dictionary:
                     "una quarantina di": "40", "una manciata di": "15",
                     "una settimana": "1 settimana", "un minuto": "1 minuto",
                     "e un quarto": "e 15", "e 1 quarto": "e 15",
+                    "meno un quarto": "meno 15",
                     "e mezza": "e 30", "e mezzo": "e 30",
                     "e tre quarti": "e 45",
                     "e 3 quarti": "e 45", "questora": "adesso",
@@ -66,7 +69,7 @@ class Dictionary:
              "en": {"and a half": "30"},
              "fr": {"minuit": "à 23:59"},
              "es": {"media noche": "a las 23:59",
-                    "y media": "e 30",
+                    "y media": "y 30",
                     "a las": "a_las",
                     "a la": "a_la",
                     "alrededor de": "alrededor_de"}
