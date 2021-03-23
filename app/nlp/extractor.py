@@ -384,7 +384,7 @@ class Extractor:
                                                           ).shift(weeks=1).to(timezone_str)
                                 break
 
-                    if extracted_day is None:  # no past but there is a weekday: add a week
+                    if extracted_day is None:  # no past/future but there is a weekday: add a week anyway
                         extracted_day = arrow.get(dateparser.parse(wd,
                                                                    languages=[language],
                                                                    settings={'RETURN_AS_TIMEZONE_AWARE': True}),
@@ -415,11 +415,11 @@ class Extractor:
                                                        settings={'RETURN_AS_TIMEZONE_AWARE': True}),
                                       ).to(timezone_str)
 
-        logging.debug(f"extracted_day: {extracted_day}")
+        logging.debug(f"extracted_day: {extracted_day}, time_indicator_presence: {time_indicator_presence}, time_separators: {time_separators}")
 
-        if time_indicator_presence \
-                and len(time_separators) == 0:  # "tomorrow at in 3 minutes", "domani verso 3 minuti fa" are not valid
-            extracted_time = arrow.get(dateparser.parse(' '.join(tokens),
+        if not(time_indicator_presence and len(time_separators) > 0):  # "tomorrow at in 3 minutes", "domani verso 3 minuti fa" are not valid
+            print(f">>>>>>>>>>>>>>>>>>>    ' '.join(tokens.replace('_', ' ')) {' '.join([t.replace('_', ' ') for t in tokens])}")
+            extracted_time = arrow.get(dateparser.parse(' '.join([t.replace('_', ' ') for t in tokens]),
                                                         languages=[language],
                                                         settings={'RETURN_AS_TIMEZONE_AWARE': True}),
                                        ).to(timezone_str)
