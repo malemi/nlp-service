@@ -41,6 +41,14 @@ class Dictionary:
             }
         return d[language]
 
+    def future_adverb_list(self, language: str):
+        d = {"it": ["prossimo", "passatp", "scorsa", "passata"],
+             "en": ["next", "this"],
+             "fr": ["prochaine"],
+             "es": ["próximo"]
+            }
+        return d[language]
+
     def time_string_replace(self, language: str):
 
         d = {"it": {"domattina": "domani mattina",
@@ -68,11 +76,14 @@ class Dictionary:
                     "a mezzo giorno": "alle ore 12 00 PM"},
              "en": {"and a half": "30"},
              "fr": {"minuit": "à 23:59"},
-             "es": {"media noche": "a las 23:59",
+             "es": {"a media noche": "a las 23:59",
                     "y media": "y 30",
                     "a las": "a_las",
                     "a la": "a_la",
-                    "alrededor de": "alrededor_de"}
+                    "alrededor de": "alrededor_de",
+                    "menos cuarto": "menos 15",
+                    "y cuarto": "y 15",
+                    "y media": "y 30"}
              }
         return d[language]
 
