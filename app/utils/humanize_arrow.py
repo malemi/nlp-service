@@ -4,7 +4,7 @@ import datetime
 from datetime import timezone
 
 
-def humanize_arrow(date: arrow.arrow,
+def humanize_arrow(date: arrow.arrow.Arrow,
                    language: str = 'it',
                    round_to_minutes: int = 5,
                    field: Optional[str] = None):
