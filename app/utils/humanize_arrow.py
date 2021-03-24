@@ -18,6 +18,7 @@ def humanize_arrow(date: arrow.arrow.Arrow,
     """
     assert field in {"date", "time", None}
     old_date = date
+
     if round_to_minutes > 0:
         date += arrow.arrow.timedelta(minutes=int(round_to_minutes/2))
         date -= arrow.arrow.timedelta(minutes=date.minute % round_to_minutes,
@@ -88,7 +89,7 @@ def humanize_arrow(date: arrow.arrow.Arrow,
         elif field == "date":
             return day
     elif language[:2] == "es":
-        if abs(now - old_date).total_seconds() / 60 < round_to_minutes:
+        if abs(now - old_date).total_seconds()  < round_to_minutes:
             return "ahora"
         if date.minute == 0:
             and_min = ''
@@ -120,7 +121,7 @@ def humanize_arrow(date: arrow.arrow.Arrow,
         return f"{date.hour} {date.minute}, {date.day} {date.month} {date.year}"
 
 
-def relativize_date(date: arrow.arrow,
+def relativize_date(date: arrow.arrow.Arrow,
                     language: str = 'it'):
     """
 

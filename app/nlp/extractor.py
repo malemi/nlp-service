@@ -52,7 +52,7 @@ class Extractor:
 
     """
     def __init__(self,
-                 round_to_minutes: int = 10,
+                 round_to_minutes: int = 5,
                  language: Optional[str] = None):
         self.timezone_str = 'Europe/Rome'
         self.round_to_minutes = round_to_minutes
@@ -409,20 +409,22 @@ class Extractor:
                                                                                      settings={'RETURN_AS_TIMEZONE_AWARE': True}),
                                                                     timezone_str)
                                 if extracted_day is not None:
-                                    extracted_day.shift(weeks=1)
+                                    extracted_day = extracted_day.shift(weeks=1)
                                 break
 
                     if extracted_day is None:  # no past/future but there is a weekday: add a week anyway
+                        logging.debug(f"Found week day ({wd}).")
                         extracted_day = Extractor.arrow_get(dateparser.parse(wd,
                                                                              languages=[language],
                                                                              settings={
                                                                                  'RETURN_AS_TIMEZONE_AWARE': True}),
                                                             timezone_str)
                         if extracted_day is not None:
-                            extracted_day.shift(weeks=1)
+                            extracted_day = extracted_day.shift(weeks=1)
+
         # try with number + month
         if extracted_day is None:
-            logging.debug("trying with number + month")
+            logging.debug("Trying with number + month")
             for month in self.dictionary.months(language):
                 month_pos = token2index.get(month)
                 if month_pos is not None:
@@ -522,11 +524,12 @@ class Extractor:
                 result_time_range_minutes = str(time_range)
                 result_to_time = extracted_time_arrow.shift(minutes=time_range).replace(microsecond=0).format("HH:mm")
             else:
-                result_just_date = final_datetime.format("YYYY-MM-DD")
-                result_humanized_just_date = humanize_arrow(date=final_datetime.to(timezone_str),
+                result_just_date = extracted_day.format("YYYY-MM-DD")
+                result_humanized_just_date = humanize_arrow(date=extracted_day.to(timezone_str),
                                                             language=self.language,
                                                             round_to_minutes=self.round_to_minutes,
                                                             field='date')
+                result_time_range_minutes = str(day[2])
         else:  # extracted_day is None
             if extracted_time is not None:
                 extracted_time_arrow = Extractor.arrow_get(extracted_time, timezone_str)
@@ -537,7 +540,7 @@ class Extractor:
                                                             field='time')
                 result_time_range_minutes = str(time_range)
                 result_to_time = extracted_time_arrow.shift(minutes=time_range).replace(microsecond=0).format("HH:mm")
-                print(f"!!!!!!!!!!!!!!!!!!!!!!   result_just_time {result_just_time}")
+
             else:
                 return None
 
@@ -585,10 +588,10 @@ class Extractor:
         """
         :return:
         """
-        print(f"CALLING extract_hours_minutes {timezone_str}")
+        logging.info(f"CALLING extract_hours_minutes {timezone_str}")
         hour: int = -1
         minute: int = -1
-        # print(f"================>>>>>>>>>>   {time_separators}, {extract_date}")
+
         # domani alle 7
         # alle 7
         # 7
@@ -647,6 +650,7 @@ class Extractor:
                         time_range = exact_time_timerange
                 elif language == 'es':
                     # 15 para las 9 / 15 para la 1
+                    meno_pos = token2index.get("menos")
                     para_pos = token2index.get("para_la")
                     if para_pos is None:
                         para_pos = token2index.get("para_las")
@@ -657,6 +661,14 @@ class Extractor:
                             # Minutes and hours are inverted
                             hour = numbers[1] - 1
                             minute = 60 - numbers[0]
+                            time_range = exact_time_timerange
+
+                    elif meno_pos is not None:
+                        logging.debug("Found: horas menos minutos")
+                        # print(f"=======>   {token2index} ////   {numbers}")
+                        if token2index[str(numbers[0])] < meno_pos < token2index[str(numbers[1])]:
+                            hour = numbers[0] - 1
+                            minute = 60 - numbers[1]
                             time_range = exact_time_timerange
                     else:
                         hour = numbers[0]
@@ -682,7 +694,6 @@ class Extractor:
             extracted_time = dateparser.parse(f"{hour:02d}:{minute:02d}{am_pm}",
                                               settings={'RETURN_AS_TIMEZONE_AWARE': True,
                                                         'TIMEZONE': timezone_str})
-            time_range = exact_time_timerange
             logging.debug(f"Extractor.extract_hours_minutes: extracted_time={extracted_time}")
         else:  # No numbers or no time separator, e.g. "oggi pomeriggio alle... boh", "un tavolo per 7 domani", "domani"
             logging.info("Extractor.extract_hours_minutes: No time separator or No numbers")
@@ -714,7 +725,6 @@ class Extractor:
             extracted_time = dateparser.parse(f"{hour:02d}:{minute:02d}",
                                               settings={'RETURN_AS_TIMEZONE_AWARE': True,
                                                         'TIMEZONE': timezone_str})
-            time_range = exact_time_timerange
         else:
             extracted_time = None
         logging.debug(f"Extractor.extract_hours_minutes: extracted_time = {extracted_time}, \

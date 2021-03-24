@@ -83,7 +83,10 @@ class Dictionary:
                     "alrededor de": "alrededor_de",
                     "menos cuarto": "menos 15",
                     "y cuarto": "y 15",
-                    "y media": "y 30"}
+                    "y media": "y 30",
+                    "esta noche": "hoy por la noche",
+                    "a la tarde": "por la tarde",
+                    "esta tarde": "hoy por la tarde"}
              }
         return d[language]
 
@@ -107,7 +110,7 @@ class Dictionary:
         d = {"it": OrderedDict({"altroieri": "2 giorni fa", "altro ieri": "2 giorni fa", "l'altro ieri": "2 giorni fa",
                                 "ieri": "ieri", "oggi": "oggi",
                                 "dopo domani": "tra 2 giorni", "dopodomani": "tra 2 giorni",
-                                "domani": "domani"
+                                "domani": "domani", "domattina": "domani mattina"
                                 }),
              "en": OrderedDict({"the day before yesterday": "2 days ago",
                                 "yesterday": "yesterday",
@@ -226,10 +229,11 @@ class Dictionary:
                                                               timezone_str=timezone_str)
 
                     },
-             "es": {"mañana": lambda: morning,
+             "es": {"por la mañana": lambda: morning,
                     "para el almuerzo": lambda: lunch,
-                    "tarde": lambda: evening,
-                    "noche": lambda: night,
+                    "para cenar": lambda: night,
+                    "por la tarde": lambda: evening,
+                    "por la noche": lambda: night,
                     "lo antes posible": lambda: Dictionary.just_now(time_range=exact_time_timerange,
                                                                     timezone_str=timezone_str),
                     "ahora mismo": lambda: Dictionary.just_now(time_range=exact_time_timerange,
