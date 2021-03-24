@@ -694,6 +694,8 @@ class Extractor:
             extracted_time = dateparser.parse(f"{hour:02d}:{minute:02d}{am_pm}",
                                               settings={'RETURN_AS_TIMEZONE_AWARE': True,
                                                         'TIMEZONE': timezone_str})
+            hour = extracted_time.hour
+            minute = extracted_time.minute
             logging.debug(f"Extractor.extract_hours_minutes: extracted_time={extracted_time}")
         else:  # No numbers or no time separator, e.g. "oggi pomeriggio alle... boh", "un tavolo per 7 domani", "domani"
             logging.info("Extractor.extract_hours_minutes: No time separator or No numbers")
