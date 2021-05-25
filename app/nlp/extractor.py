@@ -1,8 +1,7 @@
-from typing import Optional, Tuple, List
-from langid.langid import LanguageIdentifier, model
+
 import dateparser
 import arrow
-from dateutil import tz
+# from dateutil import tz
 import re
 import os
 # import datetime
@@ -10,8 +9,11 @@ from utils.w2n import tokens2numbers
 from utils.humanize_arrow import humanize_arrow
 import logging
 from nlp.dictionary import Dictionary
+from langid.langid import LanguageIdentifier, model
+from typing import Optional, Tuple, List
 
 # logging.basicConfig(level=logging.DEBUG)
+
 
 # TODO cambiare i return None in return {"result": None, "text": "etc etc"}
 class Extractor:
@@ -79,6 +81,8 @@ class Extractor:
         with open(firstname_file) as f:
             self.first_names = set(f.read().split("\n"))
 
+        logging.info(f"Imported {len(self.first_names)} names.")
+
         logging.debug("Extractor instantiated.")
 
     def extract_entities(self, q: str,
@@ -143,7 +147,8 @@ class Extractor:
         for entity in list(entities_analyze):
 
             if entity == "FIRST_NAME":
-                extraction = self.extract_first_name(q=q)
+                extraction = self.extract_first_name(q=q,
+                                                     language=language)
                 if extraction is not None:
                     result.update(extraction)
 
@@ -217,6 +222,7 @@ class Extractor:
                             result = name.capitalize()
                             break
 
+        print(f">>>>>>>>>>>>   {result}")
         if result is None:
             return None
         else:
