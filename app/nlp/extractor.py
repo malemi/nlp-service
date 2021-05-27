@@ -1,4 +1,3 @@
-
 import dateparser
 import arrow
 # from dateutil import tz
@@ -255,8 +254,7 @@ class Extractor:
     @staticmethod
     def arrow_get(date, timezone_str: Optional[str] = None) -> Optional[arrow.arrow.Arrow]:
         """
-        arrow.get(None) returns "now"...
-
+        Just a wrap to arrow.get() with timezone. Date can be string, Datetime, tuple etc.
         :return:
         """
         if date is None:
@@ -504,6 +502,9 @@ class Extractor:
         result_humanized_datetime = None
         result_humanized_just_time = None
         result_humanized_just_date = None
+        result_add_google_calendar = None
+        result_add_outlook_calendar = None
+        result_add_ms365_calendar = None
 
         if extracted_day is not None:
             if extracted_time is not None:
@@ -529,6 +530,12 @@ class Extractor:
                                                             field='time')
                 result_time_range_minutes = str(time_range)
                 result_to_time = extracted_time_arrow.shift(minutes=time_range).replace(microsecond=0).format("HH:mm")
+                result_add_google_calendar = f"https://calendar.google.com/calendar/render?action=TEMPLATE&dates={extracted_time_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z%2F{extracted_time_arrow.to('utc').format('YYYYMMDDTHHmm')}"
+                result_add_outlook_calendar = None
+                # Add: subject and body
+                #TODO  Non funziona, cfr https://www.labnol.org/apps/calendar.html per controllo
+                result_add_ms365_calendar = f"https://outlook.office.com/calendar/0/deeplink/compose?enddt={extracted_time_arrow.shift(minutes=time_range).to('utc').format('YYYY-MM-DD')}T{extracted_time_arrow.shift(minutes=time_range).to('utc').format('HH')}%3A{extracted_time_arrow.shift(minutes=time_range).to('utc').format('mm')}%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt={extracted_time_arrow.to('utc').format('YYYY-MM-DD')}T{extracted_time_arrow.to('utc').format('HH')}%3A{extracted_time_arrow.to('utc').format('mm')}%3A00%2B00%3A00"
+
             else:
                 result_just_date = extracted_day.format("YYYY-MM-DD")
                 result_humanized_just_date = humanize_arrow(date=extracted_day.to(timezone_str),
