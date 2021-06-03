@@ -221,7 +221,7 @@ class Extractor:
                             result = name.capitalize()
                             break
 
-        print(f">>>>>>>>>>>>   {result}")
+        #print(f">>>>>>>>>>>>   {result}")
         if result is None:
             return None
         else:
@@ -502,9 +502,9 @@ class Extractor:
         result_humanized_datetime = None
         result_humanized_just_time = None
         result_humanized_just_date = None
-        result_add_google_calendar = None
-        result_add_outlook_calendar = None
-        result_add_ms365_calendar = None
+        result_google_calendar_link = None
+        result_outlook_calendar_link = None
+        result_ms365_calendar_link = None
 
         if extracted_day is not None:
             if extracted_time is not None:
@@ -523,6 +523,7 @@ class Extractor:
                                                             field='date')
 
                 extracted_time_arrow = Extractor.arrow_get(extracted_time, timezone_str)
+                extracted_datetime_arrow = Extractor.arrow_get(final_datetime, timezone_str)
                 result_just_time = extracted_time_arrow.format("HH:mm")
                 result_humanized_just_time = humanize_arrow(date=extracted_time_arrow,
                                                             language=self.language,
@@ -530,12 +531,16 @@ class Extractor:
                                                             field='time')
                 result_time_range_minutes = str(time_range)
                 result_to_time = extracted_time_arrow.shift(minutes=time_range).replace(microsecond=0).format("HH:mm")
-                result_add_google_calendar = f"https://calendar.google.com/calendar/render?action=TEMPLATE&dates={extracted_time_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z%2F{extracted_time_arrow.to('utc').format('YYYYMMDDTHHmm')}"
-                result_add_outlook_calendar = None
-                # Add: subject and body
-                #TODO  Non funziona, cfr https://www.labnol.org/apps/calendar.html per controllo
-                result_add_ms365_calendar = f"https://outlook.office.com/calendar/0/deeplink/compose?enddt={extracted_time_arrow.shift(minutes=time_range).to('utc').format('YYYY-MM-DD')}T{extracted_time_arrow.shift(minutes=time_range).to('utc').format('HH')}%3A{extracted_time_arrow.shift(minutes=time_range).to('utc').format('mm')}%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt={extracted_time_arrow.to('utc').format('YYYY-MM-DD')}T{extracted_time_arrow.to('utc').format('HH')}%3A{extracted_time_arrow.to('utc').format('mm')}%3A00%2B00%3A00"
-
+                # Add: &details=DESCRIPTION&location=LOCATION&text=TITLE
+                result_google_calendar_link = f"https://calendar.google.com/calendar/render?action=TEMPLATE&dates={extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z%2F{extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}"
+                microsoft_params = f"enddt={extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('YYYY-MM-DD')}T{extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('HH')}%3A{extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('mm')}%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt={extracted_datetime_arrow.to('utc').format('YYYY-MM-DD')}T{extracted_datetime_arrow.to('utc').format('HH')}%3A{extracted_datetime_arrow.to('utc').format('mm')}%3A00%2B00%3A00"
+                # Add: &body=DESCRIPTION&location=LOCATION&subject=TITLE
+                result_outlook_calendar_link = f"https://outlook.office.com/calendar/0/deeplink/compose?{microsoft_params}"
+                result_ms365_calendar_link = f"https://outlook.office.com/calendar/0/deeplink/compose?{microsoft_params}"
+# site:
+# https://outlook.office.com/calendar/0/deeplink/compose?enddt=2021-06-04T21%3A45%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt=2021-06-04T21%3A30%3A00%2B00%3A00
+#   https://outlook.live.com/calendar/0/deeplink/compose?enddt=2021-06-03T18%3A45%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt=2021-06-03T18%3A15%3A00%2B00%3A00
+# https://outlook.office.com/calendar/0/deeplink/compose?enddt=2021-06-04T21%3A45%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt=2021-06-04T21%3A30%3A00%2B00%3A00
             else:
                 result_just_date = extracted_day.format("YYYY-MM-DD")
                 result_humanized_just_date = humanize_arrow(date=extracted_day.to(timezone_str),
@@ -575,6 +580,12 @@ class Extractor:
             result.update({"HUMANIZED_JUST_TIME": result_humanized_just_time})
         if result_humanized_just_date is not None:
             result.update({"HUMANIZED_JUST_DATE": result_humanized_just_date})
+        if result_google_calendar_link is not None:
+            result.update({"GOOGLE_CALENDAR_LINK": result_google_calendar_link})
+        if result_ms365_calendar_link is not None:
+            result.update({"MS365_CALENDAR_LINK": result_ms365_calendar_link})
+        if result_outlook_calendar_link is not None:
+            result.update({"OUTLOOK_CALENDAR_LINK": result_outlook_calendar_link})
 
         return result
 

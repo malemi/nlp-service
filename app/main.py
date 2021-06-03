@@ -9,11 +9,11 @@ from os import path
 
 api_key = APIKeyHeader(name="key")
 
-logging.basicConfig(level=logging.DEBUG)
+logging.basicConfig(level=logging.INFO)
 
 INI_FILE = './resources/settings.ini'
 if path.exists(INI_FILE):
-    print("FILE './resources/settings.ini'  FOUND")
+    logging.info("FILE './resources/settings.ini'  FOUND")
     config = Config(RepositoryIni(INI_FILE))
 
 secret_key = config('API_KEY')
@@ -47,7 +47,7 @@ class NerRequest(BaseModel):
     detect_language: bool = Field(False)
     day_start_hour: int = Field(11, description="Anything before day_start_hour:day_start_minutes is evening.")
     day_start_minutes: int = Field(0, description="Anything before day_start_hour:day_start_minutes is evening.")
-    day_timerange: int = Field(0, description="If 0 'tomorrow' does not set a time.")
+    day_timerange: int = Field(0, description="When someone says 'tomorrow' or 'today' set that as time range.")
     morning: tuple = Field((9, 0, 4*60), description="Starts at [0]:[1] and lasts [2] minutes. If [2]==0 then time won't be extracted.",
                            example=(11, 0, 0))
     lunch: tuple = Field((12, 30, 2.5*60), description="Starts at [0]:[1] and lasts [2] minutes. If [2]==0 then time won't be extracted.",
@@ -61,6 +61,7 @@ class NerRequest(BaseModel):
     am_pm: str = Field("", description="Should the time be considered forcefully AM, PM or guess it (empty)",
                        example="AM")
     extract_time_timerange: int = Field(30, description="When we extract time, the assigned time range (eg 'at five thirty' => (5,30,30) ie 5:30-6:00)")
+    # produce_calendar_links: bool = Field(False, description="Produce GOOGLE_CALENDAR_LINK, MS365_CALENDAR_LINK, OUTLOOK_CALENDAR_LINK")
     timezone_str: str = Field("Europe/Rome", description="Time zone.")
 
 
@@ -97,7 +98,6 @@ def extract_entities(request: NerRequest = Body(...,
         logging.error(f"Unauthorized token: {auth.key}")
         raise HTTPException(status_code=403, detail="Unauthorized")
     logging.debug(f"request.text: {request.text}")
-    print(f"Request: {request}")
     result = extractor.extract_entities(q=request.text,
                                         language=request.language,
                                         entity_types=tuple(request.entity_types),
