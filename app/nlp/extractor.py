@@ -1,8 +1,6 @@
-from typing import Optional, Tuple, List
-from langid.langid import LanguageIdentifier, model
 import dateparser
 import arrow
-from dateutil import tz
+# from dateutil import tz
 import re
 import os
 # import datetime
@@ -10,8 +8,11 @@ from utils.w2n import tokens2numbers
 from utils.humanize_arrow import humanize_arrow
 import logging
 from nlp.dictionary import Dictionary
+from langid.langid import LanguageIdentifier, model
+from typing import Optional, Tuple, List
 
 # logging.basicConfig(level=logging.DEBUG)
+
 
 # TODO cambiare i return None in return {"result": None, "text": "etc etc"}
 class Extractor:
@@ -52,7 +53,7 @@ class Extractor:
 
     """
     def __init__(self,
-                 round_to_minutes: int = 10,
+                 round_to_minutes: int = 5,
                  language: Optional[str] = None):
         self.timezone_str = 'Europe/Rome'
         self.round_to_minutes = round_to_minutes
@@ -63,7 +64,7 @@ class Extractor:
         self.afternoon = (15, 0, 4*60)
         self.evening = (19, 30, 4*60)
         self.night = (21, 0, 3*60)
-        self.exact_time_timerange = 30  # "Alle 5 e mezza" => (17, 30, 30)
+        self.exact_time_timerange = 15  # "Alle 5 e mezza" => (17, 30, 30)
         self.am_pm = ""
 
         self.dictionary = Dictionary()
@@ -78,6 +79,8 @@ class Extractor:
         firstname_file = os.environ.get("FIRST_NAMES", "./data/first_names.all.txt")
         with open(firstname_file) as f:
             self.first_names = set(f.read().split("\n"))
+
+        logging.info(f"Imported {len(self.first_names)} names.")
 
         logging.debug("Extractor instantiated.")
 
@@ -141,9 +144,13 @@ class Extractor:
             return None
 
         for entity in list(entities_analyze):
-            extraction = None
+
             if entity == "FIRST_NAME":
-                extraction = self.extract_first_name(q=q)
+                extraction = self.extract_first_name(q=q,
+                                                     language=language)
+                if extraction is not None:
+                    result.update(extraction)
+
             elif entity == "DATETIME":
                 extraction = self.extract_datetime(q=q,
                                                    language=language,
@@ -159,6 +166,9 @@ class Extractor:
                                                    exact_time_timerange=exact_time_timerange,
                                                    am_pm=am_pm,
                                                    timezone_str=timezone_str)
+                if extraction is not None:
+                    result.update(extraction)
+
             elif entity == "TIME":
                 extraction = self.extract_datetime(q=q,
                                                    language=language,
@@ -174,8 +184,8 @@ class Extractor:
                                                    exact_time_timerange=exact_time_timerange,
                                                    am_pm=am_pm,
                                                    timezone_str=timezone_str)
-            if extraction is not None:
-                result.update(extraction)
+                if extraction is not None:
+                    result.update(extraction)
         if len(result) > 0:
             return result
         else:
@@ -211,6 +221,7 @@ class Extractor:
                             result = name.capitalize()
                             break
 
+        #print(f">>>>>>>>>>>>   {result}")
         if result is None:
             return None
         else:
@@ -232,18 +243,34 @@ class Extractor:
             language = self.language
         for s, value in self.dictionary.day_setters(language).items():
             if s in q.lower():
-                return arrow.get(dateparser.parse(value,  # TODO era day_setters[language][language] ??
-                                                  languages=[language],
-                                                  settings={'RETURN_AS_TIMEZONE_AWARE': True})
-                                 ).to(timezone_str)
+                ag = Extractor.arrow_get(dateparser.parse(value,
+                                                          languages=[language],
+                                                          settings={'RETURN_AS_TIMEZONE_AWARE': True})
+                                         )
+                if ag is not None:
+                    return ag.to(timezone_str)
         return None
 
-    def _extract_time_range(self, q: str, d: dict) -> Optional[Tuple]:
+    @staticmethod
+    def arrow_get(date, timezone_str: Optional[str] = None) -> Optional[arrow.arrow.Arrow]:
+        """
+        Just a wrap to arrow.get() with timezone. Date can be string, Datetime, tuple etc.
+        :return:
+        """
+        if date is None:
+            return None
+        else:
+            if timezone_str is None:
+                return arrow.get(date)
+            else:
+                return arrow.get(date).to(timezone_str)
+
+    def _extract_time_setters(self, q: str, d: dict) -> Optional[Tuple]:
         """
         _extract_time("dopo domani", d=Dictionary.time_setters('it'))
 
         """
-        logging.debug(f"_extract_time_range: d={d}")
+        # logging.debug(f"_extract_time_range: d={d}")
         for s, v in d.items():
             if s in q.lower():
                 return v()
@@ -289,7 +316,7 @@ class Extractor:
         :param timezone_str:
         :return:
         """
-        logging.debug("Calling ")
+        logging.debug("------ Called extract_datetime -------")
         if language is None:
             language = self.language
         if day_start_hour is None:
@@ -341,8 +368,12 @@ class Extractor:
         time_separators = list(set(tokens).intersection(self.dictionary.day_time_separator(language)))
         # future_indicator_presence = len(set(tokens).intersection(self.dictionary.future_indicator(language))) > 0
         # past_indicator_presence = len(set(tokens).intersection(self.dictionary.past_indicator(language))) > 0
+        # is there day or days?
         date_indicator_presence = len(set(tokens).intersection(self.dictionary.date_indicator(language))) > 0
+        logging.debug(f"Found date_indicator_presence: {date_indicator_presence }")
+        # is there hour / hours / minutes etc?
         time_indicator_presence = len(set(tokens).intersection(self.dictionary.time_indicator(language))) > 0
+        logging.debug(f"time_indicator_presence: {time_indicator_presence}")
 
         extracted_time = None
         time_range: Optional[float] = None
@@ -351,31 +382,53 @@ class Extractor:
         # Let's see if there are "altroieri", "ieri" etc.
         # If so just set the day.
         extracted_day = self._extract_day(q=q, language=language, timezone_str=timezone_str)
+        logging.debug(f"!!!!!!!!!!  extracted_day from _extract_day: {extracted_day }")
         final_datetime: Optional[arrow.arrow] = None
         humanized_datetime: Optional[str] = None
         # if not look for weekday
-        # "martedi prossimo" or "next tuesday" are not understood by parse
+        # "martedi prossimo / passato" or "next tuesday" are not understood by parse
         if extracted_day is None:
             for wd in self.dictionary.week_days(language):
                 wd_pos = token2index.get(wd)
                 if wd_pos is not None:
+                    # check the past
                     for adv in self.dictionary.past_adverb_list(language):
                         adv_pos = token2index.get(adv)
                         if adv_pos is not None:
                             if abs(adv_pos-wd_pos) == 1:
-                                extracted_day = arrow.get(dateparser.parse(wd,
-                                                                           languages=[language],
-                                                                           settings={'RETURN_AS_TIMEZONE_AWARE': True}),
-                                                          ).to(timezone_str)
+                                logging.debug(f"Found past temporal adverb ({adv}) and week day ({wd}).")
+                                extracted_day = Extractor.arrow_get(dateparser.parse(wd,
+                                                                                     languages=[language],
+                                                                                     settings={'RETURN_AS_TIMEZONE_AWARE': True}),
+                                                                    timezone_str)
                                 break
-                    if extracted_day is None:  # no past but there is a weekday: add a week
-                        extracted_day = arrow.get(dateparser.parse(wd,
-                                                                   languages=[language],
-                                                                   settings={'RETURN_AS_TIMEZONE_AWARE': True}),
-                                                  ).to(timezone_str).shift(days=7)
+                    # check the future
+                    for adv in self.dictionary.future_adverb_list(language):
+                        adv_pos = token2index.get(adv)
+                        if adv_pos is not None:
+                            if abs(adv_pos-wd_pos) == 1:
+                                logging.debug(f"Found future temporal adverb ({adv}) and week day ({wd}).")
+                                extracted_day = Extractor.arrow_get(dateparser.parse(wd,
+                                                                                     languages=[language],
+                                                                                     settings={'RETURN_AS_TIMEZONE_AWARE': True}),
+                                                                    timezone_str)
+                                if extracted_day is not None:
+                                    extracted_day = extracted_day.shift(weeks=1)
+                                break
+
+                    if extracted_day is None:  # no past/future but there is a weekday: add a week anyway
+                        logging.debug(f"Found week day ({wd}).")
+                        extracted_day = Extractor.arrow_get(dateparser.parse(wd,
+                                                                             languages=[language],
+                                                                             settings={
+                                                                                 'RETURN_AS_TIMEZONE_AWARE': True}),
+                                                            timezone_str)
+                        if extracted_day is not None:
+                            extracted_day = extracted_day.shift(weeks=1)
+
         # try with number + month
         if extracted_day is None:
-            logging.debug("trying with number + month")
+            logging.debug("Trying with number + month")
             for month in self.dictionary.months(language):
                 month_pos = token2index.get(month)
                 if month_pos is not None:
@@ -385,7 +438,7 @@ class Extractor:
                                                            languages=[language],
                                                            settings={'RETURN_AS_TIMEZONE_AWARE': True}),
                             if parsed_date[0] is not None:
-                                extracted_day = arrow.get(parsed_date[0]).to(timezone_str)
+                                extracted_day = Extractor.arrow_get(parsed_date[0], timezone_str)
 
         # parse does understand "in 1 day" but not "in 1 day at 5"
         if date_indicator_presence:
@@ -394,218 +447,320 @@ class Extractor:
             else:
                 q_just_date = ' '.join(tokens)
             logging.debug(f"q_just_date: {q_just_date}")
-            extracted_day = arrow.get(dateparser.parse(q_just_date,
-                                                       languages=[language],
-                                                       settings={'RETURN_AS_TIMEZONE_AWARE': True}),
-                                      ).to(timezone_str)
+            extracted_day: arrow.arrow.Arrow = Extractor.arrow_get(dateparser.parse(q_just_date,
+                                                                                    languages=[language],
+                                                                                    settings={'RETURN_AS_TIMEZONE_AWARE': True}),
+                                                                   timezone_str)
 
-        logging.debug(f"extracted_day: {extracted_day}")
+        logging.debug(f"extracted_day: {extracted_day}, time_indicator_presence: {time_indicator_presence}, time_separators: {time_separators}")
 
-        if time_indicator_presence \
-                and len(time_separators) == 0:  # "tomorrow at in 3 minutes", "domani verso 3 minuti fa" are not valid
-            extracted_time = arrow.get(dateparser.parse(' '.join(tokens),
-                                                        languages=[language],
-                                                        settings={'RETURN_AS_TIMEZONE_AWARE': True}),
-                                       ).to(timezone_str)
+        if time_indicator_presence:
+            # print(f">>>>>>>>>>>>>>>>>>>    ' '.join(tokens.replace('_', ' ')) {' '.join([t.replace('_', ' ') for t in tokens])}")
+            extracted_time = Extractor.arrow_get(dateparser.parse(' '.join([t.replace('_', ' ') for t in tokens]),
+                                                                  languages=[language],
+                                                                  settings={'RETURN_AS_TIMEZONE_AWARE': True}),
+                                                 timezone_str)
             time_range = exact_time_timerange
 
         logging.debug(f"Time separators: {time_separators}")
         logging.info(f"n_indexes: {n_indexes}, time_separators: {time_separators}, extract_date: {extract_date}")
         # There are numbers and time separators
+        logging.debug(f"extracted_time after all attempts with dateparser: {extracted_time}")
+        if extracted_time is None:
+            extracted_time, time_range = self.extract_hours_minutes(q=q,
+                                                                    tokens=tokens,
+                                                                    n_indexes=n_indexes,
+                                                                    time_separators=time_separators,
+                                                                    am_pm=am_pm,
+                                                                    day=day,
+                                                                    morning=morning,
+                                                                    lunch=lunch,
+                                                                    afternoon=afternoon,
+                                                                    evening=evening,
+                                                                    night=night,
+                                                                    exact_time_timerange=exact_time_timerange,
+                                                                    timezone_str=timezone_str,
+                                                                    language=language,
+                                                                    extracted_day=extracted_day,
+                                                                    extract_date=extract_date,
+                                                                    token2index=token2index,
+                                                                    numbers=numbers)
+        logging.info(f"extracted_day: {extracted_day}, extracted_time: {extracted_time}, time_range: {time_range}")
+        # extracted day = 1
+        #       extracted_time = 0 (for now should not happen) return day but fewer humanized
+        #       extracted_time = 1 fine
+        # extracted day = 0
+        #       extracted_time = 0 return 0
+        #       extracted_time = 1 return just the time
+        #
 
-        def extract_hours_minutes(tokens: List,
-                                  n_indexes: List,
-                                  time_separators,
-                                  am_pm: str,
-                                  day: Optional[Tuple],
-                                  morning: Optional[Tuple],
-                                  lunch: Optional[Tuple],
-                                  afternoon: Optional[Tuple],
-                                  evening: Optional[Tuple],
-                                  night: Optional[Tuple],
-                                  exact_time_timerange: Optional[int],
-                                  timezone_str: Optional[str]
-                                  ) -> Optional[Tuple]:
-            """
+        result_final_datetime = None  # final_datetime.replace(microsecond=0).isoformat(),
+        result_just_date = None  # final_datetime.format("YYYY-MM-DD"),
+        result_just_time = None
+        result_to_time = None
+        result_time_range_minutes = None
+        result_humanized_datetime = None
+        result_humanized_just_time = None
+        result_humanized_just_date = None
+        result_google_calendar_link = None
+        result_outlook_calendar_link = None
+        result_ms365_calendar_link = None
 
-            :param tokens:
-            :param n_indexes:
-            :param time_separators:
-            :param am_pm:
-            :param day:
-            :param morning:
-            :param lunch:
-            :param afternoon:
-            :param evening:
-            :param night:
-            :param exact_time_timerange:
-            :param timezone_str:
-            :return:
-            """
-            print(f"CALLING extract_hours_minutes timezone_str {timezone_str}")
-            hour: int = -1
-            minute: int = -1
+        if extracted_day is not None:
+            if extracted_time is not None:
 
-            # domani alle 7
-            # alle 7
-            # 7
-            if (len(n_indexes) > 0 and len(time_separators) > 0) or \
-                    (not extract_date and len(n_indexes) > 0):  #XXX and len(time_separators) == 0):
-                # or...    (extracted_day_guessed_today and (len(n_indexes) > 0 and len(time_separators) == 0) or \
-                for n in n_indexes:
-                    if len(time_separators) > 0:
-                        if n > token2index[time_separators[0]]:
-                            numbers.append(int(tokens[n]))
-                    else:
+                final_datetime = extracted_day.replace(hour=extracted_time.hour,
+                                                       minute=extracted_time.minute).to(timezone_str)
+                result_final_datetime = final_datetime.replace(microsecond=0).isoformat()
+                result_just_date = final_datetime.format("YYYY-MM-DD")
+                result_humanized_datetime = humanize_arrow(date=final_datetime.to(timezone_str),
+                                                           language=self.language,
+                                                           round_to_minutes=self.round_to_minutes)
+
+                result_humanized_just_date = humanize_arrow(date=final_datetime.to(timezone_str),
+                                                            language=self.language,
+                                                            round_to_minutes=self.round_to_minutes,
+                                                            field='date')
+
+                extracted_time_arrow = Extractor.arrow_get(extracted_time, timezone_str)
+                extracted_datetime_arrow = Extractor.arrow_get(final_datetime, timezone_str)
+                result_just_time = extracted_time_arrow.format("HH:mm")
+                result_humanized_just_time = humanize_arrow(date=extracted_time_arrow,
+                                                            language=self.language,
+                                                            round_to_minutes=self.round_to_minutes,
+                                                            field='time')
+                result_time_range_minutes = str(time_range)
+                result_to_time = extracted_time_arrow.shift(minutes=time_range).replace(microsecond=0).format("HH:mm")
+                # Add: &details=DESCRIPTION&location=LOCATION&text=TITLE
+                result_google_calendar_link = f"https://calendar.google.com/calendar/render?action=TEMPLATE&dates={extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z%2F{extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}"
+                microsoft_params = f"enddt={extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('YYYY-MM-DD')}T{extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('HH')}%3A{extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('mm')}%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt={extracted_datetime_arrow.to('utc').format('YYYY-MM-DD')}T{extracted_datetime_arrow.to('utc').format('HH')}%3A{extracted_datetime_arrow.to('utc').format('mm')}%3A00%2B00%3A00"
+                # Add: &body=DESCRIPTION&location=LOCATION&subject=TITLE
+                result_outlook_calendar_link = f"https://outlook.office.com/calendar/0/deeplink/compose?{microsoft_params}"
+                result_ms365_calendar_link = f"https://outlook.office.com/calendar/0/deeplink/compose?{microsoft_params}"
+# site:
+# https://outlook.office.com/calendar/0/deeplink/compose?enddt=2021-06-04T21%3A45%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt=2021-06-04T21%3A30%3A00%2B00%3A00
+#   https://outlook.live.com/calendar/0/deeplink/compose?enddt=2021-06-03T18%3A45%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt=2021-06-03T18%3A15%3A00%2B00%3A00
+# https://outlook.office.com/calendar/0/deeplink/compose?enddt=2021-06-04T21%3A45%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt=2021-06-04T21%3A30%3A00%2B00%3A00
+            else:
+                result_just_date = extracted_day.format("YYYY-MM-DD")
+                result_humanized_just_date = humanize_arrow(date=extracted_day.to(timezone_str),
+                                                            language=self.language,
+                                                            round_to_minutes=self.round_to_minutes,
+                                                            field='date')
+                result_time_range_minutes = str(day[2])
+        else:  # extracted_day is None
+            if extracted_time is not None:
+                extracted_time_arrow = Extractor.arrow_get(extracted_time, timezone_str)
+                result_just_time = extracted_time_arrow.format("HH:mm")
+                result_humanized_just_time = humanize_arrow(date=extracted_time_arrow,
+                                                            language=self.language,
+                                                            round_to_minutes=self.round_to_minutes,
+                                                            field='time')
+                result_time_range_minutes = str(time_range)
+                result_to_time = extracted_time_arrow.shift(minutes=time_range).replace(microsecond=0).format("HH:mm")
+
+            else:
+                return None
+
+        result = {}
+
+        if result_final_datetime is not None:
+            result.update({"DATETIME": result_final_datetime})
+        if result_just_date is not None:
+            result.update({"JUST_DATE": result_just_date})
+        if result_just_time is not None:
+            result.update({"JUST_TIME": result_just_time})
+        if result_to_time is not None:
+            result.update({"TO_TIME": result_to_time})
+        if result_time_range_minutes is not None:
+            result.update({"TIME_RANGE_MINUTES": result_time_range_minutes})
+        if result_humanized_datetime is not None:
+            result.update({"HUMANIZED_DATETIME": result_humanized_datetime})
+        if result_humanized_just_time is not None:
+            result.update({"HUMANIZED_JUST_TIME": result_humanized_just_time})
+        if result_humanized_just_date is not None:
+            result.update({"HUMANIZED_JUST_DATE": result_humanized_just_date})
+        if result_google_calendar_link is not None:
+            result.update({"GOOGLE_CALENDAR_LINK": result_google_calendar_link})
+        if result_ms365_calendar_link is not None:
+            result.update({"MS365_CALENDAR_LINK": result_ms365_calendar_link})
+        if result_outlook_calendar_link is not None:
+            result.update({"OUTLOOK_CALENDAR_LINK": result_outlook_calendar_link})
+
+        return result
+
+    def extract_hours_minutes(self,
+                              q: str,
+                              tokens: List,
+                              n_indexes: List,
+                              time_separators,
+                              am_pm: str,
+                              day: Optional[Tuple],
+                              morning: Optional[Tuple],
+                              lunch: Optional[Tuple],
+                              afternoon: Optional[Tuple],
+                              evening: Optional[Tuple],
+                              night: Optional[Tuple],
+                              exact_time_timerange: Optional[int],
+                              timezone_str: Optional[str],
+                              language: str,
+                              extracted_day: Optional[arrow.arrow.Arrow],
+                              extract_date: bool,
+                              token2index: dict,
+                              numbers: list,
+                              ) -> Tuple:
+        """
+        :return:
+        """
+        logging.info(f"CALLING extract_hours_minutes {timezone_str}")
+        hour: int = -1
+        minute: int = -1
+
+        # domani alle 7
+        # alle 7
+        # 7
+        if (len(n_indexes) > 0 and len(time_separators) > 0) or \
+                (not extract_date and len(n_indexes) > 0):
+            # or...    (extracted_day_guessed_today and (len(n_indexes) > 0 and len(time_separators) == 0) or \
+            for n in n_indexes:
+                if len(time_separators) > 0:
+                    if n > token2index[time_separators[0]]:
                         numbers.append(int(tokens[n]))
-                if len(numbers) == 0:
-                    # should not happen...
-                    logging.warning("Extractor.extract_datetime.extract_hours_minutes: Time separator but no numbers after")
-                    return None, None
-                elif len(numbers) == 1:
-                    logging.debug(f"Extractor.extract_datetime.extract_hours_minutes: 1 number after separator.")
-                    # "domani alle 3 (del pomeriggio)"
+                else:
+                    numbers.append(int(tokens[n]))
+            if len(numbers) == 0:
+                # should not happen...
+                logging.warning("Extractor.extract_hours_minutes: Time separator but no numbers after")
+                return None, None
+            elif len(numbers) == 1:
+                logging.debug(f"Extractor.extract_hours_minutes: 1 number after separator.")
+                # "domani alle 3 (del pomeriggio)"
+                hour = numbers[0]
+                minute = 0
+                time_range = self.exact_time_timerange
+
+            elif len(numbers) == 3:
+                logging.debug(f"Extractor.extract_hours_minutes: >=3 ({len(numbers)}) numbers after separator.")
+                # "at two thirty seven => 37"
+                if (token2index[numbers[1]] + 1 == token2index[numbers[2]] and
+                        numbers[1] % 10 == 0 and 0 < numbers[2] < 10 and
+                        20 < numbers[1] + numbers[2] < 60):
+                    minute = numbers[1] + numbers[2]
                     hour = numbers[0]
-                    minute = 0
-                    time_range = self.exact_time_timerange
+                # "at twenty two thirty
+                elif (token2index[numbers[0]] + 1 == token2index[numbers[1]] and
+                        numbers[0] % 10 == 0 and 0 < numbers[1] < 10 and
+                        20 < numbers[0] + numbers[1] < 25):
+                    hour = numbers[0] + numbers[1]
+                    minute = numbers[2]
+                time_range = self.exact_time_timerange
+            elif len(numbers) == 2:
+                logging.debug(f"Extractor.extract_hours_minutes: len(numbers)=2 ({len(numbers)}) number after separator.")
 
-                elif len(numbers) == 3:
-                    logging.debug(f"Extractor.extract_datetime.extract_hours_minutes: >=3 ({len(numbers)}) numbers after separator.")
-                    # "at two thirty seven => 37"
-                    if (token2index[numbers[1]] + 1 == token2index[numbers[2]] and
-                            numbers[1] % 10 == 0 and 0 < numbers[2] < 10 and
-                            20 < numbers[1] + numbers[2] < 60):
-                        minute = numbers[1] + numbers[2]
+                time_range = self.exact_time_timerange
+                # TODO use dictionary!
+                if language == 'it':
+                    meno_pos = token2index.get("meno")
+                    if meno_pos is not None:
+                        logging.debug("Found: ora meno minuti")
+                        # print(f"=======>   {token2index} ////   {numbers}")
+                        if token2index[str(numbers[0])] < meno_pos < token2index[str(numbers[1])]:
+                            hour = numbers[0] - 1
+                            minute = 60 - numbers[1]
+                            time_range = exact_time_timerange
+                    else:
                         hour = numbers[0]
-                    # "at twenty two thirty
-                    elif (token2index[numbers[0]] + 1 == token2index[numbers[1]] and
-                            numbers[0] % 10 == 0 and 0 < numbers[1] < 10 and
-                            20 < numbers[0] + numbers[1] < 25):
-                        hour = numbers[0] + numbers[1]
-                        minute = numbers[2]
-                    time_range = self.exact_time_timerange
-                elif len(numbers) == 2:
-                    logging.debug(f"Extractor.extract_datetime.extract_hours_minutes: len(numbers)=2 ({len(numbers)}) number after separator.")
+                        minute = numbers[1]
+                        time_range = exact_time_timerange
+                elif language == 'es':
+                    # 15 para las 9 / 15 para la 1
+                    meno_pos = token2index.get("menos")
+                    para_pos = token2index.get("para_la")
+                    if para_pos is None:
+                        para_pos = token2index.get("para_las")
+                    # print(f"!!!! {token2index} / {para_pos} /   {numbers}")
+                    if para_pos is not None:
+                        logging.debug("Found: minutos para las horas")
+                        if token2index[str(numbers[0])] < para_pos < token2index[str(numbers[1])]:
+                            # Minutes and hours are inverted
+                            hour = numbers[1] - 1
+                            minute = 60 - numbers[0]
+                            time_range = exact_time_timerange
 
+                    elif meno_pos is not None:
+                        logging.debug("Found: horas menos minutos")
+                        # print(f"=======>   {token2index} ////   {numbers}")
+                        if token2index[str(numbers[0])] < meno_pos < token2index[str(numbers[1])]:
+                            hour = numbers[0] - 1
+                            minute = 60 - numbers[1]
+                            time_range = exact_time_timerange
+                    else:
+                        hour = numbers[0]
+                        minute = numbers[1]
+                        time_range = exact_time_timerange
+                else:
                     hour = numbers[0]
                     minute = numbers[1]
-                    time_range = self.exact_time_timerange
-                    if language == 'it':
-                        # "meno un quarto"
-                        meno_pos = token2index.get("meno")
-                        if meno_pos is not None:
-                            if token2index[numbers[0]] < meno_pos < token2index[numbers[1]]:
-                                hour = hour - 1
-                                minute = 60 - minute
-                else:
-                    logging.warning(f"Extractor.extract_datetime.extract_hours_minutes: len(numbers)={len(numbers)}, too many.")
-                logging.debug(f"AM/PM: '{am_pm}'")
-                if not (0 <= hour <= 24 and 0 <= minute <= 60):
-                    raise ValueError(f"Extractor.extract_datetime.extract_hours_minutes:: hours or minutes out of range (no am/pm): {hour:02d}:{minute:02d}")
-                if len(am_pm) == 0:
-                    # Convert night hours to PM
-                    if hour < day[0]:
-                        logging.debug(f"Extractor.extract_datetime.extract_hours_minutes: Converting {hour}AM to PM")
-                        hour = hour + 12
-                else:
-                    if 13 <= hour <= 24 and am_pm == 'PM':
-                        am_pm = ''
+                    time_range = exact_time_timerange
+            else:
+                logging.warning(f"Extractor.extract_hours_minutes: len(numbers)={len(numbers)}, too many.")
+            logging.debug(f"AM/PM: '{am_pm}'")
+            if len(am_pm) == 0:
+                # Convert night hours to PM
+                if 0 <= hour < day[0]:
+                    logging.debug(f"Extractor.extract_hours_minutes: Converting {hour} AM to PM")
+                    hour = hour + 12
+            else:
+                if 13 <= hour <= 24 and am_pm == 'PM':
+                    am_pm = ''
 
-                # Compute the time
-                extracted_time = dateparser.parse(f"{hour:02d}:{minute:02d}{am_pm}",
+            # Compute the time
+            extracted_time = dateparser.parse(f"{hour:02d}:{minute:02d}{am_pm}",
+                                              settings={'RETURN_AS_TIMEZONE_AWARE': True,
+                                                        'TIMEZONE': timezone_str})
+            hour = extracted_time.hour
+            minute = extracted_time.minute
+            logging.debug(f"Extractor.extract_hours_minutes: extracted_time={extracted_time}")
+        else:  # No numbers or no time separator, e.g. "oggi pomeriggio alle... boh", "un tavolo per 7 domani", "domani"
+            logging.info("Extractor.extract_hours_minutes: No time separator or No numbers")
+            time_setters = self.dictionary.time_setters(language=self.language,
+                                                        morning=morning,
+                                                        lunch=lunch,
+                                                        afternoon=afternoon,
+                                                        evening=evening,
+                                                        night=night,
+                                                        exact_time_timerange=exact_time_timerange,
+                                                        timezone_str=timezone_str)
+
+            # substitute e.g. "now" with the real time
+            hour, minute, time_range = self._extract_time_setters(q, time_setters)
+            logging.debug(f"Extractor.extract_hours_minutes: after _extract_time_range: {hour:02d}:{minute:02d}{am_pm}, \
+                            time_range={time_range}")
+
+        logging.debug(f"Extractor.extract_hours_minutes: Hour and minute in the end: {hour}, {minute}")
+        if hour == -1:
+            assert hour == minute
+            if extracted_day is not None and extracted_day.date() == arrow.now().date():  # today, then start from now, not from 8
+                time_range = day[2]
+                extracted_time = dateparser.parse(arrow.now().format("HH:mm"),
                                                   settings={'RETURN_AS_TIMEZONE_AWARE': True,
                                                             'TIMEZONE': timezone_str})
-                logging.debug(f"Extractor.extract_datetime.extract_hours_minutes: extracted_time={extracted_time}")
-            else:  # No numbers or no time separator, e.g. "oggi pomeriggio alle... boh", "un tavolo per 7 domani", "domani"
-                print("=============================")
-                logging.info("Extractor.extract_datetime.extract_hours_minutes: No time separator or No numbers")
-                time_setters = self.dictionary.time_setters(language=self.language,
-                                                            morning=morning,
-                                                            lunch=lunch,
-                                                            afternoon=afternoon,
-                                                            evening=evening,
-                                                            night=night,
-                                                            exact_time_timerange=exact_time_timerange,
-                                                            timezone_str=timezone_str)
-                hour, minute, time_range = self._extract_time_range(q, time_setters)
-                logging.debug(f"Extractor.extract_datetime.extract_hours_minutes: after _extract_time_range: {hour:02d}:{minute:02d}{am_pm}, \
-                                time_range={time_range}")
-                # Day was understood, eg "tomorrow". No time though.
-                if hour == -1:
-                    assert hour == minute
-                    if extracted_day is not None and extracted_day.date() == arrow.now().date():  # today, then start from now, not from 8
-                        hour, minute, time_range = self.today(timezone_str=timezone_str)
-                        extracted_time = dateparser.parse(f"{hour:02d}:{minute:02d}",
-                                                          settings={'RETURN_AS_TIMEZONE_AWARE': True,
-                                                                    'TIMEZONE': timezone_str})
-                    else:
-                        hour, minute, time_range = day
-                        extracted_time = dateparser.parse(f"{hour:02d}:{minute:02d}",
-                                                          settings={'RETURN_AS_TIMEZONE_AWARE': True,
-                                                                    'TIMEZONE': timezone_str})
-                elif hour >= 0 and minute >= 0:  # hour and time are fine, don't care about guessing the day
-                    extracted_time = dateparser.parse(f"{hour:02d}:{minute:02d}",
-                                                      settings={'RETURN_AS_TIMEZONE_AWARE': True,
-                                                                'TIMEZONE': timezone_str})
-            logging.debug(f"Extractor.extract_datetime.extract_hours_minutes: extracted_time = {extracted_time}, \
-                            hour={hour}, minute={minute}, time_range={time_range}")
-            return extracted_time, time_range
-
-        # END extract_hours_minutes
-
-        if extracted_time is None:
-            extracted_time, time_range = extract_hours_minutes(tokens=tokens,
-                                                               n_indexes=n_indexes,
-                                                               time_separators=time_separators,
-                                                               am_pm=am_pm,
-                                                               day=day,
-                                                               morning=morning,
-                                                               lunch=lunch,
-                                                               afternoon=afternoon,
-                                                               evening=evening,
-                                                               night=night,
-                                                               exact_time_timerange=exact_time_timerange,
-                                                               timezone_str=timezone_str)
-
-        if extracted_time is None:
-            logging.info(f"extract_time: No time was guessed. Returning None.")
-            return None
-        if extracted_day is not None:
-            final_datetime = extracted_day.replace(hour=extracted_time.hour,
-                                                   minute=extracted_time.minute).to(timezone_str)
-            humanized_datetime = humanize_arrow(date=final_datetime.to(timezone_str),
-                                                language=self.language,
-                                                round_to_minutes=self.round_to_minutes)
-            logging.info(f"humanized_datetime: {humanized_datetime}")
-
-        logging.info(f"extracted_time: {extracted_time}")
-        just_time = arrow.get(extracted_time).format("HH:mm")
-        humanized_just_time = humanize_arrow(date=arrow.get(extracted_time).to(timezone_str),
-                                             language=self.language,
-                                             round_to_minutes=self.round_to_minutes,
-                                             field='time')
-        time_to = arrow.get(extracted_time).shift(minutes=time_range).replace(microsecond=0).to(timezone_str).format("HH:mm")
-        if extracted_day is not None and final_datetime is not None and humanized_datetime is not None:
-            humanized_just_date = humanize_arrow(date=final_datetime.to(timezone_str),
-                                                 language=self.language,
-                                                 round_to_minutes=self.round_to_minutes,
-                                                 field='date')
-
-            return {"DATETIME": final_datetime.replace(microsecond=0).isoformat(),
-                    "JUST_DATE": final_datetime.format("YYYY-MM-DD"),
-                    "JUST_TIME": just_time,
-                    "TO_TIME": time_to,
-                    "TIME_RANGE_MINUTES": str(time_range),
-                    "HUMANIZED_DATETIME": humanized_datetime,
-                    "HUMANIZED_JUST_TIME": humanized_just_time,
-                    "HUMANIZED_JUST_DATE": humanized_just_date
-                    }
+            else:
+                extracted_time = None
+        elif hour >= 0 and minute >= 0:  # hour and time are fine
+            extracted_time = dateparser.parse(f"{hour:02d}:{minute:02d}",
+                                              settings={'RETURN_AS_TIMEZONE_AWARE': True,
+                                                        'TIMEZONE': timezone_str})
         else:
-            return {"JUST_TIME": just_time,
-                    "TO_TIME": time_to,
-                    "TIME_RANGE_MINUTES": str(time_range),
-                    "HUMANIZED_JUST_TIME": humanized_just_time}
-            
+            extracted_time = None
+        logging.debug(f"Extractor.extract_hours_minutes: extracted_time = {extracted_time}, \
+                        hour={hour}, minute={minute}, time_range={time_range}")
+        if extracted_time is not None:
+            return extracted_time, time_range
+        else:
+            return None, None
+
+    # END extract_hours_minutes
 
 
 

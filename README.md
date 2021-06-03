@@ -4,7 +4,11 @@ A service which provides NLP related tasks, available through a RESTful API.
 
 # Run & Test
 
-Run for test: `uvicorn main:app --reload` (in app)
+Run for test: 
+```
+cd app
+uvicorn main:app --reload --port 8999 --log-level debug
+```
 
 In a REPL (ipython), remember to set loggin: `logging.getLogger().setLevel(logging.WARNING);`
 
@@ -30,7 +34,7 @@ pytest --capture=no
 eg
 
 ```
-PORT=8000
+PORT=8999
 HOST=localhost
 KEY=simple_key
 # Check:

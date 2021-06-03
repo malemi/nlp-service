@@ -3,8 +3,9 @@ import arrow
 import datetime
 from datetime import timezone
 
+# Last modified 19:16 3.6.2021
 
-def humanize_arrow(date: arrow.arrow,
+def humanize_arrow(date: arrow.arrow.Arrow,
                    language: str = 'it',
                    round_to_minutes: int = 5,
                    field: Optional[str] = None):
@@ -18,6 +19,7 @@ def humanize_arrow(date: arrow.arrow,
     """
     assert field in {"date", "time", None}
     old_date = date
+
     if round_to_minutes > 0:
         date += arrow.arrow.timedelta(minutes=int(round_to_minutes/2))
         date -= arrow.arrow.timedelta(minutes=date.minute % round_to_minutes,
@@ -26,7 +28,7 @@ def humanize_arrow(date: arrow.arrow,
     now = datetime.datetime.now(timezone.utc).astimezone()
 
     if language[:2] == "it":
-        if abs(now - old_date).total_seconds() / 60 < round_to_minutes:
+        if abs(now - old_date).total_seconds() < 60:
             return "adesso"
         if date.minute == 0:
             and_min = ''
@@ -34,9 +36,9 @@ def humanize_arrow(date: arrow.arrow,
             and_min = f"e {date.minute}"
 
         if round_to_minutes > 0:
-            at_hour = f"alle ore {date.hour} "
+            at_hour = f"ore {date.hour} "
         else:
-            at_hour = f"alle ore {date.hour} "
+            at_hour = f"ore {date.hour} "
 
         if date.datetime.date() == arrow.now().datetime.date():
             if field == 'date':
@@ -55,7 +57,7 @@ def humanize_arrow(date: arrow.arrow,
         elif field == "date":
             return day
     elif language[:2] == "en":
-        if abs(now - old_date).total_seconds() / 60 < round_to_minutes:
+        if abs(now - old_date).total_seconds() < 60:
             return "now"
 
         if date.minute == 0:
@@ -75,6 +77,8 @@ def humanize_arrow(date: arrow.arrow,
             return day
 
     elif language[:2] == "fr":
+        if abs(now - old_date).total_seconds() < 60:
+            return "maintenant"
         and_min = date.minute
 
         if date.datetime.date() == arrow.now().datetime.date():
@@ -82,13 +86,13 @@ def humanize_arrow(date: arrow.arrow,
         else:
             day = f"{date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)}"
         if field is None:
-            return f"a {date.hour} heur {and_min} du {day}"
+            return f"{date.hour} heur {and_min} du {day}"
         elif field == "time":
-            return f"a {date.hour} heur {and_min}"
+            return f"{date.hour} heur {and_min}"
         elif field == "date":
             return day
     elif language[:2] == "es":
-        if abs(now - old_date).total_seconds() / 60 < round_to_minutes:
+        if abs(now - old_date).total_seconds() < 60:
             return "ahora"
         if date.minute == 0:
             and_min = ''
@@ -96,9 +100,9 @@ def humanize_arrow(date: arrow.arrow,
             and_min = f"y {date.minute}"
 
         if round_to_minutes > 0:
-            at_hour = f"a las {date.hour} "
+            at_hour = f"{date.hour} "
         else:
-            at_hour = f"a las {date.hour} "
+            at_hour = f"{date.hour} "
 
         if date.datetime.date() == arrow.now().datetime.date():
             if field == 'date':
@@ -120,7 +124,7 @@ def humanize_arrow(date: arrow.arrow,
         return f"{date.hour} {date.minute}, {date.day} {date.month} {date.year}"
 
 
-def relativize_date(date: arrow.arrow,
+def relativize_date(date: arrow.arrow.Arrow,
                     language: str = 'it'):
     """
 

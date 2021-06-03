@@ -25,17 +25,27 @@ class Dictionary:
     def week_days(self, language: str):
 
         d = {"it": ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica",
-                                 "lunedi", "martedi", "mercoledi", "giovedi", "venerdi",
-                                 "lunedí", "martedí", "mercoledí", "giovedí", "venerdí"],
-                          "en": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
-                          "fr": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi" "dimanche"],
+                    "lunedi", "martedi", "mercoledi", "giovedi", "venerdi",
+                    "lunedí", "martedí", "mercoledí", "giovedí", "venerdí"],
+             "en": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
+             "fr": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi" "dimanche"],
+             "es": ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
                           }
         return d[language]
 
     def past_adverb_list(self, language: str):
         d = {"it": ["scorso", "passatp", "scorsa", "passata"],
              "en": ["past", "last"],
-             "fr": ["dernière"]
+             "fr": ["dernière"],
+             "es": ["pasado"]
+            }
+        return d[language]
+
+    def future_adverb_list(self, language: str):
+        d = {"it": ["prossimo", "passatp", "scorsa", "passata"],
+             "en": ["next", "this"],
+             "fr": ["prochaine"],
+             "es": ["próximo"]
             }
         return d[language]
 
@@ -43,16 +53,19 @@ class Dictionary:
 
         d = {"it": {"domattina": "domani mattina",
                     "stasera": "oggi sera",
+                    "questa sera": "oggi sera",
                     "stamattina": "oggi mattina",
                     "mezzora": "30 minuti",
                     "Mezz'ora": "30 minuti",
                     "un'oretta": "1 ora", "un'ora": "1 ora",
                     "un oretta": "1 ora", "un ora": "1 ora",
-                    "un giorno": "1 giorno", "una decina di": "10", "una dozzina di": "12",
+                    "un giorno": "1 giorno", "una decina di": "10",
+                    "una dozzina di": "12", "mezza dozzina": "6",
                     "una ventina di": "20", "una trentina di": "30",
                     "una quarantina di": "40", "una manciata di": "15",
                     "una settimana": "1 settimana", "un minuto": "1 minuto",
                     "e un quarto": "e 15", "e 1 quarto": "e 15",
+                    "meno un quarto": "meno 15",
                     "e mezza": "e 30", "e mezzo": "e 30",
                     "e tre quarti": "e 45",
                     "e 3 quarti": "e 45", "questora": "adesso",
@@ -63,13 +76,20 @@ class Dictionary:
                     "a mezza notte": "alle ore 23 e 59",
                     "a mezzogiorno": "alle ore 12 00 PM",
                     "a mezzo giorno": "alle ore 12 00 PM"},
-             "en": {"and a half": "30"},
+             "en": {"and a half": "30",
+                    "ASAP": "now",
+                    "as soon as possible": "now"},
              "fr": {"minuit": "à 23:59"},
-             "es": {"media noche": "a las 23:59",
-                    "y media": "e 30",
+             "es": {"a media noche": "a las 23:59",
                     "a las": "a_las",
                     "a la": "a_la",
-                    "alrededor de": "alrededor_de"}
+                    "alrededor de": "alrededor_de",
+                    "menos cuarto": "menos 15",
+                    "y cuarto": "y 15",
+                    "y media": "y 30",
+                    "esta noche": "hoy por la noche",
+                    "a la tarde": "por la tarde",
+                    "esta tarde": "hoy por la tarde"}
              }
         return d[language]
 
@@ -93,13 +113,15 @@ class Dictionary:
         d = {"it": OrderedDict({"altroieri": "2 giorni fa", "altro ieri": "2 giorni fa", "l'altro ieri": "2 giorni fa",
                                 "ieri": "ieri", "oggi": "oggi",
                                 "dopo domani": "tra 2 giorni", "dopodomani": "tra 2 giorni",
-                                "domani": "domani"
+                                "domani": "domani", "domattina": "domani mattina",
+                                "adesso": "oggi ora"
                                 }),
              "en": OrderedDict({"the day before yesterday": "2 days ago",
                                 "yesterday": "yesterday",
                                 "today": "today",
                                 "the day after tomorrow": "in 2 days",
-                                "tomorrow": "tomorrow"}),
+                                "tomorrow": "tomorrow",
+                                "now": "today now"}),
              "fr": OrderedDict({"avant-hier": "il y a 2 jours",
                                 "hier": "hier",
                                 "aujourd'hui": "aujourd'hui",
@@ -212,10 +234,11 @@ class Dictionary:
                                                               timezone_str=timezone_str)
 
                     },
-             "es": {"mañana": lambda: morning,
+             "es": {"por la mañana": lambda: morning,
                     "para el almuerzo": lambda: lunch,
-                    "tarde": lambda: evening,
-                    "noche": lambda: night,
+                    "para cenar": lambda: night,
+                    "por la tarde": lambda: evening,
+                    "por la noche": lambda: night,
                     "lo antes posible": lambda: Dictionary.just_now(time_range=exact_time_timerange,
                                                                     timezone_str=timezone_str),
                     "ahora mismo": lambda: Dictionary.just_now(time_range=exact_time_timerange,
@@ -250,7 +273,6 @@ class Dictionary:
 
     @staticmethod
     def just_now(time_range: int, timezone_str: str):
-        print(f"just_nowjust_nowjust_nowjust_nowjust_nowjust_nowjust_nowjust_now {timezone_str}")
         now_ = arrow.now().to(timezone_str)
         return now_.datetime.hour, now_.datetime.minute, time_range
 
