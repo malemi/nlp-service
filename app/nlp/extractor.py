@@ -153,7 +153,10 @@ class Extractor:
             if extraction is not None:
                 result.update(extraction)
         if "PEOPLE_NUMBER" in entities_analyze:
+            # look for "... *per* 3 persone" only if we expect something else with numbers
+            look_for_indicator = "TIME" in entities_analyze or "DATETIME" in entities_analyze
             extraction = self.extract_people_number(q=q,
+                                                    look_for_indicator=look_for_indicator,
                                                     language=language)
             if extraction is not None:
                 result.update(extraction)
@@ -198,10 +201,13 @@ class Extractor:
         else:
             return None
 
-    def extract_people_number(self, q: str, language: Optional[str] = None) -> Optional[dict]:
+    def extract_people_number(self, q: str,
+                              look_for_indicator: bool,
+                              language: Optional[str] = None) -> Optional[dict]:
         """
 
         :param q:
+        :param look_for_indicator: look for ".... *per* tre persone". True if it's used with other extractor "alle 7 per 3"
         :param language:
         :return:
         """
@@ -221,7 +227,10 @@ class Extractor:
                         tokens[token2index[n_people]] = ''
                         self.cleaned_q = ' '.join(tokens)
             else:
-                n_people = tokens[n_indexes[0]]
+                if not look_for_indicator:
+                    n_people = tokens[n_indexes[0]]
+                else:
+                    return None
 
         if n_people is not None:
             return {"NUMBER_OF_PEOPLE": n_people}
