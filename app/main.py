@@ -75,7 +75,7 @@ def extract_entities(request: NerRequest = Body(...,
                                                 example={"text": "Mi chiamo Anna voglio prenotare un tavolo per due \
                                                                   persone domani alle 7 di sera",
                                                          "language": "it",
-                                                         "entity_types": ["FIRST_NAME", "DATETIME", "TIME"],
+                                                         "entity_types": ["FIRST_NAME", "DATETIME", "TIME", "PEOPLE_NUMBER"],
                                                          "detect_language": False,
                                                          "day_start_minutes": 0,
                                                          "day_start_hour": 11,
@@ -92,15 +92,26 @@ def extract_entities(request: NerRequest = Body(...,
     which has time_range=0, then the bot should ask for the time. If we set "evening: (21, 0, 0)", it means
     "Tomorrow evening" should trigger the question "At what time?".
 
+    entity_types can also be:
+
+    "entity_types": ["FIRST_NAME,DATETIME,TIME,PEOPLE_NUMBER"]
+
     """
 
     if not auth.is_valid:
         logging.error(f"Unauthorized token: {auth.key}")
         raise HTTPException(status_code=403, detail="Unauthorized")
     logging.debug(f"request.text: {request.text}")
+
+    # Atoms have problems with lists...
+    if len(request.entity_types) == 1:
+        entity_types = tuple(request.entity_types[0].split(","))
+    else:
+        entity_types = tuple(request.entity_types)
+
     result = extractor.extract_entities(q=request.text,
                                         language=request.language,
-                                        entity_types=tuple(request.entity_types),
+                                        entity_types=entity_types,
                                         detect_language=request.detect_language,
                                         day_start_hour=request.day_start_hour,
                                         day_start_minutes=request.day_start_minutes,

@@ -223,9 +223,7 @@ class Extractor:
             else:
                 n_people = tokens[n_indexes[0]]
 
-        print(f"TOKENS: {n_people}")
         if n_people is not None:
-            print(f"CLEAN: {self.cleaned_q}")
             return {"NUMBER_OF_PEOPLE": n_people}
         else:
             return None
@@ -502,7 +500,7 @@ class Extractor:
             time_range = exact_time_timerange
 
         logging.debug(f"Time separators: {time_separators}")
-        logging.info(f"n_indexes: {n_indexes}, time_separators: {time_separators}, extract_date: {extract_date}")
+        logging.debug(f"n_indexes: {n_indexes}, time_separators: {time_separators}, extract_date: {extract_date}")
         # There are numbers and time separators
         logging.debug(f"extracted_time after all attempts with dateparser: {extracted_time}")
         if extracted_time is None:
