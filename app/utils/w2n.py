@@ -127,6 +127,9 @@ number_systems = {"en": {
         'novanta': 90,
         'cento': 100,
         'mille': 1000,
+        'duemila': 2000,
+        'tremila': 3000,
+        'quattromila': 4000,
         'milione': 1000000,
         'miliardo': 1000000000,
         'virgola': '.'
@@ -204,10 +207,10 @@ number_systems = {"en": {
 }
 
 decimal_words_lan = {"en":
-                ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'],
-                 "it":
-                ['zero', 'uno', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove']
-                 }
+                         ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'],
+                     "it":
+                         ['zero', 'uno', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove']
+                     }
 
 
 def tokens2numbers(tokens: List[str], language: str) -> (List[str], List[int]):
@@ -215,7 +218,7 @@ def tokens2numbers(tokens: List[str], language: str) -> (List[str], List[int]):
 
     :param tokens:
     :param language: 'it', 'en'
-    :return:
+    :return: tokens with words in numbers if possible, plus indexes of the numbers
     """
     def get_n(n: str) -> Optional[int]:
         try:

@@ -1,9 +1,7 @@
 import dateparser
 import arrow
-# from dateutil import tz
 import re
 import os
-# import datetime
 from utils.w2n import tokens2numbers
 from utils.humanize_arrow import humanize_arrow
 import logging
@@ -70,7 +68,8 @@ class Extractor:
         self.dictionary = Dictionary()
         self.entities_accepted = {"FIRST_NAME",
                                   "DATETIME",
-                                  "TIME"}
+                                  "TIME",
+                                  "PEOPLE_NUMBER"}
 
         self.language = language
 
@@ -79,6 +78,10 @@ class Extractor:
         firstname_file = os.environ.get("FIRST_NAMES", "./data/first_names.all.txt")
         with open(firstname_file) as f:
             self.first_names = set(f.read().split("\n"))
+
+        # Sometimes an extraction can clean the query, eg "Tomorrow for two people" in "PEOPLE_NUMBER"
+        # becomes tomorrow
+        self.cleaned_q = None
 
         logging.info(f"Imported {len(self.first_names)} names.")
 
@@ -120,6 +123,7 @@ class Extractor:
         :return:  # {"DATE": ["2014-05-11", "2020-11-01"], "FIRST_NAME": ["John"], "DETECTED_LANGUAGE": ["it"]}
         """
         result = dict()
+        self.cleaned_q = q
         if detect_language:
             lan, conf = self.identifier.classify(q)
             if language is None:
@@ -143,51 +147,86 @@ class Extractor:
         if len(entities_analyze) == 0:
             return None
 
-        for entity in list(entities_analyze):
+        if "FIRST_NAME" in entities_analyze:
+            extraction = self.extract_first_name(q=q,
+                                                 language=language)
+            if extraction is not None:
+                result.update(extraction)
+        if "PEOPLE_NUMBER" in entities_analyze:
+            extraction = self.extract_people_number(q=q,
+                                                    language=language)
+            if extraction is not None:
+                result.update(extraction)
 
-            if entity == "FIRST_NAME":
-                extraction = self.extract_first_name(q=q,
-                                                     language=language)
-                if extraction is not None:
-                    result.update(extraction)
+        if "DATETIME" in entities_analyze:
+            extraction = self.extract_datetime(q=self.cleaned_q,
+                                               language=language,
+                                               extract_date=True,
+                                               day_start_hour=day_start_hour,
+                                               day_start_minutes=day_start_minutes,
+                                               day_timerange=day_timerange,
+                                               morning=morning,
+                                               lunch=lunch,
+                                               afternoon=afternoon,
+                                               evening=evening,
+                                               night=night,
+                                               exact_time_timerange=exact_time_timerange,
+                                               am_pm=am_pm,
+                                               timezone_str=timezone_str)
+            if extraction is not None:
+                result.update(extraction)
+        if "TIME" in entities_analyze:
+            extraction = self.extract_datetime(q=self.cleaned_q,
+                                               language=language,
+                                               extract_date=False,
+                                               day_start_hour=day_start_hour,
+                                               day_start_minutes=day_start_minutes,
+                                               day_timerange=day_timerange,
+                                               morning=morning,
+                                               lunch=lunch,
+                                               afternoon=afternoon,
+                                               evening=evening,
+                                               night=night,
+                                               exact_time_timerange=exact_time_timerange,
+                                               am_pm=am_pm,
+                                               timezone_str=timezone_str)
+            if extraction is not None:
+                result.update(extraction)
 
-            elif entity == "DATETIME":
-                extraction = self.extract_datetime(q=q,
-                                                   language=language,
-                                                   extract_date=True,
-                                                   day_start_hour=day_start_hour,
-                                                   day_start_minutes=day_start_minutes,
-                                                   day_timerange=day_timerange,
-                                                   morning=morning,
-                                                   lunch=lunch,
-                                                   afternoon=afternoon,
-                                                   evening=evening,
-                                                   night=night,
-                                                   exact_time_timerange=exact_time_timerange,
-                                                   am_pm=am_pm,
-                                                   timezone_str=timezone_str)
-                if extraction is not None:
-                    result.update(extraction)
-
-            elif entity == "TIME":
-                extraction = self.extract_datetime(q=q,
-                                                   language=language,
-                                                   extract_date=False,
-                                                   day_start_hour=day_start_hour,
-                                                   day_start_minutes=day_start_minutes,
-                                                   day_timerange=day_timerange,
-                                                   morning=morning,
-                                                   lunch=lunch,
-                                                   afternoon=afternoon,
-                                                   evening=evening,
-                                                   night=night,
-                                                   exact_time_timerange=exact_time_timerange,
-                                                   am_pm=am_pm,
-                                                   timezone_str=timezone_str)
-                if extraction is not None:
-                    result.update(extraction)
         if len(result) > 0:
             return result
+        else:
+            return None
+
+    def extract_people_number(self, q: str, language: Optional[str] = None) -> Optional[dict]:
+        """
+
+        :param q:
+        :param language:
+        :return:
+        """
+        logging.info(f"Called extract_people_number with query '{q}'")
+        n_people = None
+        tokens = re.findall(r"\w+", q.lower(), re.UNICODE)
+        tokens, n_indexes = tokens2numbers(tokens, language)
+        token2index = dict((p, i) for i, p in enumerate(tokens))
+        indicator = self.dictionary.for_n_people_indicators(language=language)
+        if len(n_indexes) > 0:
+            if token2index.get(indicator) is not None:
+                n_people_indexes = [n for n in n_indexes if n > token2index[indicator] and n <= token2index[indicator] + 1]
+                if len(n_people_indexes) > 0:
+                    n_people = tokens[n_people_indexes[0]]
+                    if n_people is not None:
+                        tokens[token2index[indicator]] = ''
+                        tokens[token2index[n_people]] = ''
+                        self.cleaned_q = ' '.join(tokens)
+            else:
+                n_people = tokens[n_indexes[0]]
+
+        print(f"TOKENS: {n_people}")
+        if n_people is not None:
+            print(f"CLEAN: {self.cleaned_q}")
+            return {"NUMBER_OF_PEOPLE": n_people}
         else:
             return None
 
@@ -196,13 +235,13 @@ class Extractor:
 
         :param q:
         :param language:
-        :return: "John"
+        :return:  {"FIRST_NAME": "John"}
         """
         # TODO The file must have optional columns with each language pronunciation.
         #  For instance "Ludimilla" is pronounced "Lugimila", therefore will have:
         #  name, it
         #  Ludimilla, Lugimila
-        logging.debug(f"extract_first_name: {q}, language: {language}")
+        logging.info(f"Called extract_first_name with query '{q}', language: {language}")
         if language is None:
             language = self.language
 
@@ -316,7 +355,7 @@ class Extractor:
         :param timezone_str:
         :return:
         """
-        logging.debug("------ Called extract_datetime -------")
+        logging.info(f"Called extract_datetime with query '{q}' ")
         if language is None:
             language = self.language
         if day_start_hour is None:
@@ -485,7 +524,7 @@ class Extractor:
                                                                     extract_date=extract_date,
                                                                     token2index=token2index,
                                                                     numbers=numbers)
-        logging.info(f"extracted_day: {extracted_day}, extracted_time: {extracted_time}, time_range: {time_range}")
+        logging.debug(f"extracted_day: {extracted_day}, extracted_time: {extracted_time}, time_range: {time_range}")
         # extracted day = 1
         #       extracted_time = 0 (for now should not happen) return day but fewer humanized
         #       extracted_time = 1 fine
@@ -532,7 +571,7 @@ class Extractor:
                 result_time_range_minutes = str(time_range)
                 result_to_time = extracted_time_arrow.shift(minutes=time_range).replace(microsecond=0).format("HH:mm")
                 # Add: &details=DESCRIPTION&location=LOCATION&text=TITLE
-                result_google_calendar_link = f"https://calendar.google.com/calendar/render?action=TEMPLATE&dates={extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z%2F{extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}"
+                result_google_calendar_link = f"https://calendar.google.com/calendar/render?action=TEMPLATE&dates={extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z%2F{extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z"
                 microsoft_params = f"enddt={extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('YYYY-MM-DD')}T{extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('HH')}%3A{extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('mm')}%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt={extracted_datetime_arrow.to('utc').format('YYYY-MM-DD')}T{extracted_datetime_arrow.to('utc').format('HH')}%3A{extracted_datetime_arrow.to('utc').format('mm')}%3A00%2B00%3A00"
                 # Add: &body=DESCRIPTION&location=LOCATION&subject=TITLE
                 result_outlook_calendar_link = f"https://outlook.office.com/calendar/0/deeplink/compose?{microsoft_params}"
@@ -612,7 +651,7 @@ class Extractor:
         """
         :return:
         """
-        logging.info(f"CALLING extract_hours_minutes {timezone_str}")
+        logging.debug(f"CALLING extract_hours_minutes {timezone_str}")
         hour: int = -1
         minute: int = -1
 

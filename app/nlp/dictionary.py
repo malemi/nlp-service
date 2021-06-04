@@ -267,7 +267,16 @@ class Dictionary:
              "en": {"name"},
              "fr": {"nom", "suis", "m'appelle", "appelle", "appareil"},
              "es": {"llamo", "nombre", "soy"}
-            }
+             }
+
+        return d[language]
+
+    def for_n_people_indicators(self, language: str):
+        d = {"it": "per",
+             "en": "for",
+             "fr": "pour",
+             "es": "por"
+             }
 
         return d[language]
 
