@@ -13,7 +13,7 @@ logging.basicConfig(level=logging.INFO)
 
 INI_FILE = './resources/settings.ini'
 if path.exists(INI_FILE):
-    logging.info("FILE './resources/settings.ini'  FOUND")
+    logging.info("Found configuration file './resources/settings.ini'")
     config = Config(RepositoryIni(INI_FILE))
 
 secret_key = config('API_KEY')
@@ -86,7 +86,7 @@ def extract_entities(request: NerRequest = Body(...,
     """
     Extract entities. Parameters can be inserted, eg day: (11, 0, 0) means that day starts at 11am
     --ie in any sentence like "tomorrow at X", X will be considered PM if < 11:00 (first and second item
-    in the tuple). The 3rd element (0) is the "time_range". If > 0 indicates ho long the period lasts.
+    in the tuple). The 3rd element (0) is the "time_range". If > 0 indicates how long the period lasts.
     Therefore "tomorrow morning" means from 9:00 to 9:00+240 minutes. If == 0 means that it is not
     considered good for indicating time, therefore the exact time is asked: "Tomorrow" just set the day,
     which has time_range=0, then the bot should ask for the time. If we set "evening: (21, 0, 0)", it means
