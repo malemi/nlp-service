@@ -679,18 +679,22 @@ class Extractor:
             elif len(numbers) == 3:
                 logging.debug(f"Extractor.extract_hours_minutes: >=3 ({len(numbers)}) numbers after separator.")
                 # "at two thirty seven => 37"
-                if (token2index[numbers[1]] + 1 == token2index[numbers[2]] and
+                print(f"NUMBERS {numbers},  {token2index}")
+                if (token2index[str(numbers[1])] + 1 == token2index[str(numbers[2])] and
                         numbers[1] % 10 == 0 and 0 < numbers[2] < 10 and
                         20 < numbers[1] + numbers[2] < 60):
                     minute = numbers[1] + numbers[2]
                     hour = numbers[0]
+                    time_range = self.exact_time_timerange
                 # "at twenty two thirty
-                elif (token2index[numbers[0]] + 1 == token2index[numbers[1]] and
+                elif (token2index[str(numbers[0])] + 1 == token2index[str(numbers[1])] and
                         numbers[0] % 10 == 0 and 0 < numbers[1] < 10 and
                         20 < numbers[0] + numbers[1] < 25):
                     hour = numbers[0] + numbers[1]
                     minute = numbers[2]
-                time_range = self.exact_time_timerange
+                    time_range = self.exact_time_timerange
+                else:  # don't understand...
+                    return None, None
             elif len(numbers) == 2:
                 logging.debug(f"Extractor.extract_hours_minutes: len(numbers)=2 ({len(numbers)}) number after separator.")
 
