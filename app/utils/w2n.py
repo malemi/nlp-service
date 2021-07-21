@@ -39,6 +39,7 @@ number_systems = {"en": {
     "it": {
         'zero': 0,
         'uno': 1,
+        'una': 1,
         # con regex, non tokens:
         # 'un minuto': "1 minuto",
         # "un'ora": "1 ora",

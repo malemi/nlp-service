@@ -256,7 +256,7 @@ class Dictionary:
              "en": {"am": "AM", "morning": "AM", "pm": "PM", "afternoon": "PM"},
              "fr": {"am": "AM", "pm": "PM", "matin": "AM",
                     "après-midi": "PM", "soir": "PM"},
-             "es": {"am": "AM", "por la mañana": "AM", "tarde": "PM", "noche": "PM"},
+             "es": {"am": "AM", "por la mañana": "AM", "de la mañana": "AM", "tarde": "PM", "noche": "PM"},
              }
 
         return d[language]
