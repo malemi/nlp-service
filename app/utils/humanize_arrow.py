@@ -72,7 +72,7 @@ def humanize_arrow(date: arrow.arrow.Arrow,
         if field is None:
             return f" {day} at {date.hour} {and_min}"
         elif field == "time":
-            return f"at {date.hour} {and_min}"
+            return f"{date.hour} {and_min}"
         elif field == "date":
             return day
 

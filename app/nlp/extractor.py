@@ -391,7 +391,7 @@ class Extractor:
 
         logging.debug(f"q prima: {q}")
         # just to be sure, separate words by a single space...
-        q = " ".join(re.findall(r"\w+", q.lower(), re.UNICODE))
+        q = " ".join(re.findall(r"\w.+", q.lower(), re.UNICODE))
         for k, v in self.dictionary.time_string_replace(language).items():
             q = q.replace(k, v)
         logging.debug(f"q dopo: {q}")
