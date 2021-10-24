@@ -214,7 +214,7 @@ class Extractor:
         logging.info(f"Called extract_people_number with query '{q}'")
         n_people = None
         tokens = re.findall(r"\w+", q.lower(), re.UNICODE)
-        tokens, n_indexes = tokens2numbers(tokens, language)
+        tokens, n_indexes, numbers = tokens2numbers(tokens, language)
         token2index = dict((p, i) for i, p in enumerate(tokens))
         indicator = self.dictionary.for_n_people_indicators(language=language)
         if len(n_indexes) > 0:
@@ -390,18 +390,19 @@ class Extractor:
             timezone_str = self.timezone_str
 
         logging.debug(f"q prima: {q}")
-        # just to be sure, separate words by a single space...
-        q = " ".join(re.findall(r"\w.+", q.lower(), re.UNICODE))
+        print(f"==========   {q}")
         for k, v in self.dictionary.time_string_replace(language).items():
             q = q.replace(k, v)
         logging.debug(f"q dopo: {q}")
         # Spacy tokenizer? It seems useless with speech2text anyway
-        tokens = re.findall(r"\w+", q.lower(), re.UNICODE)
+        tokens = q.split()
         # We could have {'t': [i1, i2], ...} because words could be repeated,
         # but we are dealing with short sentences
         token2index = dict((p, i) for i, p in enumerate(tokens))
-        tokens, n_indexes = tokens2numbers(tokens, language)
-        logging.debug(f"Tokens and numbers after tokens2numbers: {tokens}, {n_indexes}")
+        tokens, n_indexes, numbers = tokens2numbers(tokens, language)
+        logging.debug(f"Tokens, index of numbers, numbers after tokens2numbers: {tokens}, {n_indexes}, {numbers}")
+        # Disambiguation btw am and pm can happen before indication of the time,
+        # e.g.  "tomorrow morning at 5"
         if am_pm == "":
             for s in self.dictionary.am_pm(language).keys():
                 if s in tokens:
@@ -431,18 +432,32 @@ class Extractor:
         logging.debug(f"!!!!!!!!!!  extracted_day from _extract_day: {extracted_day }")
         final_datetime: Optional[arrow.arrow] = None
         humanized_datetime: Optional[str] = None
+        weekday_found: Optional[str] = None
+        month_found: Optional[str] = None
+        weekday_position: int = -1
+        past_adverb_position: int = -1
+        future_adverb_position: int = -1
+        month_position: int = -1
+        time_separator_position: int = -1
+        # When start looking for time information? If we know nothing, we start from
+        # beginning. Then if we find dates etc we put this int forward
+        time_start_position: int = 0
         # if not look for weekday
         # "martedi prossimo / passato" or "next tuesday" are not understood by parse
-        if extracted_day is None:
+        if extracted_day is None and extract_date:
             for wd in self.dictionary.week_days(language):
-                wd_pos = token2index.get(wd)
-                if wd_pos is not None:
+                weekday_position_temp = token2index.get(wd)
+                if weekday_position_temp is not None:
+                    weekday_position = weekday_position_temp
+                    weekday_found = wd
+                    logging.debug(f"Found week day ({weekday_found}).")
                     # check the past
                     for adv in self.dictionary.past_adverb_list(language):
                         adv_pos = token2index.get(adv)
                         if adv_pos is not None:
-                            if abs(adv_pos-wd_pos) == 1:
-                                logging.debug(f"Found past temporal adverb ({adv}) and week day ({wd}).")
+                            past_adverb_position = adv_pos
+                            if abs(adv_pos-weekday_position) == 1:
+                                logging.debug(f"Found past temporal adverb ({adv}) and week day ({weekday_found}).")
                                 extracted_day = Extractor.arrow_get(dateparser.parse(wd,
                                                                                      languages=[language],
                                                                                      settings={'RETURN_AS_TIMEZONE_AWARE': True}),
@@ -450,44 +465,53 @@ class Extractor:
                                 break
                     # check the future
                     for adv in self.dictionary.future_adverb_list(language):
-                        adv_pos = token2index.get(adv)
-                        if adv_pos is not None:
-                            if abs(adv_pos-wd_pos) == 1:
-                                logging.debug(f"Found future temporal adverb ({adv}) and week day ({wd}).")
+                        future_adverb_position_temp = token2index.get(adv)
+                        if future_adverb_position_temp is not None:
+                            future_adverb_position = future_adverb_position_temp
+                            if abs(future_adverb_position_temp - weekday_position) == 1:
+                                logging.debug(f"Found future temporal adverb ({adv}) and week day ({weekday_found}).")
                                 extracted_day = Extractor.arrow_get(dateparser.parse(wd,
                                                                                      languages=[language],
                                                                                      settings={'RETURN_AS_TIMEZONE_AWARE': True}),
                                                                     timezone_str)
                                 if extracted_day is not None:
                                     extracted_day = extracted_day.shift(weeks=1)
+
                                 break
 
-                    if extracted_day is None:  # no past/future but there is a weekday: add a week anyway
-                        logging.debug(f"Found week day ({wd}).")
-                        extracted_day = Extractor.arrow_get(dateparser.parse(wd,
-                                                                             languages=[language],
-                                                                             settings={
-                                                                                 'RETURN_AS_TIMEZONE_AWARE': True}),
-                                                            timezone_str)
-                        if extracted_day is not None:
-                            extracted_day = extracted_day.shift(weeks=1)
-
-        # try with number + month
-        if extracted_day is None:
+        # try with number + month (and if there was any weekday is not considered)
+        # We have excluded "next monday" and "last monday"
+        # Let's see if there is number + month, without considering weekday (ppl often say 'monday 27 february' even when the 27 feb is not monday)
+        if extracted_day is None and extract_date:
             logging.debug("Trying with number + month")
             for month in self.dictionary.months(language):
-                month_pos = token2index.get(month)
-                if month_pos is not None:
+                month_position_temp = token2index.get(month)
+                if month_position_temp is not None:
+                    month_position = month_position_temp
+                    month_found = month  # useless for now
                     if len(n_indexes) > 0:
-                        if abs(n_indexes[0] - month_pos) <= 2:
+                        if abs(n_indexes[0] - month_position) <= 2:
                             parsed_date = dateparser.parse(str(tokens[n_indexes[0]]) + " " + month,
                                                            languages=[language],
                                                            settings={'RETURN_AS_TIMEZONE_AWARE': True}),
                             if parsed_date[0] is not None:
+                                month_pos = month_position
+
                                 extracted_day = Extractor.arrow_get(parsed_date[0], timezone_str)
 
+        # Last hope: just "Monday"
+        if extracted_day is None and weekday_found is not None and extract_date:  # no past/future, no day day and month, but there is a weekday: add a week anyway
+
+            extracted_day = Extractor.arrow_get(dateparser.parse(weekday_found,
+                                                                 languages=[language],
+                                                                 settings={
+                                                                     'RETURN_AS_TIMEZONE_AWARE': True}),
+                                                timezone_str)
+            if extracted_day is not None:
+                extracted_day = extracted_day.shift(weeks=1)
+
         # parse does understand "in 1 day" but not "in 1 day at 5"
-        if date_indicator_presence:
+        if date_indicator_presence and extract_date:
             if len(time_separators) > 0:
                 q_just_date = ' '.join([t for i, t in enumerate(tokens) if i < token2index[time_separators[0]]])
             else:
@@ -498,25 +522,34 @@ class Extractor:
                                                                                     settings={'RETURN_AS_TIMEZONE_AWARE': True}),
                                                                    timezone_str)
 
-        logging.debug(f"extracted_day: {extracted_day}, time_indicator_presence: {time_indicator_presence}, time_separators: {time_separators}")
+        if extract_date:
+            logging.debug(f"extracted_day: {extracted_day}, time_indicator_presence: {time_indicator_presence}, time_separators: {time_separators}")
 
-        if time_indicator_presence:
-            # print(f">>>>>>>>>>>>>>>>>>>    ' '.join(tokens.replace('_', ' ')) {' '.join([t.replace('_', ' ') for t in tokens])}")
-            extracted_time = Extractor.arrow_get(dateparser.parse(' '.join([t.replace('_', ' ') for t in tokens]),
-                                                                  languages=[language],
-                                                                  settings={'RETURN_AS_TIMEZONE_AWARE': True}),
-                                                 timezone_str)
-            time_range = exact_time_timerange
+            logging.debug(f"Time separators: {time_separators}")
+            logging.debug(f"n_indexes: {n_indexes}, time_separators: {time_separators}, extract_date: {extract_date}")
 
-        logging.debug(f"Time separators: {time_separators}")
-        logging.debug(f"n_indexes: {n_indexes}, time_separators: {time_separators}, extract_date: {extract_date}")
-        # There are numbers and time separators
-        logging.debug(f"extracted_time after all attempts with dateparser: {extracted_time}")
-        if extracted_time is None:
-            extracted_time, time_range = self.extract_hours_minutes(q=q,
-                                                                    tokens=tokens,
-                                                                    n_indexes=n_indexes,
-                                                                    time_separators=time_separators,
+            # Now we need to separate the "date" part from the "time" part
+
+            max_date_term_position = max(weekday_position, future_adverb_position, past_adverb_position, month_position)
+            # let's look for the first "alle"/"at" etc after date terms
+            if len(time_separators) > 0:
+                for ts in time_separators:
+                    if token2index[ts] < max_date_term_position:
+                        continue
+                    else:
+                        time_separator_position = ts
+                        break
+
+            if time_separator_position < 0:
+                time_start_position = max_date_term_position + 1
+
+        logging.debug(f"Time analysis starts at index: {time_start_position} of {tokens}")
+        time_query = ' '.join([t.replace('_', ' ') for t in tokens[time_start_position:]])
+        logging.debug(f"TIME QUERY: {time_query}")
+        if time_start_position > len(tokens):
+            extracted_time = None
+        else:
+            extracted_time, time_range = self.extract_hours_minutes(q=time_query,
                                                                     am_pm=am_pm,
                                                                     day=day,
                                                                     morning=morning,
@@ -531,7 +564,8 @@ class Extractor:
                                                                     extract_date=extract_date,
                                                                     token2index=token2index,
                                                                     numbers=numbers)
-        logging.debug(f"extracted_day: {extracted_day}, extracted_time: {extracted_time}, time_range: {time_range}")
+            logging.debug(f"extracted_day: {extracted_day}, extracted_time: {extracted_time}, time_range: {time_range}")
+
         # extracted day = 1
         #       extracted_time = 0 (for now should not happen) return day but fewer humanized
         #       extracted_time = 1 fine
@@ -637,9 +671,6 @@ class Extractor:
 
     def extract_hours_minutes(self,
                               q: str,
-                              tokens: List,
-                              n_indexes: List,
-                              time_separators,
                               am_pm: str,
                               day: Optional[Tuple],
                               morning: Optional[Tuple],
@@ -658,121 +689,111 @@ class Extractor:
         """
         :return:
         """
-        logging.debug(f"CALLING extract_hours_minutes {timezone_str}")
+        logging.debug(f"CALLING extract_hours_minutes {q}, {timezone_str}")
         hour: int = -1
         minute: int = -1
 
-        # domani alle 7
-        # alle 7
-        # 7
-        if (len(n_indexes) > 0 and len(time_separators) > 0) or \
-                (not extract_date and len(n_indexes) > 0):
-            # or...    (extracted_day_guessed_today and (len(n_indexes) > 0 and len(time_separators) == 0) or \
-            for n in n_indexes:
-                if len(time_separators) > 0:
-                    if n > token2index[time_separators[0]]:
-                        numbers.append(int(tokens[n]))
-                else:
-                    numbers.append(int(tokens[n]))
-            if len(numbers) == 0:
-                # should not happen...
-                logging.warning("Extractor.extract_hours_minutes: Time separator but no numbers after")
-                return None, None
-            elif len(numbers) == 1:
-                logging.debug(f"Extractor.extract_hours_minutes: 1 number after separator.")
-                # "domani alle 3 (del pomeriggio)"
+        tokens = q.split()
+        token2index = dict((p, i) for i, p in enumerate(tokens))
+        tokens, n_indexes, numbers = tokens2numbers(tokens, language)
+
+
+        # First case: there are numbers
+
+        if len(numbers) == 1:
+            logging.debug(f"Extractor.extract_hours_minutes: 1 number after separator.")
+            # "domani alle 3 (del pomeriggio)"
+            hour = numbers[0]
+            minute = 0
+            time_range = self.exact_time_timerange
+
+        elif len(numbers) == 3:
+            logging.debug(f"Extractor.extract_hours_minutes: >=3 ({len(numbers)}) numbers after separator.")
+            # "at two thirty seven => 37"
+            print(f"NUMBERS {numbers},  {token2index}")
+            if (token2index[str(numbers[1])] + 1 == token2index[str(numbers[2])] and
+                    numbers[1] % 10 == 0 and 0 < numbers[2] < 10 and
+                    20 < numbers[1] + numbers[2] < 60):
+                minute = numbers[1] + numbers[2]
                 hour = numbers[0]
-                minute = 0
                 time_range = self.exact_time_timerange
-
-            elif len(numbers) == 3:
-                logging.debug(f"Extractor.extract_hours_minutes: >=3 ({len(numbers)}) numbers after separator.")
-                # "at two thirty seven => 37"
-                print(f"NUMBERS {numbers},  {token2index}")
-                if (token2index[str(numbers[1])] + 1 == token2index[str(numbers[2])] and
-                        numbers[1] % 10 == 0 and 0 < numbers[2] < 10 and
-                        20 < numbers[1] + numbers[2] < 60):
-                    minute = numbers[1] + numbers[2]
-                    hour = numbers[0]
-                    time_range = self.exact_time_timerange
-                # "at twenty two thirty
-                elif (token2index[str(numbers[0])] + 1 == token2index[str(numbers[1])] and
-                        numbers[0] % 10 == 0 and 0 < numbers[1] < 10 and
-                        20 < numbers[0] + numbers[1] < 25):
-                    hour = numbers[0] + numbers[1]
-                    minute = numbers[2]
-                    time_range = self.exact_time_timerange
-                else:  # don't understand...
-                    return None, None
-            elif len(numbers) == 2:
-                logging.debug(f"Extractor.extract_hours_minutes: len(numbers)=2 ({len(numbers)}) number after separator.")
-
+            # "at twenty two thirty
+            elif (token2index[str(numbers[0])] + 1 == token2index[str(numbers[1])] and
+                    numbers[0] % 10 == 0 and 0 < numbers[1] < 10 and
+                    20 < numbers[0] + numbers[1] < 25):
+                hour = numbers[0] + numbers[1]
+                minute = numbers[2]
                 time_range = self.exact_time_timerange
-                # TODO use dictionary!
-                if language == 'it':
-                    meno_pos = token2index.get("meno")
-                    if meno_pos is not None:
-                        logging.debug("Found: ora meno minuti")
-                        # print(f"=======>   {token2index} ////   {numbers}")
-                        if token2index[str(numbers[0])] < meno_pos < token2index[str(numbers[1])]:
-                            hour = numbers[0] - 1
-                            minute = 60 - numbers[1]
-                            time_range = exact_time_timerange
-                    else:
-                        hour = numbers[0]
-                        minute = numbers[1]
+            else:  # don't understand...
+                return None, None
+        elif len(numbers) == 2:
+            logging.debug(f"Extractor.extract_hours_minutes: len(numbers)=2 ({len(numbers)}) number after separator.")
+
+            time_range = self.exact_time_timerange
+            # TODO use dictionary!
+            if language == 'it':
+                meno_pos = token2index.get("meno")
+                if meno_pos is not None:
+                    logging.debug("Found: ora meno minuti")
+                    # print(f"=======>   {token2index} ////   {numbers}")
+                    if token2index[str(numbers[0])] < meno_pos < token2index[str(numbers[1])]:
+                        hour = numbers[0] - 1
+                        minute = 60 - numbers[1]
                         time_range = exact_time_timerange
-                elif language == 'es':
-                    # 15 para las 9 / 15 para la 1
-                    meno_pos = token2index.get("menos")
-                    para_pos = token2index.get("para_la")
-                    if para_pos is None:
-                        para_pos = token2index.get("para_las")
-                    # print(f"!!!! {token2index} / {para_pos} /   {numbers}")
-                    if para_pos is not None:
-                        logging.debug("Found: minutos para las horas")
-                        if token2index[str(numbers[0])] < para_pos < token2index[str(numbers[1])]:
-                            # Minutes and hours are inverted
-                            hour = numbers[1] - 1
-                            minute = 60 - numbers[0]
-                            time_range = exact_time_timerange
+                else:
+                    hour = numbers[0]
+                    minute = numbers[1]
+                    time_range = exact_time_timerange
+            elif language == 'es':
+                # 15 para las 9 / 15 para la 1
+                meno_pos = token2index.get("menos")
+                para_pos = token2index.get("para_la")
+                if para_pos is None:
+                    para_pos = token2index.get("para_las")
+                # print(f"!!!! {token2index} / {para_pos} /   {numbers}")
+                if para_pos is not None:
+                    logging.debug("Found: minutos para las horas")
+                    if token2index[str(numbers[0])] < para_pos < token2index[str(numbers[1])]:
+                        # Minutes and hours are inverted
+                        hour = numbers[1] - 1
+                        minute = 60 - numbers[0]
+                        time_range = exact_time_timerange
 
-                    elif meno_pos is not None:
-                        logging.debug("Found: horas menos minutos")
-                        # print(f"=======>   {token2index} ////   {numbers}")
-                        if token2index[str(numbers[0])] < meno_pos < token2index[str(numbers[1])]:
-                            hour = numbers[0] - 1
-                            minute = 60 - numbers[1]
-                            time_range = exact_time_timerange
-                    else:
-                        hour = numbers[0]
-                        minute = numbers[1]
+                elif meno_pos is not None:
+                    logging.debug("Found: horas menos minutos")
+                    # print(f"=======>   {token2index} ////   {numbers}")
+                    if token2index[str(numbers[0])] < meno_pos < token2index[str(numbers[1])]:
+                        hour = numbers[0] - 1
+                        minute = 60 - numbers[1]
                         time_range = exact_time_timerange
                 else:
                     hour = numbers[0]
                     minute = numbers[1]
                     time_range = exact_time_timerange
             else:
-                logging.warning(f"Extractor.extract_hours_minutes: len(numbers)={len(numbers)}, too many.")
-            logging.debug(f"AM/PM: '{am_pm}'")
-            if len(am_pm) == 0:
-                # Convert night hours to PM
-                if 0 <= hour < day[0]:
-                    logging.debug(f"Extractor.extract_hours_minutes: Converting {hour} AM to PM")
-                    hour = hour + 12
-            else:
-                if 13 <= hour <= 24 and am_pm == 'PM':
-                    am_pm = ''
+                hour = numbers[0]
+                minute = numbers[1]
+                time_range = exact_time_timerange
+        elif len(numbers) > 3:
+            logging.warning(f"Extractor.extract_hours_minutes: len(numbers)={len(numbers)}, too many.")
 
-            # Compute the time
-            extracted_time = dateparser.parse(f"{hour:02d}:{minute:02d}{am_pm}",
-                                              settings={'RETURN_AS_TIMEZONE_AWARE': True,
-                                                        'TIMEZONE': timezone_str})
-            hour = extracted_time.hour
-            minute = extracted_time.minute
-            logging.debug(f"Extractor.extract_hours_minutes: extracted_time={extracted_time}")
-        else:  # No numbers or no time separator, e.g. "oggi pomeriggio alle... boh", "un tavolo per 7 domani", "domani"
-            logging.info("Extractor.extract_hours_minutes: No time separator or No numbers")
+        logging.debug(f"AM/PM: '{am_pm}'")
+        if len(am_pm) == 0:
+            # Convert night hours to PM
+            if 0 <= hour < day[0]:
+                logging.debug(f"Extractor.extract_hours_minutes: Converting {hour} AM to PM")
+                hour = hour + 12
+        else:
+            if 13 <= hour <= 24 and am_pm == 'PM':
+                am_pm = ''
+
+        # Compute the time
+        extracted_time = dateparser.parse(f"{hour:02d}:{minute:02d}{am_pm}",
+                                          settings={'RETURN_AS_TIMEZONE_AWARE': True,
+                                                    'TIMEZONE': timezone_str})
+
+        if extracted_time is None:  # No numbers or no time separator, e.g. "oggi pomeriggio alle... boh", "un tavolo per 7 domani", "domani"
+            logging.info(f"Extractor.extract_hours_minutes: numbers did not work on {q}, try time setters like 'now'. ")
             time_setters = self.dictionary.time_setters(language=self.language,
                                                         morning=morning,
                                                         lunch=lunch,

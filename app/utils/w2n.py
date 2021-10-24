@@ -230,8 +230,8 @@ def tokens2numbers(tokens: List[str], language: str) -> (List[str], List[int]):
     # TODO un'ora, un minuto, un giorno, una settimana, un mese -> to num
     new_tokens = [str(number_systems[language].get(t, t)) for t in tokens]
     num_indexes = [i for i, t in enumerate(new_tokens) if type(get_n(t)) == int]
-
-    return new_tokens, num_indexes
+    numbers = [int(new_tokens[i]) for i, t in enumerate(new_tokens) if type(get_n(t)) == int]
+    return new_tokens, num_indexes, numbers
 
 
 def number_formation(number_words, language: str):
