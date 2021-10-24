@@ -3,9 +3,15 @@ from typing import Optional, List
 
 number_systems = {"en": {
     'zero': 0,
+    '1st': 1,
+    'first': 1,
     'one': 1,
     'two': 2,
+    '2nd': 2,
+    'second': 2,
     'three': 3,
+    '3rd': 3,
+    'third': 3,
     'four': 4,
     'five': 5,
     'six': 6,
@@ -221,6 +227,8 @@ def tokens2numbers(tokens: List[str], language: str) -> (List[str], List[int]):
     :param language: 'it', 'en'
     :return: tokens with words in numbers if possible, plus indexes of the numbers
     """
+
+
     def get_n(n: str) -> Optional[int]:
         try:
             return int(n)

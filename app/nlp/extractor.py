@@ -1,5 +1,6 @@
 import dateparser
 import arrow
+import datetime
 import re
 import os
 from utils.w2n import tokens2numbers
@@ -421,8 +422,6 @@ class Extractor:
         # Look for other indications ("alle 4", "pomeriggio"...)
         # There are numbers and there is a time separator ("alle", "at")
         time_separators = list(set(tokens).intersection(self.dictionary.day_time_separator(language)))
-        # future_indicator_presence = len(set(tokens).intersection(self.dictionary.future_indicator(language))) > 0
-        # past_indicator_presence = len(set(tokens).intersection(self.dictionary.past_indicator(language))) > 0
         # is there day or days?
         date_indicator_presence = len(set(tokens).intersection(self.dictionary.date_indicator(language))) > 0
         logging.debug(f"Found date_indicator_presence: {date_indicator_presence }")
@@ -484,7 +483,6 @@ class Extractor:
                                                                     timezone_str)
                                 if extracted_day is not None:
                                     extracted_day = extracted_day.shift(weeks=1)
-
                                 break
 
         # try with number + month (and if there was any weekday is not considered)
@@ -503,12 +501,13 @@ class Extractor:
                                                            languages=[language],
                                                            settings={'RETURN_AS_TIMEZONE_AWARE': True}),
                             if parsed_date[0] is not None:
-                                month_pos = month_position
-
                                 extracted_day = Extractor.arrow_get(parsed_date[0], timezone_str)
+                                if extracted_day < arrow.utcnow():
+                                    extracted_day = extracted_day.shift(weeks=-1, years=1)
 
+        # no past/future, no day and month, but there is a weekday: add a week anyway
         # Last hope: just "Monday"
-        if extracted_day is None and weekday_found is not None and extract_date:  # no past/future, no day day and month, but there is a weekday: add a week anyway
+        if extracted_day is None and weekday_found is not None and extract_date:
 
             extracted_day = Extractor.arrow_get(dateparser.parse(weekday_found,
                                                                  languages=[language],
@@ -517,6 +516,9 @@ class Extractor:
                                                 timezone_str)
             if extracted_day is not None:
                 extracted_day = extracted_day.shift(weeks=1)
+                if extracted_day < arrow.utcnow():
+                    logging.debug(f"Shifting by one year")
+                    extracted_day = extracted_day.shift(weeks=-1, years=1)
 
         # parse does understand "in 1 day" but not "in 1 day at 5"
         if date_indicator_presence and extract_date:
