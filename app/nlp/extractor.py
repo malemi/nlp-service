@@ -213,7 +213,14 @@ class Extractor:
         """
         logging.info(f"Called extract_people_number with query '{q}'")
         n_people = None
-        tokens = re.findall(r"\w+", q.lower(), re.UNICODE)
+        logging.debug(f"PEOPLE: q prima: {q}")
+        # for the replacement, better be sure there is only a single space as separator
+        q = ' '.join(q.split())
+        for k, v in self.dictionary.people_string_replace(language).items():
+            q = q.replace(k, v)
+        logging.debug(f"q dopo: {q}")
+
+        tokens = q.split()
         tokens, n_indexes, numbers = tokens2numbers(tokens, language)
         token2index = dict((p, i) for i, p in enumerate(tokens))
         indicator = self.dictionary.for_n_people_indicators(language=language)
@@ -390,11 +397,12 @@ class Extractor:
             timezone_str = self.timezone_str
 
         logging.debug(f"q prima: {q}")
-        print(f"==========   {q}")
+        # for the replacement, better be sure there is only a single space as separator
+        q = ' '.join(q.split())
         for k, v in self.dictionary.time_string_replace(language).items():
             q = q.replace(k, v)
         logging.debug(f"q dopo: {q}")
-        # Spacy tokenizer? It seems useless with speech2text anyway
+
         tokens = q.split()
         # We could have {'t': [i1, i2], ...} because words could be repeated,
         # but we are dealing with short sentences

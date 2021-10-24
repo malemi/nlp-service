@@ -49,6 +49,16 @@ class Dictionary:
             }
         return d[language]
 
+    def people_string_replace(self, language: str):
+
+        d = {"it": {"quando persone":
+                    "4 persone"},
+             "en": {"other people": "4 people", "poor people": "4 people", "or people": "4 people"},
+             "fr": {},
+             "es": {}
+             }
+        return d[language]
+
     def time_string_replace(self, language: str):
 
         d = {"it": {"domattina": "domani mattina",
