@@ -261,7 +261,7 @@ class Extractor:
             language = self.language
 
         q = q.replace("'", " ")
-        tokens = re.findall(r"\w+", q.lower(), re.UNICODE)
+        tokens = q.lower().split()
         token2index = dict((p, i) for i, p in enumerate(tokens))
         names = [w for w in tokens if w in self.first_names]
         result = None
@@ -271,11 +271,10 @@ class Extractor:
             for indicator in self.dictionary.name_indicators(language):
                 if token2index.get(indicator) is not None:
                     for name in names:
-                        if abs(token2index.get(indicator) - token2index.get(name)) <= 2:
-                            result = name.capitalize()
+                        if abs(token2index.get(indicator) - token2index.get(name)) <= 4:
+                            result = name
                             break
 
-        #print(f">>>>>>>>>>>>   {result}")
         if result is None:
             return None
         else:
