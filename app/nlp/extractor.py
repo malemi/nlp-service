@@ -502,7 +502,7 @@ class Extractor:
                                                            settings={'RETURN_AS_TIMEZONE_AWARE': True}),
                             if parsed_date[0] is not None:
                                 extracted_day = Extractor.arrow_get(parsed_date[0], timezone_str)
-                                if extracted_day < arrow.utcnow():
+                                if extracted_day < arrow.utcnow() and past_adverb_position >= 0:
                                     extracted_day = extracted_day.shift(weeks=-1, years=1)
 
         # no past/future, no day and month, but there is a weekday: add a week anyway
@@ -516,7 +516,7 @@ class Extractor:
                                                 timezone_str)
             if extracted_day is not None:
                 extracted_day = extracted_day.shift(weeks=1)
-                if extracted_day < arrow.utcnow():
+                if extracted_day < arrow.utcnow() and past_adverb_position >= 0:
                     logging.debug(f"Shifting by one year")
                     extracted_day = extracted_day.shift(weeks=-1, years=1)
 
