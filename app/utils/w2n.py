@@ -228,7 +228,6 @@ def tokens2numbers(tokens: List[str], language: str) -> (List[str], List[int]):
     :return: tokens with words in numbers if possible, plus indexes of the numbers
     """
 
-
     def get_n(n: str) -> Optional[int]:
         try:
             return int(n)

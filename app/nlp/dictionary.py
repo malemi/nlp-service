@@ -15,12 +15,12 @@ class Dictionary:
     #     self.exact_time_timerange = 30  # "Alle 5 e mezza" => (17, 30, 30)
 
 
-        # Set all attributes
-        # for k, v in locals().items():
-        #     if k == "self":
-        #         continue
-        #     self.__dict__[k] = v
-        #     logging.debug("Session. Parameter {k}: {v}".format(k=k, v=self.__dict__[k]))
+    # Set all attributes
+    # for k, v in locals().items():
+    #     if k == "self":
+    #         continue
+    #     self.__dict__[k] = v
+    #     logging.debug("Session. Parameter {k}: {v}".format(k=k, v=self.__dict__[k]))
 
     def week_days(self, language: str):
 
@@ -30,29 +30,37 @@ class Dictionary:
              "en": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
              "fr": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi" "dimanche"],
              "es": ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
-                          }
+             }
         return d[language]
 
     def past_adverb_list(self, language: str):
         d = {"it": ["scorso", "passatp", "scorsa", "passata"],
-             "en": ["past", "last"],
+             "en": ["past", "last", "ago"],
              "fr": ["dernière"],
              "es": ["pasado"]
-            }
+             }
         return d[language]
 
-    def future_adverb_list(self, language: str):
-        d = {"it": ["prossimo", "passatp", "scorsa", "passata"],
-             "en": ["next", "this"],
-             "fr": ["prochaine"],
-             "es": ["próximo"]
-            }
+    def this_week_adverb_list(self, language: str):
+        d = {"it": ["prossimo", "questo"],
+             "en": ["this"],
+             "fr": ["prochain", "ce", "qui_vient"],
+             "es": ["este", "que_viene"]
+             }
+        return d[language]
+
+    def next_week_adverb_list(self, language: str):
+        d = {"it": ["settimana_prossima"],
+             "en": ["next", "next_week"],
+             "fr": ["de_la_semaine_prochaine"],
+             "es": ["próximo", "la_semana_que_viene", "semana_próxima"]
+             }
         return d[language]
 
     def people_string_replace(self, language: str):
 
         d = {"it": {"quando persone":
-                    "4 persone"},
+                        "4 persone"},
              "en": {"other people": "4 people", "poor people": "4 people", "or people": "4 people"},
              "fr": {},
              "es": {}
@@ -61,56 +69,64 @@ class Dictionary:
 
     def time_string_replace(self, language: str):
 
-        d = {"it": {"domattina": "domani mattina",
-                    "stasera": "oggi sera",
-                    "questa sera": "oggi sera",
-                    "stamattina": "oggi mattina",
-                    "mezzora": "30 minuti",
-                    "Mezz'ora": "30 minuti",
-                    "un'oretta": "1 ora", "un'ora": "1 ora",
-                    "un oretta": "1 ora", "un ora": "1 ora",
-                    "un giorno": "1 giorno", "una decina di": "10",
-                    "una dozzina di": "12", "mezza dozzina": "6",
-                    "una ventina di": "20", "una trentina di": "30",
-                    "una quarantina di": "40", "una manciata di": "15",
-                    "una settimana": "1 settimana", "un minuto": "1 minuto",
-                    "e un quarto": "e 15", "e 1 quarto": "e 15",
-                    "meno un quarto": "meno 15",
-                    "e mezza": "e 30", "e mezzo": "e 30",
-                    "e tre quarti": "e 45",
-                    "e 3 quarti": "e 45", "questora": "adesso",
-                    "quest'ora": "adesso", "stessa ora": "adesso",
-                    "il prima possibile": "adesso", "subito": "adesso",
-                    "all'una": "alle 1",
-                    "a mezzanotte": "alle ore 23 e 59",
-                    "a mezza notte": "alle ore 23 e 59",
-                    "a mezzogiorno": "alle ore 12 00 PM",
-                    "a mezzo giorno": "alle ore 12 00 PM"},
-             "en": {"and a half": "30",
-                    "ASAP": "now",
-                    "as soon as possible": "now",
-                    "a.m.": "AM",
-                    'twenty first': '21',
-                    'twenty 1st': '21',
-                    '21st': '21',
-                    'twenty second': '22',
-                    'twenty 2nd': '22',
-                    '22nd': '22',
-                    'thirty first': '31',
-                    'thirty 1st': '31',
-                    '31st': '31'
-                    },
-             "fr": {"minuit": "à 23:59"},
-             "es": {"a media noche": "a las 23:59",
-                    "a las": "a_las",
-                    "a la": "a_la",
-                    "alrededor de": "alrededor_de",
-                    "menos cuarto": "menos 15",
-                    "y cuarto": "y 15",
-                    "y media": "y 30",
-                    "esta noche": "hoy por la noche",
-                    "a la tarde": "por la tarde",
-                    "esta tarde": "hoy por la tarde"}
+        d = {"it": OrderedDict({"settimana prossima": "settimana_prossima",
+                                "domattina": "domani mattina",
+                                "stasera": "oggi sera",
+                                "questa sera": "oggi sera",
+                                "stamattina": "oggi mattina",
+                                "mezzora": "30 minuti",
+                                "mezz'ora": "30 minuti",
+                                "un'oretta": "1 ora", "un'ora": "1 ora",
+                                "un oretta": "1 ora", "un ora": "1 ora",
+                                "un giorno": "1 giorno", "una decina di": "10",
+                                "una dozzina di": "12", "mezza dozzina": "6",
+                                "una ventina di": "20", "una trentina di": "30",
+                                "una quarantina di": "40", "una manciata di": "15",
+                                "una settimana": "1 settimana", "un minuto": "1 minuto",
+                                "e un quarto": "e 15", "e 1 quarto": "e 15",
+                                "meno un quarto": "meno 15",
+                                "e mezza": "e 30", "e mezzo": "e 30",
+                                "e tre quarti": "e 45",
+                                "e 3 quarti": "e 45", "questora": "adesso",
+                                "quest'ora": "adesso", "stessa ora": "adesso",
+                                "il prima possibile": "adesso", "subito": "adesso",
+                                "all'una": "alle 1",
+                                "a mezzanotte": "alle ore 23 e 59",
+                                "a mezza notte": "alle ore 23 e 59",
+                                "a mezzogiorno": "alle ore 12 00 PM",
+                                "a mezzo giorno": "alle ore 12 00 PM"}),
+             "en": OrderedDict({"and a half": "30",
+                                "ASAP": "now",
+                                "as soon as possible": "now",
+                                "a.m.": "AM",
+                                'twenty first': '21',
+                                'twenty 1st': '21',
+                                '21st': '21',
+                                'twenty second': '22',
+                                'twenty 2nd': '22',
+                                '22nd': '22',
+                                'thirty first': '31',
+                                'thirty 1st': '31',
+                                '31st': '31'
+                                }),
+             "fr": OrderedDict({"de la semaine prochaine": "de_la_semaine_prochaine",
+                                "minuit": "à 23:59"}),
+             "es": OrderedDict({"la semana que viene": "la_semana_que_viene",
+                                "que viene": "que_viene",
+                                "semana próxima": "semana_próxima",
+                                "de la mañana": "de_la_mañana",
+                                "por la mañana": "por_la_mañana",
+                                "por la noche": "por_la_noche",
+                                "a media noche": "a las 23:59",
+                                "a las": "a_las",
+                                "a la": "a_la",
+                                "alrededor de": "alrededor_de",
+                                "menos cuarto": "menos 15",
+                                "y cuarto": "y 15",
+                                "y media": "y 30",
+                                "esta noche": "hoy por la noche",
+                                "a la tarde": "por la tarde",
+                                "esta tarde": "hoy por la tarde"})
              }
         return d[language]
 
@@ -153,7 +169,7 @@ class Dictionary:
                                 "hoy": "hoy",
                                 "pasado mañana": "en 2 días",
                                 "mañana": "mañana"})
-            }
+             }
 
         return d[language]
 
@@ -213,7 +229,6 @@ class Dictionary:
                      exact_time_timerange: int,
                      timezone_str: str
                      ):
-        print(f"time_setters timezone ================> {timezone_str}")
 
         d = {"it": {"mattina": lambda: morning,
                     "a pranzo": lambda: lunch,
@@ -277,7 +292,7 @@ class Dictionary:
              "en": {"am": "AM", "morning": "AM", "pm": "PM", "afternoon": "PM"},
              "fr": {"am": "AM", "pm": "PM", "matin": "AM",
                     "après-midi": "PM", "soir": "PM"},
-             "es": {"am": "AM", "por la mañana": "AM", "de la mañana": "AM", "tarde": "PM", "noche": "PM"},
+             "es": {"am": "AM", "por_la_mañana": "AM", "de_la_mañana": "AM", "por_la_tarde": "PM", "tarde": "PM", "noche": "PM"}
              }
 
         return d[language]

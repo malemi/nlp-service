@@ -216,7 +216,7 @@ class Extractor:
         n_people = None
         logging.debug(f"PEOPLE: q prima: {q}")
         # for the replacement, better be sure there is only a single space as separator
-        q = ' '.join(q.split())
+        q = ' '.join(q.lower().split())
         for k, v in self.dictionary.people_string_replace(language).items():
             q = q.replace(k, v)
         logging.debug(f"q dopo: {q}")
@@ -281,7 +281,7 @@ class Extractor:
         else:
             return {"FIRST_NAME": result.capitalize()}
 
-    def _extract_day(self, q: str,
+    def _extract_day(self, tokens: List,
                      language: Optional[str],
                      timezone_str: str) -> Optional[arrow.arrow.Arrow]:
         """
@@ -296,7 +296,7 @@ class Extractor:
         if language is None:
             language = self.language
         for s, value in self.dictionary.day_setters(language).items():
-            if s in q.lower():
+            if s in tokens:
                 ag = Extractor.arrow_get(dateparser.parse(value,
                                                           languages=[language],
                                                           settings={'RETURN_AS_TIMEZONE_AWARE': True})
@@ -319,14 +319,14 @@ class Extractor:
             else:
                 return arrow.get(date).to(timezone_str)
 
-    def _extract_time_setters(self, q: str, d: dict) -> Optional[Tuple]:
+    def _extract_time_setters(self, tokens: List, d: dict) -> Optional[Tuple]:
         """
         _extract_time("dopo domani", d=Dictionary.time_setters('it'))
 
         """
         # logging.debug(f"_extract_time_range: d={d}")
         for s, v in d.items():
-            if s in q.lower():
+            if s in tokens:
                 return v()
         return -1, -1, -1
 
@@ -429,81 +429,93 @@ class Extractor:
         time_indicator_presence = len(set(tokens).intersection(self.dictionary.time_indicator(language))) > 0
         logging.debug(f"time_indicator_presence: {time_indicator_presence}")
 
+        extracted_day = None
         extracted_time = None
+        fix_past_future = False  # Try to fix when extracted dates are in the past but should bein the future (e.g. "1 january")
         time_range: Optional[float] = None
         numbers = []  # Numbers in the query
 
-        # Let's see if there are "altroieri", "ieri" etc.
-        # If so just set the day.
-        extracted_day = self._extract_day(q=q, language=language, timezone_str=timezone_str)
-        logging.debug(f"!!!!!!!!!!  extracted_day from _extract_day: {extracted_day }")
         final_datetime: Optional[arrow.arrow] = None
         humanized_datetime: Optional[str] = None
         weekday_found: Optional[str] = None
         month_found: Optional[str] = None
         weekday_position: int = -1
         past_adverb_position: int = -1
-        future_adverb_position: int = -1
+        this_week_adverb_position: int = -1
+        next_week_adverb_position: int = -1
         month_position: int = -1
         time_separator_position: int = -1
         # When start looking for time information? If we know nothing, we start from
         # beginning. Then if we find dates etc we put this int forward
         time_start_position: int = 0
-        # if not look for weekday
-        # "martedi prossimo / passato" or "next tuesday" are not understood by parse
-        if extracted_day is None and extract_date:
-            for wd in self.dictionary.week_days(language):
-                weekday_position_temp = token2index.get(wd)
-                if weekday_position_temp is not None:
-                    weekday_position = weekday_position_temp
-                    weekday_found = wd
-                    logging.debug(f"Found week day ({weekday_found}).")
-                    # check the past
-                    for adv in self.dictionary.past_adverb_list(language):
-                        adv_pos = token2index.get(adv)
-                        if adv_pos is not None:
-                            past_adverb_position = adv_pos
-                            if abs(adv_pos-weekday_position) == 1:
-                                logging.debug(f"Found past temporal adverb ({adv}) and week day ({weekday_found}).")
-                                extracted_day = Extractor.arrow_get(dateparser.parse(wd,
-                                                                                     languages=[language],
-                                                                                     settings={'RETURN_AS_TIMEZONE_AWARE': True}),
-                                                                    timezone_str)
-                                break
-                    # check the future
-                    for adv in self.dictionary.future_adverb_list(language):
-                        future_adverb_position_temp = token2index.get(adv)
-                        if future_adverb_position_temp is not None:
-                            future_adverb_position = future_adverb_position_temp
-                            if abs(future_adverb_position_temp - weekday_position) == 1:
-                                logging.debug(f"Found future temporal adverb ({adv}) and week day ({weekday_found}).")
-                                extracted_day = Extractor.arrow_get(dateparser.parse(wd,
-                                                                                     languages=[language],
-                                                                                     settings={'RETURN_AS_TIMEZONE_AWARE': True}),
-                                                                    timezone_str)
-                                if extracted_day is not None:
-                                    extracted_day = extracted_day.shift(weeks=1)
-                                break
+
+        #
+        # Look for adverbs (TODO a function like for numbers)
+        #
+        # past_adverb_list
+        for adv in self.dictionary.past_adverb_list(language):
+            adv_pos = token2index.get(adv)
+            if adv_pos is not None:
+                past_adverb_position = adv_pos
+                break
+
+        # this_week_adverb_list
+        for adv in self.dictionary.this_week_adverb_list(language):
+            this_week_adverb_position_temp = token2index.get(adv)
+            if this_week_adverb_position_temp is not None:
+                this_week_adverb_position = this_week_adverb_position_temp
+
+        # next_week_adverb_list
+        for adv in self.dictionary.next_week_adverb_list(language):
+            next_week_adverb_position_temp = token2index.get(adv)
+            if next_week_adverb_position_temp is not None:
+                next_week_adverb_position = next_week_adverb_position_temp
+
+        # Let's see if there are "altroieri", "ieri" etc.
+        # If so just set the day.
+
+        if extract_date:
+            extracted_day = self._extract_day(tokens=tokens, language=language, timezone_str=timezone_str)
+            logging.debug(f"extracted_day from _extract_day: {extracted_day}")
+            fix_past_future = False
 
         # try with number + month (and if there was any weekday is not considered)
         # We have excluded "next monday" and "last monday"
         # Let's see if there is number + month, without considering weekday (ppl often say 'monday 27 february' even when the 27 feb is not monday)
-        if extracted_day is None and extract_date:
+        if extract_date:
             logging.debug("Trying with number + month")
             for month in self.dictionary.months(language):
                 month_position_temp = token2index.get(month)
                 if month_position_temp is not None:
                     month_position = month_position_temp
                     month_found = month  # useless for now
-                    if len(n_indexes) > 0:
-                        if abs(n_indexes[0] - month_position) <= 2:
-                            parsed_date = dateparser.parse(str(tokens[n_indexes[0]]) + " " + month,
-                                                           languages=[language],
-                                                           settings={'RETURN_AS_TIMEZONE_AWARE': True}),
-                            if parsed_date[0] is not None:
-                                extracted_day = Extractor.arrow_get(parsed_date[0], timezone_str)
-                                if extracted_day < arrow.utcnow() and past_adverb_position >= 0:
-                                    extracted_day = extracted_day.shift(weeks=-1, years=1)
+                    if extracted_day is None:
+                        if len(n_indexes) > 0:
+                            if abs(n_indexes[0] - month_position) <= 2:
+                                parsed_date = dateparser.parse(str(tokens[n_indexes[0]]) + " " + month,
+                                                               languages=[language],
+                                                               settings={'RETURN_AS_TIMEZONE_AWARE': True}),
+                                if parsed_date[0] is not None:
+                                    extracted_day = Extractor.arrow_get(parsed_date[0], timezone_str)
+                                    fix_past_future = True
+
+        # look for weekday
+        # "martedi prossimo / passato" or "next tuesday" are not understood by parse,
+        # They are always in the past
+        if extract_date:
+            for wd in self.dictionary.week_days(language):
+                weekday_position_temp = token2index.get(wd)
+                if weekday_position_temp is not None:
+                    weekday_position = weekday_position_temp
+                    weekday_found = wd
+                    logging.debug(f"Found week day ({weekday_found}).")
+                    # day might be extracted by other methods, but we still need the position of weekday
+                    if extracted_day is None:
+                        extracted_day = Extractor.arrow_get(dateparser.parse(wd,
+                                                                             languages=[language],
+                                                                             settings={'RETURN_AS_TIMEZONE_AWARE': True}),
+                                                            timezone_str)
+                        fix_past_future = True
 
         # no past/future, no day and month, but there is a weekday: add a week anyway
         # Last hope: just "Monday"
@@ -515,10 +527,7 @@ class Extractor:
                                                                      'RETURN_AS_TIMEZONE_AWARE': True}),
                                                 timezone_str)
             if extracted_day is not None:
-                extracted_day = extracted_day.shift(weeks=1)
-                if extracted_day < arrow.utcnow() and past_adverb_position >= 0:
-                    logging.debug(f"Shifting by one year")
-                    extracted_day = extracted_day.shift(weeks=-1, years=1)
+                fix_past_future = True
 
         # parse does understand "in 1 day" but not "in 1 day at 5"
         if date_indicator_presence and extract_date:
@@ -531,6 +540,47 @@ class Extractor:
                                                                                     languages=[language],
                                                                                     settings={'RETURN_AS_TIMEZONE_AWARE': True}),
                                                                    timezone_str)
+            if extracted_day is not None:
+                fix_past_future = True
+
+        logging.debug(f"weekday_position: {weekday_position}, past_adverb_position: {past_adverb_position}, "
+                      f"this_week_adverb_position: {this_week_adverb_position}, next_week_adverb_position: {next_week_adverb_position},"
+                      f"month_position: {month_position}")
+
+        if extracted_day is not None and fix_past_future:
+            # check the past
+            if past_adverb_position > -1:
+                logging.debug(
+                    f"Found past temporal adverb ({tokens[past_adverb_position]}) and day ({extracted_day}).")
+                while extracted_day >= arrow.utcnow():
+                    extracted_day = extracted_day.shift(weeks=-1)
+            # check future (this week)
+            elif this_week_adverb_position > -1:
+                logging.debug(
+                    f"Found future this week temporal adverb ({tokens[this_week_adverb_position]}) and day ({extracted_day}).")
+                while extracted_day <= arrow.utcnow():
+                    if month_found:
+                        extracted_day = extracted_day.shift(years=1)
+                    else:
+                        extracted_day = extracted_day.shift(weeks=1)
+            # check future (next week)
+            elif next_week_adverb_position > -1:
+                logging.debug(
+                    f"Found future next week temporal adverb ({tokens[next_week_adverb_position]}) and day ({extracted_day}).")
+                while extracted_day.shift(weeks=-1) <= arrow.utcnow():
+                    if month_found:
+                        extracted_day = extracted_day.shift(years=1)
+                    else:
+                        extracted_day = extracted_day.shift(weeks=1)
+            # If there is nothing, always take the closest in the future
+            else:
+                logging.debug(
+                    f"No temporal adverb, but day ({extracted_day}), bring eventually to the future.")
+                while extracted_day <= arrow.utcnow():
+                    if month_found:
+                        extracted_day = extracted_day.shift(years=1)
+                    else:
+                        extracted_day = extracted_day.shift(weeks=1)
 
         if extract_date:
             logging.debug(f"extracted_day: {extracted_day}, time_indicator_presence: {time_indicator_presence}, time_separators: {time_separators}")
@@ -539,22 +589,24 @@ class Extractor:
             logging.debug(f"n_indexes: {n_indexes}, time_separators: {time_separators}, extract_date: {extract_date}")
 
             # Now we need to separate the "date" part from the "time" part
+            max_date_term_position = max(weekday_position, this_week_adverb_position, past_adverb_position,
+                                         month_position, next_week_adverb_position)
+            logging.debug(f"max_date_term_position: {max_date_term_position}")
 
-            max_date_term_position = max(weekday_position, future_adverb_position, past_adverb_position, month_position)
             # let's look for the first "alle"/"at" etc after date terms
             if len(time_separators) > 0:
                 for ts in time_separators:
                     if token2index[ts] < max_date_term_position:
                         continue
                     else:
-                        time_separator_position = ts
+                        time_separator_position = token2index[ts]
                         break
 
-            if time_separator_position < 0:
-                time_start_position = max_date_term_position + 1
+            if time_separator_position >= 0:
+                time_start_position = time_separator_position + 1
 
-        logging.debug(f"Time analysis starts at index: {time_start_position} of {tokens}")
-        time_query = ' '.join([t.replace('_', ' ') for t in tokens[time_start_position:]])
+        logging.debug(f"\n\nTime analysis starts at index: {time_start_position} of {tokens}")
+        time_query = ' '.join(tokens[time_start_position:])
         logging.debug(f"TIME QUERY: {time_query}")
         if time_start_position > len(tokens):
             extracted_time = None
@@ -570,10 +622,8 @@ class Extractor:
                                                                     exact_time_timerange=exact_time_timerange,
                                                                     timezone_str=timezone_str,
                                                                     language=language,
-                                                                    extracted_day=extracted_day,
-                                                                    extract_date=extract_date,
-                                                                    token2index=token2index,
-                                                                    numbers=numbers)
+                                                                    extracted_day=extracted_day
+                                                                    )
             logging.debug(f"extracted_day: {extracted_day}, extracted_time: {extracted_time}, time_range: {time_range}")
 
         # extracted day = 1
@@ -691,10 +741,7 @@ class Extractor:
                               exact_time_timerange: Optional[int],
                               timezone_str: Optional[str],
                               language: str,
-                              extracted_day: Optional[arrow.arrow.Arrow],
-                              extract_date: bool,
-                              token2index: dict,
-                              numbers: list,
+                              extracted_day: Optional[arrow.arrow.Arrow]
                               ) -> Tuple:
         """
         :return:
@@ -814,7 +861,7 @@ class Extractor:
                                                         timezone_str=timezone_str)
 
             # substitute e.g. "now" with the real time
-            hour, minute, time_range = self._extract_time_setters(q, time_setters)
+            hour, minute, time_range = self._extract_time_setters(tokens, time_setters)
             logging.debug(f"Extractor.extract_hours_minutes: after _extract_time_range: {hour:02d}:{minute:02d}{am_pm}, \
                             time_range={time_range}")
 
