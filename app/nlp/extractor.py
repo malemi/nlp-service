@@ -398,7 +398,7 @@ class Extractor:
 
         logging.debug(f"q prima: {q}")
         # for the replacement, better be sure there is only a single space as separator
-        q = ' '.join(q.split()).lower()
+        q = ' '.join(q.replace('-', ' ').replace(';', ' ').replace(',', ' ').replace(':', ' ').split()).lower()
         for k, v in self.dictionary.time_string_replace(language).items():
             q = q.replace(k, v)
         logging.debug(f"q dopo: {q}")
