@@ -1,5 +1,6 @@
 # Downloaded originally from https://github.com/akshaynagpal/w2n
 from typing import Optional, List
+import re
 
 number_systems = {"en": {
     'zero': 0,
@@ -228,16 +229,33 @@ def tokens2numbers(tokens: List[str], language: str) -> (List[str], List[int]):
     :return: tokens with words in numbers if possible, plus indexes of the numbers
     """
 
-    def get_n(n: str) -> Optional[int]:
+    def is_int(n: str) -> bool:
         try:
-            return int(n)
+            return type(int(n)) == int
         except ValueError:
-            return None
+            return False
 
     # TODO un'ora, un minuto, un giorno, una settimana, un mese -> to num
-    new_tokens = [str(number_systems[language].get(t, t)) for t in tokens]
-    num_indexes = [i for i, t in enumerate(new_tokens) if type(get_n(t)) == int]
-    numbers = [int(new_tokens[i]) for i, t in enumerate(new_tokens) if type(get_n(t)) == int]
+    new_tokens = []
+    num_indexes = []
+    numbers = []
+    for i, t in enumerate(tokens):
+        t = str(number_systems[language].get(t, t)).lower()
+        is_number = is_int(t)
+        if is_number:
+            new_tokens.append(t)
+            num_indexes.append(i)
+            numbers.append(int(t))
+        else:
+            removed_th = re.sub('th$', '', t)
+            is_ordinal = is_int(removed_th)
+            if is_ordinal:
+                new_tokens.append(removed_th)
+                num_indexes.append(i)
+                numbers.append(int(is_ordinal))
+            else:
+                new_tokens.append(t)
+
     return new_tokens, num_indexes, numbers
 
 

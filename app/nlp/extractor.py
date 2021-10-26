@@ -398,7 +398,7 @@ class Extractor:
 
         logging.debug(f"q prima: {q}")
         # for the replacement, better be sure there is only a single space as separator
-        q = ' '.join(q.split())
+        q = ' '.join(q.split()).lower()
         for k, v in self.dictionary.time_string_replace(language).items():
             q = q.replace(k, v)
         logging.debug(f"q dopo: {q}")
@@ -603,8 +603,10 @@ class Extractor:
 
             if time_separator_position >= 0:
                 time_start_position = time_separator_position + 1
+            else:
+                time_start_position = max_date_term_position + 1
 
-        logging.debug(f"\n\nTime analysis starts at index: {time_start_position} of {tokens}")
+        logging.debug(f"\n\nTime analysis starts at index: {time_start_position} of {tokens} ({time_separator_position})")
         time_query = ' '.join(tokens[time_start_position:])
         logging.debug(f"TIME QUERY: {time_query}")
         if time_start_position > len(tokens):
