@@ -56,6 +56,21 @@ curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "dom
 {"score":"1","result":{"DATETIME":"2021-03-20T11:30:59+01:00","JUST_DATE":"2021-03-20","JUST_TIME":"11:30","TO_TIME":"12:00","TIME_RANGE_MINUTES":"30","HUMANIZED_DATETIME":"alle ore 11  e 30  del giorno sabato 20 marzo","HUMANIZED_JUST_TIME":"alle ore 11  e 30","HUMANIZED_JUST_DATE":"il giorno sabato 20 marzo"},"text":"It worked"}
 ```
 
+```bash
+curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "venerdì prossimo alle 19 e 30", "language": "it", "entity_types": ["DATETIME"], "day_start_hour": 10}'
+curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "martedì 16 novembre alle 19 e 30", "language": "it", "entity_types": ["DATETIME"], "day_start_hour": 10}' | json_pp
+curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "venerdì settimana prossima alle 19 e 30", "language": "it", "entity_types": ["DATETIME"], "day_start_hour": 10}' | json_pp
+
+curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "know", "language": "en", "entity_types": ["DATETIME"], "day_start_hour": 10}' | json_pp
+curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "now", "language": "en", "entity_types": ["DATETIME"], "day_start_hour": 10}' | json_pp
+curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "tomorrow at 10 am", "language": "en", "entity_types": ["DATETIME"], "day_start_hour": 10}' | json_pp
+curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "tomorrow 5 pm", "language": "en", "entity_types": ["DATETIME"], "day_start_hour": 10}' | json_pp
+curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "tomorrow 5 30", "language": "en", "entity_types": ["DATETIME"], "day_start_hour": 10}' | json_pp
+
+curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "mañana  por la mañana", "language": "es", "entity_types": ["DATETIME"], "day_start_hour": 10}' | json_pp
+curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "mañana  a las 7 de la mañana", "language": "es", "entity_types": ["DATETIME"], "day_start_hour": 10}' | json_pp
+
+```
 
 
 # Credits
