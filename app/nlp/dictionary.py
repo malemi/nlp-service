@@ -94,7 +94,11 @@ class Dictionary:
                                 "a mezzanotte": "alle ore 23 e 59",
                                 "a mezza notte": "alle ore 23 e 59",
                                 "a mezzogiorno": "alle ore 12 00 PM",
-                                "a mezzo giorno": "alle ore 12 00 PM"}),
+                                "a mezzo giorno": "alle ore 12 00 PM",
+                                "vigilia di natale": "24 dicembre",
+                                "natale": "25 dicembre",
+                                "santo stefano": "26 dicembre",
+                                "capodanno": "31 dicembre"}),
              "en": OrderedDict({"and a half": "30",
                                 "ASAP": "now",
                                 "as soon as possible": "now",
@@ -107,10 +111,24 @@ class Dictionary:
                                 '22nd': '22',
                                 'thirty first': '31',
                                 'thirty 1st': '31',
-                                '31st': '31'
-                                }),
+                                '31st': '31',
+                                "xmas": "christmas",
+                                "christmas eve": "24 december",
+                                "christmas": "25 december",
+                                "saint stephen": "26 december",
+                                "new years": "31 december"
+             }),
              "fr": OrderedDict({"de la semaine prochaine": "de_la_semaine_prochaine",
-                                "minuit": "à 23:59"}),
+                                "minuit": "à 23:59",
+                                "veille de noël": "24 décembre",
+                                "réveillon de noël": "24 décembre",
+                                "veille de noel": "24 décembre",
+                                "réveillon de noel": "24 décembre",
+                                "noel": "25 décembre",
+                                "noël": "25 décembre",
+                                "saint stephen": "26 décembre",
+                                "nouvel an": "31 décembre"
+                                }),
              "es": OrderedDict({"la semana que viene": "la_semana_que_viene",
                                 "que viene": "que_viene",
                                 "semana próxima": "semana_próxima",
@@ -126,7 +144,12 @@ class Dictionary:
                                 "y media": "y 30",
                                 "esta noche": "hoy por la noche",
                                 "a la tarde": "por la tarde",
-                                "esta tarde": "hoy por la tarde"})
+                                "esta tarde": "hoy por la tarde",
+                                "nochebuena": "24 diciembre",
+                                "noche buena": "24 diciembre",
+                                "navidad": "25 diciembre",
+                                "año nuevo": "31 diciembre"
+                                })
              }
         return d[language]
 
