@@ -116,7 +116,10 @@ class Dictionary:
                                 "christmas eve": "24 december",
                                 "christmas": "25 december",
                                 "saint stephen": "26 december",
-                                "new years": "31 december"
+                                "new years eve": "31 december",
+                                "new years": "31 december",
+                                "new year's eve": "31 december",
+                                "new year's": "31 december"
              }),
              "fr": OrderedDict({"de la semaine prochaine": "de_la_semaine_prochaine",
                                 "minuit": "à 23:59",
