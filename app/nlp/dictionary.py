@@ -69,7 +69,10 @@ class Dictionary:
 
     def time_string_replace(self, language: str):
 
-        d = {"it": OrderedDict({"settimana prossima": "settimana_prossima",
+        d = {"it": OrderedDict({"adesso": "oggi alle adesso",
+                                "il prima possibile": "oggi alle adesso",
+                                "subito": "oggi alle adesso",
+                                "settimana prossima": "settimana_prossima",
                                 "domattina": "domani mattina",
                                 "stasera": "oggi sera",
                                 "questa sera": "oggi sera",
@@ -89,7 +92,6 @@ class Dictionary:
                                 "e tre quarti": "e 45",
                                 "e 3 quarti": "e 45", "questora": "adesso",
                                 "quest'ora": "adesso", "stessa ora": "adesso",
-                                "il prima possibile": "adesso", "subito": "adesso",
                                 "all'una": "alle 1",
                                 "a mezzanotte": "alle ore 23 e 59",
                                 "a mezza notte": "alle ore 23 e 59",
@@ -99,9 +101,10 @@ class Dictionary:
                                 "natale": "25 dicembre",
                                 "santo stefano": "26 dicembre",
                                 "capodanno": "31 dicembre"}),
-             "en": OrderedDict({"and a half": "30",
-                                "ASAP": "now",
-                                "as soon as possible": "now",
+             "en": OrderedDict({"now": "today at now",
+                                "asap": "today at now",
+                                "as soon as possible": "today at now",
+                                "and a half": "30",
                                 "a.m.": "AM",
                                 'twenty first': '21',
                                 'twenty 1st': '21',
@@ -172,7 +175,7 @@ class Dictionary:
                     "septiembre", "octubre", "noviembre", "diciembre"]}
         return d[language]
 
-    def day_setters(self, language: str):
+    def day_setters_substitute(self, language: str):
         d = {"it": OrderedDict({"altroieri": "2 giorni fa", "altro ieri": "2 giorni fa", "l'altro ieri": "2 giorni fa",
                                 "ieri": "ieri", "oggi": "oggi",
                                 "dopo domani": "tra 2 giorni", "dopodomani": "tra 2 giorni",
@@ -195,6 +198,22 @@ class Dictionary:
                                 "hoy": "hoy",
                                 "pasado mañana": "en 2 días",
                                 "mañana": "mañana"})
+             }
+
+        return d[language]
+
+    def time_setters_substitute(self, language: str):
+        d = {"it": OrderedDict({"tra poco": "tra 10 minuti",
+                                "il prima possibile": "tra 5 minuti"
+                                }),
+             "en": OrderedDict({"as soon as possible": "in 5 minutes"
+                                }),
+             "fr": OrderedDict({"dès que possible": "dans 5 minutes",
+                                "maintenant": "dans 5 minutes"
+                                }),
+             "es": OrderedDict({"ahora": "en 5 minutos",
+                                "tan pronto como sea posible": "en 5 minutos"
+                                })
              }
 
         return d[language]
@@ -263,48 +282,52 @@ class Dictionary:
                     "sera": lambda: evening,
                     "per cena": lambda: evening,
                     "a cena": lambda: evening,
-                    "notte": lambda: night,
-                    "adesso": lambda: Dictionary.just_now(time_range=exact_time_timerange,
-                                                          timezone_str=timezone_str),
-                    "immediatamente": lambda: Dictionary.just_now(time_range=exact_time_timerange,
-                                                                  timezone_str=timezone_str),
-                    "il prima possibile": lambda: Dictionary.just_now(time_range=exact_time_timerange,
-                                                                      timezone_str=timezone_str),
-                    "subito": lambda: Dictionary.just_now(time_range=exact_time_timerange,
-                                                          timezone_str=timezone_str)
+                    "notte": lambda: night
+                    # This is normally understood by dateparser (or substituted in time_setter_substitute
+                    # "adesso": lambda: Dictionary.just_now(time_range=exact_time_timerange,
+                    #                                       timezone_str=timezone_str),
+                    # "immediatamente": lambda: Dictionary.just_now(time_range=exact_time_timerange,
+                    #                                               timezone_str=timezone_str),
+                    # "il prima possibile": lambda: Dictionary.just_now(time_range=exact_time_timerange,
+                    #                                                   timezone_str=timezone_str),
+                    # "subito": lambda: Dictionary.just_now(time_range=exact_time_timerange,
+                    #                                       timezone_str=timezone_str)
                     },
              "en": {"morning": lambda: morning,
                     "for lunch": lambda: lunch,
                     "afternoon": lambda: afternoon,
                     "evening": lambda: evening,
-                    "night": lambda: night,
-                    "as soon as possible": lambda: Dictionary.just_now(time_range=exact_time_timerange,
-                                                                       timezone_str=timezone_str),
-                    "now": lambda: Dictionary.just_now(time_range=exact_time_timerange,
-                                                       timezone_str=timezone_str),
-                    "immediately": lambda: Dictionary.just_now(time_range=exact_time_timerange,
-                                                               timezone_str=timezone_str)
+                    "night": lambda: night
+                    # This is normally understood by dateparser (or substituted in time_setter_substitute
+                    # "as soon as possible": lambda: Dictionary.just_now(time_range=exact_time_timerange,
+                    #                                                    timezone_str=timezone_str),
+                    # "now": lambda: Dictionary.just_now(time_range=exact_time_timerange,
+                    #                                    timezone_str=timezone_str),
+                    # "immediately": lambda: Dictionary.just_now(time_range=exact_time_timerange,
+                    #                                            timezone_str=timezone_str)
                     },
              "fr": {"matin": lambda: morning,
                     "pour le déjeuner": lambda: lunch,
                     "après-midi": lambda: afternoon,
                     "soirée": lambda: evening,
-                    "nuit": lambda: night,
-                    "dès que possible": lambda: Dictionary.just_now(time_range=exact_time_timerange,
-                                                                    timezone_str=timezone_str),
-                    "maintenant": lambda: Dictionary.just_now(time_range=exact_time_timerange,
-                                                              timezone_str=timezone_str)
+                    "nuit": lambda: night
+                    # This is normally understood by dateparser (or substituted in time_setter_substitute
+                    # "dès que possible": lambda: Dictionary.just_now(time_range=exact_time_timerange,
+                    #                                                 timezone_str=timezone_str),
+                    # "maintenant": lambda: Dictionary.just_now(time_range=exact_time_timerange,
+                    #                                           timezone_str=timezone_str)
 
                     },
              "es": {"por la mañana": lambda: morning,
                     "para el almuerzo": lambda: lunch,
                     "para cenar": lambda: night,
                     "por la tarde": lambda: evening,
-                    "por la noche": lambda: night,
-                    "lo antes posible": lambda: Dictionary.just_now(time_range=exact_time_timerange,
-                                                                    timezone_str=timezone_str),
-                    "ahora mismo": lambda: Dictionary.just_now(time_range=exact_time_timerange,
-                                                               timezone_str=timezone_str)
+                    "por la noche": lambda: night
+                    # This is normally understood by dateparser (or substituted in time_setter_substitute
+                    # "lo antes posible": lambda: Dictionary.just_now(time_range=exact_time_timerange,
+                    #                                                 timezone_str=timezone_str),
+                    # "ahora mismo": lambda: Dictionary.just_now(time_range=exact_time_timerange,
+                    #                                            timezone_str=timezone_str)
                     }
              }
 
