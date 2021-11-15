@@ -1,3 +1,5 @@
+from locale import str
+
 import arrow
 from collections import OrderedDict
 from typing import Optional, Tuple, List
@@ -13,7 +15,6 @@ class Dictionary:
     #     self.evening = (19, 30, 4*60)
     #     self.night = (21, 0, 3*60)
     #     self.exact_time_timerange = 30  # "Alle 5 e mezza" => (17, 30, 30)
-
 
     # Set all attributes
     # for k, v in locals().items():
@@ -60,8 +61,8 @@ class Dictionary:
     def people_string_replace(self, language: str):
 
         d = {"it": {"quando persone":
-                        "4 persone"},
-             "en": {"other people": "4 people", "poor people": "4 people", "or people": "4 people"},
+                        "4 persone", "per occupazione": "4 persone"},
+             "en": {"other people": "4 people", "poor people": "4 people", "or people": "4 people", "before people": "4 people"},
              "fr": {},
              "es": {}
              }
@@ -337,7 +338,7 @@ class Dictionary:
     def am_pm(self, language: str):
         d = {"it": {"am": "AM", "pm": "PM",
                     "mattina": "AM", "pomeriggio": "PM", "sera": "PM",
-                    "cena": "PM"},
+                    "stasera": "PM","cena": "PM"},
              "en": {"am": "AM", "morning": "AM", "pm": "PM", "afternoon": "PM"},
              "fr": {"am": "AM", "pm": "PM", "matin": "AM",
                     "après-midi": "PM", "soir": "PM"},

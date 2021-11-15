@@ -62,7 +62,7 @@ class NerRequest(BaseModel):
                        example="AM")
     extract_time_timerange: int = Field(30, description="When we extract time, the assigned time range (eg 'at five thirty' => (5,30,30) ie 5:30-6:00)")
     # produce_calendar_links: bool = Field(False, description="Produce GOOGLE_CALENDAR_LINK, MS365_CALENDAR_LINK, OUTLOOK_CALENDAR_LINK")
-    timezone_str: str = Field("Europe/Rome", description="Time zone.")
+    timezone_str: str = Field(description="Time zone.")
 
 
 @app.get("/")
@@ -110,16 +110,17 @@ def extract_entities(request: NerRequest = Body(...,
         entity_types = tuple(request.entity_types)
 
     result = extractor.extract_entities(q=request.text,
+                                        timezone_str=request.timezone_str,
                                         language=request.language,
                                         entity_types=entity_types,
                                         detect_language=request.detect_language,
                                         day_start_hour=request.day_start_hour,
                                         day_start_minutes=request.day_start_minutes,
-                                        day_timerange=request.day_timerange,
-                                        timezone_str=request.timezone_str)
+                                        day_timerange=request.day_timerange
+                                        )
 
     logging.info(f"nlp result: {result}")
-    if result is not None:
-        return {"score": "1", "result": result, "text": "It worked"}
+    if result["result"] is not None:
+        return {"score": "1", "result": result["result"], "text": result["text"]}
     else:
-        return {"score": "0", "text": "nothing found"}
+        return {"score": "0", "text": result["text"]}
