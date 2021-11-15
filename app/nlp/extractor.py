@@ -54,7 +54,6 @@ class Extractor:
     def __init__(self,
                  round_to_minutes: int = 5,
                  language: Optional[str] = None):
-        self.timezone_str = 'Europe/Rome'
         self.round_to_minutes = round_to_minutes
         # Default values:
         self.day = (9, 0, 0)  # from 9am, but time_range=0 bc we don't accept this time -too broad
@@ -103,7 +102,7 @@ class Extractor:
                          exact_time_timerange: Optional[int] = None,
                          am_pm: str = "",
                          timezone_str: Optional[str] = None
-                         ) -> Optional[dict]:
+                         ) -> dict[str, Optional[dict]]:
         """
         * Set the language
         * Get all entities, filtered in case entities is not None
@@ -146,7 +145,7 @@ class Extractor:
 
         logging.debug(f"extract_entities - entities to be analyzed: {entities_analyze}")
         if len(entities_analyze) == 0:
-            return None
+            return {"result": None, "text": f"Dont know how to extract entity {entity_types}"}
 
         if "FIRST_NAME" in entities_analyze:
             extraction = self.extract_first_name(q=q,
@@ -164,6 +163,7 @@ class Extractor:
 
         if "DATETIME" in entities_analyze:
             extraction = self.extract_datetime(q=self.cleaned_q,
+                                               timezone_str=timezone_str,
                                                language=language,
                                                extract_date=True,
                                                day_start_hour=day_start_hour,
@@ -175,12 +175,13 @@ class Extractor:
                                                evening=evening,
                                                night=night,
                                                exact_time_timerange=exact_time_timerange,
-                                               am_pm=am_pm,
-                                               timezone_str=timezone_str)
+                                               am_pm=am_pm
+                                               )
             if extraction is not None:
                 result.update(extraction)
         if "TIME" in entities_analyze:
             extraction = self.extract_datetime(q=self.cleaned_q,
+                                               timezone_str=timezone_str,
                                                language=language,
                                                extract_date=False,
                                                day_start_hour=day_start_hour,
@@ -192,15 +193,14 @@ class Extractor:
                                                evening=evening,
                                                night=night,
                                                exact_time_timerange=exact_time_timerange,
-                                               am_pm=am_pm,
-                                               timezone_str=timezone_str)
+                                               am_pm=am_pm)
             if extraction is not None:
                 result.update(extraction)
 
         if len(result) > 0:
-            return result
+            return {"result": result, "text": f"Extraction of entities worked"}
         else:
-            return None
+            return {"result": None, "text": f"Extraction of entities did not work"}
 
     def extract_people_number(self, q: str,
                               look_for_indicator: bool,
@@ -359,7 +359,8 @@ class Extractor:
         return -1, -1, -1
 
     def extract_datetime(self, q: str,
-                         language: Optional[str] = None,
+                         timezone_str: str,
+                         language: str,
                          extract_date: bool = True,
                          day_start_minutes: Optional[int] = None,
                          day_start_hour: Optional[int] = None,
@@ -370,8 +371,7 @@ class Extractor:
                          evening: Optional[Tuple] = None,
                          night: Optional[Tuple] = None,
                          exact_time_timerange: Optional[int] = None,
-                         am_pm: str = "",
-                         timezone_str: Optional[str] = None
+                         am_pm: str = ""
                          ) -> Optional[dict]:
         """
         Extract a date, a time and assign a range of validity in minutes.
@@ -514,7 +514,6 @@ class Extractor:
 
         # Let's see if there are "altroieri", "ieri" etc.
         # If so just set the day.
-
         if extract_date:
             extracted_day, day_setter_adverb_position = self._substitute_day_setters_dateparser(tokens=tokens,
                                                                                                 token2index=token2index,
@@ -642,20 +641,22 @@ class Extractor:
                                          month_position, next_week_adverb_position, day_setter_adverb_position,
                                          date_indicator_position)
             logging.debug(f"max_date_term_position: {max_date_term_position}")
+        else:
+            max_date_term_position = 0
 
-            # let's look for the first "alle"/"at" etc after date terms
-            if len(time_separators) > 0:
-                for ts in time_separators:
-                    if token2index[ts] < max_date_term_position:
-                        continue
-                    else:
-                        time_separator_position = token2index[ts]
-                        break
+        # let's look for the first "alle"/"at" etc after date terms
+        if len(time_separators) > 0:
+            for ts in time_separators:
+                if token2index[ts] < max_date_term_position:
+                    continue
+                else:
+                    time_separator_position = token2index[ts]
+                    break
 
-            if time_separator_position >= 0:
-                time_start_position = time_separator_position + 1
-            else:
-                time_start_position = max_date_term_position + 1
+        if time_separator_position >= 0:
+            time_start_position = time_separator_position + 1
+        else:
+            time_start_position = max_date_term_position + 1
 
         logging.debug(f"\n\nTime analysis starts at index: {time_start_position} of {tokens} ({time_separator_position})")
         time_query = ' '.join(tokens[time_start_position:])
@@ -827,7 +828,7 @@ class Extractor:
         """
         :return:
         """
-        logging.debug(f"CALLING extract_hours_minutes '{q}', {timezone_str}")
+        logging.debug(f"CALLING extract_hours_minutes '{q}', timezone: {timezone_str}, am/pm: {am_pm}")
         hour: int = -1
         minute: int = -1
 
@@ -841,7 +842,7 @@ class Extractor:
                             )
         if extracted_time is not None and extracted_time.date() == arrow.utcnow().date():
             logging.debug(f"Time extracted with a simple dateparser.parse: {extracted_time}")
-            return extracted_time, 15
+            return extracted_time, exact_time_timerange
 
         extracted_time, position = self._substitute_time_setters_dateparser(tokens=tokens,
                                                                             token2index=token2index,
@@ -851,17 +852,21 @@ class Extractor:
         # dateparser produces a lot of false positive, eg "7" means 7th of the momth.
         if extracted_time is not None and extracted_time.date() == arrow.utcnow().date():
             logging.debug(f"Time extracted through _substitute_time_setters_dateparser: {extracted_time}")
-            return extracted_time, 15
+            return extracted_time, exact_time_timerange
 
         # First case: there are numbers
 
         if len(numbers) == 1:
             logging.debug(f"Extractor.extract_hours_minutes: 1 number after separator.")
-            # "domani alle 3 (del pomeriggio)"
-            hour = numbers[0]
-            minute = 0
-            time_range = self.exact_time_timerange
-
+            if int(numbers[0]) <= 24:
+                # "domani alle 3 (del pomeriggio)"
+                hour = numbers[0]
+                minute = 0
+                time_range = self.exact_time_timerange
+            elif 100 <= int(numbers[0]) <= 2459:
+                hour = int(str(numbers[0])[:-2])
+                minute = int(str(numbers[0])[-2:])
+                time_range = self.exact_time_timerange
         elif len(numbers) == 3:
             logging.debug(f"Extractor.extract_hours_minutes: >=3 ({len(numbers)}) numbers after separator.")
             # "at two thirty seven => 37"
@@ -905,7 +910,6 @@ class Extractor:
                 para_pos = token2index.get("para_la")
                 if para_pos is None:
                     para_pos = token2index.get("para_las")
-                # print(f"!!!! {token2index} / {para_pos} /   {numbers}")
                 if para_pos is not None:
                     logging.debug("Found: minutos para las horas")
                     if token2index[str(numbers[0])] < para_pos < token2index[str(numbers[1])]:
@@ -935,7 +939,7 @@ class Extractor:
         logging.debug(f"AM/PM: '{am_pm}'")
         if len(am_pm) == 0:
             # Convert night hours to PM
-            if 0 <= hour < day[0]:
+            if 0 <= hour < int(day[0]):
                 logging.debug(f"Extractor.extract_hours_minutes: Converting {hour} AM to PM")
                 hour = hour + 12
         else:
@@ -946,8 +950,10 @@ class Extractor:
         extracted_time = dateparser.parse(f"{hour:02d}:{minute:02d}{am_pm}",
                                           settings={'RETURN_AS_TIMEZONE_AWARE': True,
                                                     'TIMEZONE': timezone_str})
+        if extracted_time is not None:
+            return Extractor.arrow_get(extracted_time), exact_time_timerange
 
-        if extracted_time is None:  # No numbers or no time separator, e.g. "oggi pomeriggio alle... boh", "un tavolo per 7 domani", "domani"
+        else:  # No numbers or no time separator, e.g. "oggi pomeriggio alle... boh", "un tavolo per 7 domani", "domani"
             logging.info(f"Extractor.extract_hours_minutes: numbers did not work on {q}, try time setters like 'now'. ")
             time_setters = self.dictionary.time_setters(language=self.language,
                                                         morning=morning,
@@ -960,7 +966,7 @@ class Extractor:
 
             # substitute e.g. "now" with the real time
             hour, minute, time_range = self._extract_time_setters(tokens, time_setters)
-            logging.debug(f"Extractor.extract_hours_minutes: after _extract_time_range: {hour:02d}:{minute:02d}{am_pm}, \
+            logging.debug(f"Extractor.extract_hours_minutes: after _extract_time_setters: {hour:02d}:{minute:02d}{am_pm}, \
                             time_range={time_range}")
 
         logging.debug(f"Extractor.extract_hours_minutes: Hour and minute in the end: {hour}, {minute}")
