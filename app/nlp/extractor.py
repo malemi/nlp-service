@@ -108,18 +108,6 @@ class Extractor:
         * Get all entities, filtered in case entities is not None
 
 
-        :param q:
-        :param language:
-        :param entity_types:
-        :param detect_language:
-        :param morning:
-        :param lunch:
-        :param afternoon:
-        :param evening:
-        :param night:
-        :param exact_time_timerange:
-        :param am_pm: Should always be considered AM or PM or guessed (empty)
-        :param timezone_str:
         :return:  # {"DATE": ["2014-05-11", "2020-11-01"], "FIRST_NAME": ["John"], "DETECTED_LANGUAGE": ["it"]}
         """
         result = dict()
@@ -688,6 +676,7 @@ class Extractor:
         #       extracted_time = 1 return just the time
         #
 
+        result_final_datetime_utc = None
         result_final_datetime = None  # final_datetime.replace(microsecond=0).isoformat(),
         result_just_date = None  # final_datetime.format("YYYY-MM-DD"),
         result_just_time = None
@@ -705,6 +694,7 @@ class Extractor:
                 final_datetime = extracted_day.replace(hour=extracted_time.hour,
                                                        minute=extracted_time.minute).to(timezone_str)
                 result_final_datetime = final_datetime.replace(microsecond=0).isoformat()
+
                 result_just_date = final_datetime.format("YYYY-MM-DD")
                 result_humanized_datetime = humanize_arrow(date=final_datetime.to(timezone_str),
                                                            language=self.language,
@@ -724,6 +714,7 @@ class Extractor:
                                                             field='time')
                 result_time_range_minutes = str(time_range)
                 result_to_time = extracted_time_arrow.shift(minutes=time_range).replace(microsecond=0).format("HH:mm")
+                result_final_datetime_utc = extracted_datetime_arrow.to('utc').format('YYYY-MM-DDTHH:mm:ss.000') + 'Z'
                 # Add: &details=DESCRIPTION&location=LOCATION&text=TITLE
                 result_google_calendar_link = f"https://calendar.google.com/calendar/render?action=TEMPLATE&dates={extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z%2F{extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z"
                 microsoft_params = f"enddt={extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('YYYY-MM-DD')}T{extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('HH')}%3A{extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('mm')}%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt={extracted_datetime_arrow.to('utc').format('YYYY-MM-DD')}T{extracted_datetime_arrow.to('utc').format('HH')}%3A{extracted_datetime_arrow.to('utc').format('mm')}%3A00%2B00%3A00"
@@ -755,6 +746,7 @@ class Extractor:
                 else:
                     final_datetime = extracted_time.to(timezone_str)
                     result_final_datetime = final_datetime.replace(microsecond=0).isoformat()
+
                     result_just_date = final_datetime.format("YYYY-MM-DD")
                     result_humanized_datetime = humanize_arrow(date=final_datetime.to(timezone_str),
                                                                language=self.language,
@@ -767,6 +759,7 @@ class Extractor:
 
                     extracted_time_arrow = Extractor.arrow_get(extracted_time, timezone_str)
                     extracted_datetime_arrow = Extractor.arrow_get(final_datetime, timezone_str)
+                    result_final_datetime_utc = extracted_datetime_arrow.to('utc').format('YYYY-MM-DDTHH:mm:ss.000') + 'Z'
                     result_just_time = extracted_time_arrow.format("HH:mm")
                     result_humanized_just_time = humanize_arrow(date=extracted_time_arrow,
                                                                 language=self.language,
@@ -788,6 +781,8 @@ class Extractor:
 
         if result_final_datetime is not None:
             result.update({"DATETIME": result_final_datetime})
+        if result_final_datetime_utc is not None:
+            result.update({"DATETIME_UTC": result_final_datetime_utc})
         if result_just_date is not None:
             result.update({"JUST_DATE": result_just_date})
         if result_just_time is not None:

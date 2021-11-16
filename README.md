@@ -74,6 +74,8 @@ curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "tom
 curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "tomorrow 5 30", "language": "en", "entity_types": ["DATETIME"], "day_start_hour": 10}' | json_pp
 curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "in 5 minutes", "language": "en", "entity_types": ["DATETIME"], "day_start_hour": 10}' | json_pp
 curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "in 5 days", "language": "en", "entity_types": ["DATETIME"], "day_start_hour": 10}' | json_pp
+# vvvvvvvvv deve essere SEMPRE 21 se le 9 sono passate
+curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "today at 9", "language": "en", "entity_types": ["DATETIME"], "day_start_hour": 10}' | json_pp
 
 curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "mañana  por la mañana", "language": "es", "entity_types": ["DATETIME"], "day_start_hour": 10}' | json_pp
 curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "mañana  a las 7 de la mañana", "language": "es", "entity_types": ["DATETIME"], "day_start_hour": 10}' | json_pp
