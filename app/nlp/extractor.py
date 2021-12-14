@@ -70,6 +70,13 @@ class Extractor:
                                   "TIME",
                                   "PEOPLE_NUMBER"}
 
+        self.language_accepted = {
+            'it',
+            'en',
+            'fr',
+            'es'
+        }
+
         self.identifier = LanguageIdentifier.from_modelstring(model, norm_probs=True)
         # From https://github.com/philipperemy/name-dataset
         firstname_file = os.environ.get("FIRST_NAMES", "./data/first_names.all.txt")
@@ -108,6 +115,9 @@ class Extractor:
 
         :return:  # {"DATE": ["2014-05-11", "2020-11-01"], "FIRST_NAME": ["John"], "DETECTED_LANGUAGE": ["it"]}
         """
+        language = language[:2]
+        if language not in self.language_accepted:
+            return {"result": None, "text": f"Language '{language}' not supported"}
         result = dict()
         self.cleaned_q = q
         if detect_language:
