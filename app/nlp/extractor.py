@@ -951,9 +951,9 @@ class Extractor:
         logging.debug(f"Extractor.extract_hours_minutes: Hour and minute in the end: {hour}, {minute}")
         if hour == -1:
             assert hour == minute
-            if extracted_day is not None and extracted_day.date() == arrow.now().date():  # today, then start from now, not from 8
+            if extracted_day is not None and extracted_day.date() == arrow.now(timezone_str).date():  # today, then start from now, not from 8
                 time_range = day[2]
-                extracted_time = dateparser.parse(arrow.now().format("HH:mm"),
+                extracted_time = dateparser.parse(arrow.now(timezone_str).format("HH:mm"),
                                                   settings={'RETURN_AS_TIMEZONE_AWARE': True,
                                                             'TIMEZONE': timezone_str})
             else:
