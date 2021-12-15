@@ -33,7 +33,7 @@ class Token(BaseModel):
     is_valid: bool
 
 
-class NerRequest(BaseModel):
+class NlpRequest(BaseModel):
     """
     All "time" tuples are: (start hour, start minutes, range in minutes).
     If range==0 there is no time in output.
@@ -61,7 +61,7 @@ class NerRequest(BaseModel):
     am_pm: str = Field("", description="Should the time be considered forcefully AM, PM or guess it (empty)",
                        example="AM")
     extract_time_timerange: int = Field(30, description="When we extract time, the assigned time range (eg 'at five thirty' => (5,30,30) ie 5:30-6:00)")
-    # produce_calendar_links: bool = Field(False, description="Produce GOOGLE_CALENDAR_LINK, MS365_CALENDAR_LINK, OUTLOOK_CALENDAR_LINK")
+    produce_calendar_links: bool = Field(False, description="Produce GOOGLE_CALENDAR_LINK, MS365_CALENDAR_LINK, OUTLOOK_CALENDAR_LINK")
     timezone_str: str = Field(description="Time zone.")
 
 
@@ -71,7 +71,7 @@ def read_root():
 
 
 @app.get("/extract/")  # post because it changes variables
-def extract_entities(request: NerRequest = Body(...,
+def extract_entities(request: NlpRequest = Body(...,
                                                 example={"text": "Mi chiamo Anna voglio prenotare un tavolo per due \
                                                                   persone domani alle 7 di sera",
                                                          "language": "it",

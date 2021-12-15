@@ -52,8 +52,7 @@ class Extractor:
 
     """
     def __init__(self,
-                 round_to_minutes: int = 5,
-                 language: Optional[str] = None):
+                 round_to_minutes: int = 5):
         self.round_to_minutes = round_to_minutes
         # Default values:
         self.day = (9, 0, 0)  # from 9am, but time_range=0 bc we don't accept this time -too broad
@@ -71,7 +70,12 @@ class Extractor:
                                   "TIME",
                                   "PEOPLE_NUMBER"}
 
-        self.language = language
+        self.language_accepted = {
+            'it',
+            'en',
+            'fr',
+            'es'
+        }
 
         self.identifier = LanguageIdentifier.from_modelstring(model, norm_probs=True)
         # From https://github.com/philipperemy/name-dataset
@@ -88,7 +92,7 @@ class Extractor:
         logging.debug("Extractor instantiated.")
 
     def extract_entities(self, q: str,
-                         language: Optional[str] = None,
+                         language: str,
                          entity_types: Optional[Tuple] = None,
                          detect_language: bool = False,
                          day_start_minutes: Optional[int] = None,
@@ -101,7 +105,8 @@ class Extractor:
                          night: Optional[Tuple] = None,
                          exact_time_timerange: Optional[int] = None,
                          am_pm: str = "",
-                         timezone_str: Optional[str] = None
+                         timezone_str: Optional[str] = None,
+                         produce_calendar_links: bool = False
                          ) -> dict[str, Optional[dict]]:
         """
         * Set the language
@@ -110,21 +115,20 @@ class Extractor:
 
         :return:  # {"DATE": ["2014-05-11", "2020-11-01"], "FIRST_NAME": ["John"], "DETECTED_LANGUAGE": ["it"]}
         """
+        language = language[:2]
+        if language not in self.language_accepted:
+            return {"result": None, "text": f"Language '{language}' not supported"}
         result = dict()
         self.cleaned_q = q
         if detect_language:
             lan, conf = self.identifier.classify(q)
-            if language is None:
-                self.language = lan
-                result = {"LANGUAGE": [self.language], "LANGUAGE_CHANGED": False}
-            elif language != lan and conf > 0.95:
-                self.language = lan
-                result = {"LANGUAGE": [self.language], "LANGUAGE_CHANGED": True}
+            if language != lan and conf > 0.95:
+                language = lan
+                result = {"LANGUAGE": [language], "LANGUAGE_CHANGED": True}
             else:
-                self.language = language
-                result = {"LANGUAGE": [self.language], "LANGUAGE_CHANGED": False}
+                result = {"LANGUAGE": [language], "LANGUAGE_CHANGED": False}
         else:
-            self.language = language
+            language = language[:2]
 
         if entity_types is None:
             entities_analyze = self.entities_accepted
@@ -192,7 +196,7 @@ class Extractor:
 
     def extract_people_number(self, q: str,
                               look_for_indicator: bool,
-                              language: Optional[str] = None) -> Optional[dict]:
+                              language: str) -> Optional[dict]:
         """
 
         :param q:
@@ -233,7 +237,7 @@ class Extractor:
         else:
             return None
 
-    def extract_first_name(self, q: str, language: Optional[str] = None) -> Optional[dict]:
+    def extract_first_name(self, q: str, language: str) -> Optional[dict]:
         """
 
         :param q:
@@ -245,8 +249,6 @@ class Extractor:
         #  name, it
         #  Ludimilla, Lugimila
         logging.info(f"Called extract_first_name with query '{q}', language: {language}")
-        if language is None:
-            language = self.language
 
         q = q.replace("'", " ")
         tokens = q.lower().split()
@@ -270,7 +272,7 @@ class Extractor:
 
     def _substitute_day_setters_dateparser(self, tokens: List,
                                            token2index: dict,
-                                           language: Optional[str],
+                                           language: str,
                                            timezone_str: str) -> (Optional[arrow.arrow.Arrow], int):
         """
         _extract_day("dopo domani", d=self.day_setters)
@@ -280,9 +282,8 @@ class Extractor:
         :param language:
 
         """
-        logging.debug("Called _substitute_day_setters_dateparser")
-        if language is None:
-            language = self.language
+        logging.debug(f"Called _substitute_day_setters_dateparser with language {language}")
+
         for s, value in self.dictionary.day_setters_substitute(language).items():
             if s in tokens:
                 ag = Extractor.arrow_get(dateparser.parse(value,
@@ -306,9 +307,8 @@ class Extractor:
         :param language:
 
         """
-        logging.debug("Called _substitute_time_setters_dateparser")
-        if language is None:
-            language = self.language
+        logging.debug(f"Called _substitute_time_setters_dateparser  with language {language}")
+
         for s, value in self.dictionary.time_setters_substitute(language).items():
             if s in tokens:
                 ag = Extractor.arrow_get(dateparser.parse(value,
@@ -359,7 +359,8 @@ class Extractor:
                          evening: Optional[Tuple] = None,
                          night: Optional[Tuple] = None,
                          exact_time_timerange: Optional[int] = None,
-                         am_pm: str = ""
+                         am_pm: str = "",
+                         produce_calendar_links: bool = False
                          ) -> Optional[dict]:
         """
         Extract a date, a time and assign a range of validity in minutes.
@@ -370,25 +371,8 @@ class Extractor:
         "domani pomeriggio"                     ->  2020-05-20 15:00, 4 hours
         "dopodomani sera alle 7 e un quarto     ->  2020-05-21 19:15, 30 minutes
 
-        :param q:
-        :param language:
-        :param extract_date:
-        :param day_start_hour:
-        :param day_start_minutes:
-        :param day_timerange:
-        :param morning:
-        :param lunch:
-        :param afternoon:
-        :param evening:
-        :param night:
-        :param exact_time_timerange:
-        :param am_pm:
-        :param timezone_str:
-        :return:
         """
         logging.info(f"Called extract_datetime with query '{q}' ")
-        if language is None:
-            language = self.language
         if day_start_hour is None:
             day_start_hour = self.day[0]
         if day_start_minutes is None:
@@ -410,8 +394,6 @@ class Extractor:
             exact_time_timerange = self.exact_time_timerange  # "Alle 5 e mezza" => (17, 30, 30)
         if am_pm is None:
             am_pm = self.am_pm
-        if timezone_str is None:
-            timezone_str = self.timezone_str
 
         logging.debug(f"q prima: {q}")
         # for the replacement, better be sure there is only a single space as separator
@@ -697,11 +679,11 @@ class Extractor:
 
                 result_just_date = final_datetime.format("YYYY-MM-DD")
                 result_humanized_datetime = humanize_arrow(date=final_datetime.to(timezone_str),
-                                                           language=self.language,
+                                                           language=language,
                                                            round_to_minutes=self.round_to_minutes)
 
                 result_humanized_just_date = humanize_arrow(date=final_datetime.to(timezone_str),
-                                                            language=self.language,
+                                                            language=language,
                                                             round_to_minutes=self.round_to_minutes,
                                                             field='date')
 
@@ -709,18 +691,19 @@ class Extractor:
                 extracted_datetime_arrow = Extractor.arrow_get(final_datetime, timezone_str)
                 result_just_time = extracted_time_arrow.format("HH:mm")
                 result_humanized_just_time = humanize_arrow(date=extracted_time_arrow,
-                                                            language=self.language,
+                                                            language=language,
                                                             round_to_minutes=self.round_to_minutes,
                                                             field='time')
                 result_time_range_minutes = str(time_range)
                 result_to_time = extracted_time_arrow.shift(minutes=time_range).replace(microsecond=0).format("HH:mm")
                 result_final_datetime_utc = extracted_datetime_arrow.to('utc').format('YYYY-MM-DDTHH:mm:ss.000') + 'Z'
                 # Add: &details=DESCRIPTION&location=LOCATION&text=TITLE
-                result_google_calendar_link = f"https://calendar.google.com/calendar/render?action=TEMPLATE&dates={extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z%2F{extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z"
-                microsoft_params = f"enddt={extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('YYYY-MM-DD')}T{extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('HH')}%3A{extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('mm')}%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt={extracted_datetime_arrow.to('utc').format('YYYY-MM-DD')}T{extracted_datetime_arrow.to('utc').format('HH')}%3A{extracted_datetime_arrow.to('utc').format('mm')}%3A00%2B00%3A00"
-                # Add: &body=DESCRIPTION&location=LOCATION&subject=TITLE
-                result_outlook_calendar_link = f"https://outlook.office.com/calendar/0/deeplink/compose?{microsoft_params}"
-                result_ms365_calendar_link = f"https://outlook.office.com/calendar/0/deeplink/compose?{microsoft_params}"
+                if produce_calendar_links:
+                    result_google_calendar_link = f"https://calendar.google.com/calendar/render?action=TEMPLATE&dates={extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z%2F{extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z"
+                    microsoft_params = f"enddt={extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('YYYY-MM-DD')}T{extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('HH')}%3A{extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('mm')}%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt={extracted_datetime_arrow.to('utc').format('YYYY-MM-DD')}T{extracted_datetime_arrow.to('utc').format('HH')}%3A{extracted_datetime_arrow.to('utc').format('mm')}%3A00%2B00%3A00"
+                    # Add: &body=DESCRIPTION&location=LOCATION&subject=TITLE
+                    result_outlook_calendar_link = f"https://outlook.office.com/calendar/0/deeplink/compose?{microsoft_params}"
+                    result_ms365_calendar_link = f"https://outlook.office.com/calendar/0/deeplink/compose?{microsoft_params}"
 # site:
 # https://outlook.office.com/calendar/0/deeplink/compose?enddt=2021-06-04T21%3A45%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt=2021-06-04T21%3A30%3A00%2B00%3A00
 #   https://outlook.live.com/calendar/0/deeplink/compose?enddt=2021-06-03T18%3A45%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt=2021-06-03T18%3A15%3A00%2B00%3A00
@@ -728,7 +711,7 @@ class Extractor:
             else:
                 result_just_date = extracted_day.format("YYYY-MM-DD")
                 result_humanized_just_date = humanize_arrow(date=extracted_day.to(timezone_str),
-                                                            language=self.language,
+                                                            language=language,
                                                             round_to_minutes=self.round_to_minutes,
                                                             field='date')
                 result_time_range_minutes = str(day[2])
@@ -738,7 +721,7 @@ class Extractor:
                     extracted_time_arrow = Extractor.arrow_get(extracted_time, timezone_str)
                     result_just_time = extracted_time_arrow.format("HH:mm")
                     result_humanized_just_time = humanize_arrow(date=extracted_time_arrow,
-                                                                language=self.language,
+                                                                language=language,
                                                                 round_to_minutes=self.round_to_minutes,
                                                                 field='time')
                     result_time_range_minutes = str(time_range)
@@ -749,11 +732,11 @@ class Extractor:
 
                     result_just_date = final_datetime.format("YYYY-MM-DD")
                     result_humanized_datetime = humanize_arrow(date=final_datetime.to(timezone_str),
-                                                               language=self.language,
+                                                               language=language,
                                                                round_to_minutes=self.round_to_minutes)
 
                     result_humanized_just_date = humanize_arrow(date=final_datetime.to(timezone_str),
-                                                                language=self.language,
+                                                                language=language,
                                                                 round_to_minutes=self.round_to_minutes,
                                                                 field='date')
 
@@ -762,17 +745,18 @@ class Extractor:
                     result_final_datetime_utc = extracted_datetime_arrow.to('utc').format('YYYY-MM-DDTHH:mm:ss.000') + 'Z'
                     result_just_time = extracted_time_arrow.format("HH:mm")
                     result_humanized_just_time = humanize_arrow(date=extracted_time_arrow,
-                                                                language=self.language,
+                                                                language=language,
                                                                 round_to_minutes=self.round_to_minutes,
                                                                 field='time')
                     result_time_range_minutes = str(time_range)
                     result_to_time = extracted_time_arrow.shift(minutes=time_range).replace(microsecond=0).format("HH:mm")
                     # Add: &details=DESCRIPTION&location=LOCATION&text=TITLE
-                    result_google_calendar_link = f"https://calendar.google.com/calendar/render?action=TEMPLATE&dates={extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z%2F{extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z"
-                    microsoft_params = f"enddt={extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('YYYY-MM-DD')}T{extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('HH')}%3A{extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('mm')}%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt={extracted_datetime_arrow.to('utc').format('YYYY-MM-DD')}T{extracted_datetime_arrow.to('utc').format('HH')}%3A{extracted_datetime_arrow.to('utc').format('mm')}%3A00%2B00%3A00"
-                    # Add: &body=DESCRIPTION&location=LOCATION&subject=TITLE
-                    result_outlook_calendar_link = f"https://outlook.office.com/calendar/0/deeplink/compose?{microsoft_params}"
-                    result_ms365_calendar_link = f"https://outlook.office.com/calendar/0/deeplink/compose?{microsoft_params}"
+                    if produce_calendar_links:
+                        result_google_calendar_link = f"https://calendar.google.com/calendar/render?action=TEMPLATE&dates={extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z%2F{extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z"
+                        microsoft_params = f"enddt={extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('YYYY-MM-DD')}T{extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('HH')}%3A{extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('mm')}%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt={extracted_datetime_arrow.to('utc').format('YYYY-MM-DD')}T{extracted_datetime_arrow.to('utc').format('HH')}%3A{extracted_datetime_arrow.to('utc').format('mm')}%3A00%2B00%3A00"
+                        # Add: &body=DESCRIPTION&location=LOCATION&subject=TITLE
+                        result_outlook_calendar_link = f"https://outlook.office.com/calendar/0/deeplink/compose?{microsoft_params}"
+                        result_ms365_calendar_link = f"https://outlook.office.com/calendar/0/deeplink/compose?{microsoft_params}"
 
             else:
                 return None
@@ -823,7 +807,7 @@ class Extractor:
         """
         :return:
         """
-        logging.debug(f"CALLING extract_hours_minutes '{q}', timezone: {timezone_str}, am/pm: {am_pm}")
+        logging.debug(f"CALLING extract_hours_minutes '{q}', timezone: {timezone_str}, am/pm: {am_pm}, language {language}")
         hour: int = -1
         minute: int = -1
 
@@ -950,7 +934,7 @@ class Extractor:
 
         else:  # No numbers or no time separator, e.g. "oggi pomeriggio alle... boh", "un tavolo per 7 domani", "domani"
             logging.info(f"Extractor.extract_hours_minutes: numbers did not work on {q}, try time setters like 'now'. ")
-            time_setters = self.dictionary.time_setters(language=self.language,
+            time_setters = self.dictionary.time_setters(language=language,
                                                         morning=morning,
                                                         lunch=lunch,
                                                         afternoon=afternoon,
@@ -967,9 +951,9 @@ class Extractor:
         logging.debug(f"Extractor.extract_hours_minutes: Hour and minute in the end: {hour}, {minute}")
         if hour == -1:
             assert hour == minute
-            if extracted_day is not None and extracted_day.date() == arrow.now().date():  # today, then start from now, not from 8
+            if extracted_day is not None and extracted_day.date() == arrow.now(timezone_str).date():  # today, then start from now, not from 8
                 time_range = day[2]
-                extracted_time = dateparser.parse(arrow.now().format("HH:mm"),
+                extracted_time = dateparser.parse(arrow.now(timezone_str).format("HH:mm"),
                                                   settings={'RETURN_AS_TIMEZONE_AWARE': True,
                                                             'TIMEZONE': timezone_str})
             else:
