@@ -283,10 +283,10 @@ class Dictionary:
                     "sera": lambda: evening,
                     "per cena": lambda: evening,
                     "a cena": lambda: evening,
-                    "notte": lambda: night
+                    "notte": lambda: night,
                     # This is normally understood by dateparser (or substituted in time_setter_substitute
-                    # "adesso": lambda: Dictionary.just_now(time_range=exact_time_timerange,
-                    #                                       timezone_str=timezone_str),
+                    "adesso": lambda: Dictionary.just_now(time_range=exact_time_timerange,
+                                                          timezone_str=timezone_str),
                     # "immediatamente": lambda: Dictionary.just_now(time_range=exact_time_timerange,
                     #                                               timezone_str=timezone_str),
                     # "il prima possibile": lambda: Dictionary.just_now(time_range=exact_time_timerange,

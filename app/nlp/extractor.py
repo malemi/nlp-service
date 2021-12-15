@@ -337,7 +337,7 @@ class Extractor:
 
     def _extract_time_setters(self, tokens: List, d: dict) -> Optional[Tuple]:
         """
-        _extract_time("dopo domani", d=Dictionary.time_setters('it'))
+        _extract_time_setters("dopo domani", d=Dictionary.time_setters('it'))
 
         """
         # logging.debug(f"_extract_time_range: d={d}")
