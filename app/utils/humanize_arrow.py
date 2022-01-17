@@ -30,7 +30,10 @@ def humanize_arrow(date: arrow.arrow.Arrow,
 
     if language[:2] == "it":
         if abs(now - old_date).total_seconds() < 60:
-            return "adesso"
+            if field is None or field == "time":
+                return "adesso"
+            else:
+                return "oggi"
         if date.minute == 0:
             and_min = ''
         else:
@@ -59,7 +62,10 @@ def humanize_arrow(date: arrow.arrow.Arrow,
             return day
     elif language[:2] == "en":
         if abs(now - old_date).total_seconds() < 60:
-            return "now"
+            if field is None or field == "time":
+                return "now"
+            else:
+                return "today"
 
         if date.minute == 0:
             and_min = "o' clock"
@@ -79,7 +85,10 @@ def humanize_arrow(date: arrow.arrow.Arrow,
 
     elif language[:2] == "fr":
         if abs(now - old_date).total_seconds() < 60:
-            return "maintenant"
+            if field is None or field == "time":
+                return "maintenant"
+            else:
+                return "aujourd'hui"
         and_min = date.minute
 
         if date.datetime.date() == arrow.now().datetime.date():
@@ -94,7 +103,11 @@ def humanize_arrow(date: arrow.arrow.Arrow,
             return day
     elif language[:2] == "es":
         if abs(now - old_date).total_seconds() < 60:
-            return "ahora"
+            if field is None or field == "time":
+                return "ahora"
+            else:
+                return "hoy"
+
         if date.minute == 0:
             and_min = ''
         else:
