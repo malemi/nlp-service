@@ -3,7 +3,7 @@ import arrow
 import datetime
 from datetime import timezone
 
-# Last modified 19:30 15.12.2021
+# Last modified 11:50 17.01.2022
 
 
 def humanize_arrow(date: arrow.arrow.Arrow,
