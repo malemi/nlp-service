@@ -255,13 +255,13 @@ class Extractor:
         token2index = dict((p, i) for i, p in enumerate(tokens))
         names = [w for w in tokens if w in self.first_names]
         result = None
-        if len(tokens) < 5 and len(names) > 0:
+        if len(tokens) < 4 and len(names) > 0:
             result = names[0]
         else:
             for indicator in self.dictionary.name_indicators(language):
                 if token2index.get(indicator) is not None:
                     for name in names:
-                        if abs(token2index.get(indicator) - token2index.get(name)) <= 4:
+                        if abs(token2index.get(indicator) - token2index.get(name)) <= 2:
                             result = name
                             break
 

@@ -346,7 +346,7 @@ class Dictionary:
         # FIRST_NAME
     def name_indicators(self, language: str):
         d = {"it": {"chiamo", "nome", "sono"},
-             "en": {"name"},
+             "en": {"name", "speaking"},
              "fr": {"nom", "suis", "m'appelle", "appelle", "appareil"},
              "es": {"llamo", "nombre", "soy"}
              }
