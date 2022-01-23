@@ -66,6 +66,7 @@ class Extractor:
 
         self.dictionary = Dictionary()
         self.entities_accepted = {"FIRST_NAME",
+                                  "FIRST_NAME_LONG_TEXT",
                                   "DATETIME",
                                   "TIME",
                                   "PEOPLE_NUMBER"}
@@ -81,13 +82,19 @@ class Extractor:
         # From https://github.com/philipperemy/name-dataset
         firstname_file = os.environ.get("FIRST_NAMES", "./data/first_names.all.txt")
         with open(firstname_file) as f:
-            self.first_names = set(f.read().split("\n"))
+            self.first_names_all = set(f.read().split("\n"))
+
+        self.first_names_lang = {}
+        for l in self.language_accepted:
+            with open(f"./data/first_names.{l}.txt") as f:
+                self.first_names_lang[l] = set([w.lower() for w in f.read().split("\n")])
+
 
         # Sometimes an extraction can clean the query, eg "Tomorrow for two people" in "PEOPLE_NUMBER"
         # becomes tomorrow
         self.cleaned_q = None
 
-        logging.info(f"Imported {len(self.first_names)} names.")
+        logging.info(f"Imported {len(self.first_names_all)} names.")
 
         logging.debug("Extractor instantiated.")
 
@@ -141,7 +148,14 @@ class Extractor:
 
         if "FIRST_NAME" in entities_analyze:
             extraction = self.extract_first_name(q=q,
-                                                 language=language)
+                                                 language=language,
+                                                 use_indicator=False)
+            if extraction is not None:
+                result.update(extraction)
+        if "FIRST_NAME_LONG_TEXT" in entities_analyze:
+            extraction = self.extract_first_name(q=q,
+                                                 language=language,
+                                                 use_indicator=True)
             if extraction is not None:
                 result.update(extraction)
         if "PEOPLE_NUMBER" in entities_analyze:
@@ -237,11 +251,12 @@ class Extractor:
         else:
             return None
 
-    def extract_first_name(self, q: str, language: str) -> Optional[dict]:
+    def extract_first_name(self, q: str, language: str, use_indicator: bool=False) -> Optional[dict]:
         """
 
         :param q:
         :param language:
+        :param use_indicator: look for "sono ...", "mi chiamo..."
         :return:  {"FIRST_NAME": "John"}
         """
         # TODO The file must have optional columns with each language pronunciation.
@@ -249,21 +264,46 @@ class Extractor:
         #  name, it
         #  Ludimilla, Lugimila
         logging.info(f"Called extract_first_name with query '{q}', language: {language}")
-
-        q = q.replace("'", " ")
+        language = language[:2].lower()
+        logging.debug(f"q prima: {q}")
+    # for the replacement, better be sure there is only a single space as separator
+        q = ' '.join(q.replace('-', ' ').replace(';', ' ').replace(',', ' ').replace(':', ' ').replace('.', ' ').replace("’", " ").split()).lower()
+        for k, v in self.dictionary.first_name_string_replace(language).items():
+            q = q.replace(k, v)
+        logging.debug(f"q dopo: {q}")
         tokens = q.lower().split()
         token2index = dict((p, i) for i, p in enumerate(tokens))
-        names = [w for w in tokens if w in self.first_names]
         result = None
-        if len(tokens) < 4 and len(names) > 0:
+        if not use_indicator:
+            names = [w for w in tokens if w in self.first_names_all]
             result = names[0]
         else:
-            for indicator in self.dictionary.name_indicators(language):
+            names = [w for w in tokens if w in self.first_names_lang[language]]
+            print(f">>>>>>>>>>>>>>> {tokens}  {names}")
+            for indicator, name_position in self.dictionary.first_name_indicators(language).items():
                 if token2index.get(indicator) is not None:
+                    distance_name_indicator = {}
                     for name in names:
-                        if abs(token2index.get(indicator) - token2index.get(name)) <= 2:
-                            result = name
-                            break
+                        print(f"!!!!!!!!!! indicator: {indicator} {token2index.get(indicator)}, name: {name} {token2index.get(name)},  name_position: {name_position}")
+                        if name_position > 0 and token2index.get(name) > token2index.get(indicator):
+                            print(f"PIPPPPPPPO {name}")
+                            if token2index.get(name) - token2index.get(indicator) <= name_position:
+                                distance_name_indicator[abs(token2index.get(name) - token2index.get(indicator))] = name
+                            else:
+                                continue
+                        elif name_position < 0 and token2index.get(name) < token2index.get(indicator):
+                            if token2index.get(indicator) - token2index.get(name) >= name_position:
+                                distance_name_indicator[abs(token2index.get(name) - token2index.get(indicator))] = name
+                            else:
+                                continue
+                        else:
+                            continue
+                    try:
+                        result = distance_name_indicator[min(distance_name_indicator.keys())]
+                        break
+                    except ValueError:
+                        # ValueError: min() arg is an empty sequence
+                        result = None
 
         if result is None:
             return None

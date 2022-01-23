@@ -1040,7 +1040,6 @@ abell
 abella
 abellas-bauzo
 abelle
-abello
 abem
 aben
 abena
@@ -17512,7 +17511,6 @@ bellflower
 bellicia
 bellicourt
 bellido-carbonell
-bellina
 bellinda
 bellinger
 bellino
@@ -17520,10 +17518,6 @@ bellis
 bellissa
 bellman
 bellmon
-bello
-belloir
-bellomy
-bellows
 belma
 belmaris
 belmeda
@@ -17534,7 +17528,6 @@ belmont
 belmonte
 beln
 belniak
-belo
 belon
 beloni
 belony
@@ -17593,7 +17586,6 @@ benancia
 benancio
 benaniah
 benard
-benardo
 benas
 benavides
 benavidez

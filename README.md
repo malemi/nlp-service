@@ -19,19 +19,32 @@ In a REPL (ipython), remember to set logging: `logging.getLogger().setLevel(logg
 
 If you don't want a time to be decided (e.g. "Domani" is too generic, and you want to ask after that "Domani a che ora?") just initiate the Extractor with guess_time = False (default)
 
-Docker:
+## Name extraction
+
+It can be performed with `"entity_types": ["FIRST_NAME_LONG_TEXT"]` or `"entity_types": ["FIRST_NAME"]`.
+
+`FIRST_NAME` is greedy. It has a huge list of names, of all languages, and should be used to extract names after the question "What's your name?"
+
+`FIRST_NAME_LONG_TEXT` extracts only names "typical" of the language (there are 4 dataset at the moment: it, en, es, fr, see below for the sources), and only if the name is close to an identifier, in the right order, e.g. 
+
+```
+curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "Hola Carlos, habla Ariana. Llamaba para preguntarte si recibiste mi mensaje",  "language": "es", "entity_types": ["FIRST_NAME_LONG_TEXT"], "day_start_hour": 10, "timezone_str": "Europe/Rome"}' | json_pp
+```
+ returns _Ariana_ because it is soon _after_ "habla".
+
+```
+curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "hello John, Mario speaking",  "language": "en", "entity_types": ["FIRST_NAME_LONG_TEXT"], "day_start_hour": 10, "timezone_str": "Europe/Rome"}'
+```
+
+returns _Mario_ because it's closer to "speaking"
+
+## Docker:
 ```
 docker build -t services/nlp-image:v0.1.0 .
 docker run --name nlp-container -p 8999:80 services/nlp-image:v0.1.0
 ```
 
-Test:
-```
-cd app
-pytest --capture=no
-```
-
-eg
+## Test
 
 ```
 PORT=8999
@@ -88,3 +101,8 @@ curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "ma√
 [https://github.com/tiangolo/uvicorn-gunicorn-fastapi-docker](Uvicorn)
 [https://github.com/scrapinghub/dateparser](DateParser)
 [https://github.com/crsmithdev/arrow](Arrow)
+[https://data.world/axtscz/spanish-first-name](Spanish first names)
+[https://data.world/axtscz/italian-first-names](Italian first names)
+[https://data.world/alexandra/baby-names#](English first names)
+[https://data.world/edubaschool/listeprenoms/workspace/file?filename=liste_des_prenoms.json](French first names)
+

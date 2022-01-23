@@ -2,7 +2,7 @@ from locale import str
 
 import arrow
 from collections import OrderedDict
-from typing import Optional, Tuple, List
+from typing import Optional, Tuple, List, Dict
 import logging
 
 
@@ -64,6 +64,15 @@ class Dictionary:
                         "4 persone", "per occupazione": "4 persone"},
              "en": {"other people": "4 people", "poor people": "4 people", "or people": "4 people", "before people": "4 people"},
              "fr": {},
+             "es": {}
+             }
+        return d[language]
+
+    def first_name_string_replace(self, language: str):
+
+        d = {"it": {},
+             "en": {"this is": "this_is"},
+             "fr": {"au téléphone": "au_téléphone", "à l appareil": "à_l_appareil", "m appelle": "m_appelle", "c est": "c_est"},
              "es": {}
              }
         return d[language]
@@ -344,11 +353,16 @@ class Dictionary:
         return d[language]
 
         # FIRST_NAME
-    def name_indicators(self, language: str):
-        d = {"it": {"chiamo", "nome", "sono"},
-             "en": {"name", "speaking"},
-             "fr": {"nom", "suis", "m'appelle", "appelle", "appareil"},
-             "es": {"llamo", "nombre", "soy"}
+    def first_name_indicators(self, language: str) -> Dict:
+        """
+        Eg: "This is Alemi Mario" => this_is can have a number +2 index later
+        :param language:
+        :return:
+        """
+        d = {"it": {"chiamo": 2, "nome": 3, "sono": 2, "parla": 2},
+             "en": {"name": 2, "speaking": -2, "this_is": 2},
+             "fr": {"c_est": 3, "nom": 3, "au_téléphone": -3, "suis": 2, "m_appelle": 2, "mappelle": 2, "appelle": 2, "à_l_appareil": -3},
+             "es": {"llamo": 2, "nombre": 2, "soy": 2, "habla": 2}
              }
 
         return d[language]
