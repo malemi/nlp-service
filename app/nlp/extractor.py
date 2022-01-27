@@ -279,14 +279,11 @@ class Extractor:
             result = names[0]
         else:
             names = [w for w in tokens if w in self.first_names_lang[language]]
-            print(f">>>>>>>>>>>>>>> {tokens}  {names}")
             for indicator, name_position in self.dictionary.first_name_indicators(language).items():
                 if token2index.get(indicator) is not None:
                     distance_name_indicator = {}
                     for name in names:
-                        print(f"!!!!!!!!!! indicator: {indicator} {token2index.get(indicator)}, name: {name} {token2index.get(name)},  name_position: {name_position}")
                         if name_position > 0 and token2index.get(name) > token2index.get(indicator):
-                            print(f"PIPPPPPPPO {name}")
                             if token2index.get(name) - token2index.get(indicator) <= name_position:
                                 distance_name_indicator[abs(token2index.get(name) - token2index.get(indicator))] = name
                             else:
