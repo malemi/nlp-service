@@ -1,3 +1,10 @@
+#TODO
+
+* estrazione numeri telefono (Paola)
+* estrazione mail
+* 
+
+
 # Scope
 
 A service which provides NLP related tasks, available through a RESTful API.

@@ -43,7 +43,7 @@ class NlpRequest(BaseModel):
     language: str = Field(..., description="Language",
                           example="it")
     entity_types: tuple = Field(None, description="Entities to be extracted",
-                                example=("FIRST_NAME", "DATETIME", "TIME"))
+                                example=("FIRST_NAME", "FIRST_NAME_LONG_TEXT", "URGENCY", "DATETIME", "TIME"))
     detect_language: bool = Field(False)
     day_start_hour: int = Field(11, description="Anything before day_start_hour:day_start_minutes is evening.")
     day_start_minutes: int = Field(0, description="Anything before day_start_hour:day_start_minutes is evening.")

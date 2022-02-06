@@ -1,14 +1,16 @@
+import json
+
 import dateparser
 import arrow
-import datetime
-import re
+import numpy as np
 import os
 from utils.w2n import tokens2numbers
 from utils.humanize_arrow import humanize_arrow
 import logging
 from nlp.dictionary import Dictionary
 from langid.langid import LanguageIdentifier, model
-from typing import Optional, Tuple, List
+from typing import Optional, Tuple, List, Dict
+from collections import defaultdict
 
 # logging.basicConfig(level=logging.DEBUG)
 
@@ -69,7 +71,8 @@ class Extractor:
                                   "FIRST_NAME_LONG_TEXT",
                                   "DATETIME",
                                   "TIME",
-                                  "PEOPLE_NUMBER"}
+                                  "PEOPLE_NUMBER",
+                                  "URGENCY"}
 
         self.language_accepted = {
             'it',
@@ -77,6 +80,8 @@ class Extractor:
             'fr',
             'es'
         }
+
+        self.max_ngrams = 3
 
         self.identifier = LanguageIdentifier.from_modelstring(model, norm_probs=True)
         # From https://github.com/philipperemy/name-dataset
@@ -88,10 +93,19 @@ class Extractor:
         for l in self.language_accepted:
             with open(f"./data/first_names.{l}.txt") as f:
                 self.first_names_lang[l] = set([w.lower() for w in f.read().split("\n")])
+        self.intent_ngrams = {}
+        with open("./data/intent_training_data.json") as f:
+            self.intent_ngrams = json.load(f)
 
+        # P ( intent | ngram, language) = ngram_intent_probabilities_language[language][ngram]
+        self.ngram_intent_probabilities_language = {}
+        for l in self.language_accepted:
+            if self.intent_ngrams.get(l) is not None:
+                self.ngram_intent_probabilities_language[l] = self.__preprocess_intent_ngrams(language=l)
 
         # Sometimes an extraction can clean the query, eg "Tomorrow for two people" in "PEOPLE_NUMBER"
         # becomes tomorrow
+        # TODO Cancellare?
         self.cleaned_q = None
 
         logging.info(f"Imported {len(self.first_names_all)} names.")
@@ -156,6 +170,11 @@ class Extractor:
             extraction = self.extract_first_name(q=q,
                                                  language=language,
                                                  use_indicator=True)
+            if extraction is not None:
+                result.update(extraction)
+        if "EXTRACT_INTENT" in entities_analyze:
+            extraction = self.extract_intent(q=q,
+                                             language=language)
             if extraction is not None:
                 result.update(extraction)
         if "PEOPLE_NUMBER" in entities_analyze:
@@ -250,6 +269,120 @@ class Extractor:
             return {"NUMBER_OF_PEOPLE": n_people}
         else:
             return None
+
+    def __preprocess_intent_ngrams(self, language: str):
+        """
+        P(I | n) = P (n | I) x P(I) / P(n)
+
+        compute:
+
+        * ngram_count = {ngram: count}
+        * n_ngrams_count = {n: total n-grams for each n}
+        * ngram_intent_count = {ngram: {intent: count}}
+        * intent_sentences = {intent: sentences for this intent}
+        * total_sentences
+
+        P (n | I) = count in this intent / total count for n = ngram_intent_count[ngram][intent] / n_ngrams_count[n]
+        P (I) = intent_sentences[intent] / total_sentences
+        P (n) = ngram_count[ngram] / n_ngrams_count [n]
+
+        P(I | n) = ngram_intent_count[ngram][intent] / n_ngrams_count[n] * intent_sentences[intent]  / total_sentences  * n_ngrams_count[n] / ngram_count[ngram] =
+                 = ngram_intent_count[ngram][intent] * intent_sentences[intent]  / total_sentences / ngram_count[ngram]
+
+        """
+        intents = self.intent_ngrams[language].keys()
+#            ["urgency", "not_urgency", "callback", "pain", "appointment_forgotten", "appointment_create", "appointment_cancel", "appointment_change", "quotation", "opening_time"]
+
+        ngram_count = defaultdict(int)   # {ngram: count}
+        n_ngrams_count = defaultdict(int)     # {n: total n-grams for each n}
+        ngram_intent_count: Dict[str, defaultdict] = {}  # {ngram: {intent: count}}
+        intent_sentences = defaultdict(int)  # {intent: sentences for this intent}
+        total_sentences: int = 0
+        all_ngrams = set()
+
+        for intent in intents:
+            for s in self.intent_ngrams[language][intent]:
+                intent_sentences[intent] += 1
+                total_sentences += 1
+                n_ngrams = self._extract_ngrams(q=s, language=language)
+                for n, ngrams in n_ngrams.items():
+                    for ngram in ngrams:
+                        all_ngrams.add(ngram)
+                        ngram_count[ngram] += 1
+                        n_ngrams_count[n] += 1
+                        ngram_intent_count.setdefault(ngram, defaultdict(int))[intent] += 1
+
+        probability = {}
+        for ngram in all_ngrams:
+            for intent in intents:
+                # P ( I | ngram)
+                probability.setdefault(ngram, {})[intent] = ngram_intent_count[ngram][intent] * intent_sentences[intent] / total_sentences / ngram_count[ngram]
+
+        return probability
+
+    @staticmethod
+    def conjunction(l: list):
+        """
+        Union of probabilities
+
+        :param l:
+        :return: 1 - (1 - l[0]) * (1 - l[1]) * (1 - l[2]) ...
+        """
+        probabilities = np.array([], dtype=np.float32)
+        # Precision problems
+        # for p in l:
+        #     probabilities = np.append(probabilities, 1. - p)
+        #     return 1. - probabilities.prod()
+        l = [p for p in l if p > 0.0]
+
+        if len(l) == 1:
+            return l[0]
+        else:
+            return Extractor.conjunction(l[1:]) - l[0]*Extractor.conjunction(l[1:])
+
+    def _extract_ngrams(self, q: str, language: str) -> dict[int, list[str]]:
+        """
+        Returns n_grams from 1 to max_ngrams
+        :param q: "1 2 3 4 5"
+        :return:  {
+                   1: ['1', '2', '3', '4', '5', '6'],
+                   2: ['1_2', '2_3', '3_4', '4_5'],
+                   3: ['1_2_3', '2_3_4', '3_4_5'],
+                   4: ['1_2_3_4', '2_3_4_5'],
+                   5: ['1_2_3_4_5']
+                   }
+        """
+        language = language[:2].lower()
+        q = q.replace("'", " ").replace('"', " ").replace(',', " ").replace('.', " ").replace('-', " ").replace(';', " ").lower()
+        ngrams = {1: [t for t in q.split() if t not in self.dictionary.excluded_words(language=language)]}
+        for i, t in enumerate(ngrams[1]):
+            for ng in range(2, self.max_ngrams):
+                if i < len(ngrams[1]) - ng:
+                    seed = t
+                    for l in range(1, ng):
+                        seed += "_" + ngrams[1][i+l]
+                    ngrams.setdefault(ng, []).append(seed)
+        return ngrams
+
+    def extract_intent(self, q: str, language: str):
+        n_ngrams = self._extract_ngrams(q=q, language=language)
+        # When we encounter a positive in the n-grams set this increases
+        # the probability that the intent must be considered.
+        # Specifically, as usual
+        # P(I | n) = P (n | I) x P(I) / P(n)
+        probabilities_list = {}  # {intent: [P(intent | ngram1), P(intent | ngram2), ...]}
+
+        for n, ngrams in n_ngrams.items():
+            for ngram in ngrams:
+                if self.ngram_intent_probabilities_language.get(language, {}).get(ngram) is not None:
+                    for intent, p in self.ngram_intent_probabilities_language[language][ngram].items():
+                        probabilities_list.setdefault(intent, []).append(p)
+        probabilities = {}  # {intent: probability}
+        print(f"Probabilities list {probabilities_list}")
+        for intent, pl in probabilities_list.items():
+            probabilities[intent] = Extractor.conjunction(pl)
+
+        return probabilities
 
     def extract_first_name(self, q: str, language: str, use_indicator: bool=False) -> Optional[dict]:
         """

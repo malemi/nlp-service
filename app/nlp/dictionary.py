@@ -376,6 +376,53 @@ class Dictionary:
 
         return d[language]
 
+    def excluded_words(self, language: str):
+        d = {"it": {"l", "il", "lo", "la", "i", "gli", "le", "un", "uno", "una", "del", "della", "dei", "delle", "a"},
+             "en": {"a", "the", "certain"},
+             "fr": {"le", "un", "une"},
+             "es": {"el", "la", "un"}
+             }
+        return d[language]
+
+    def intent_ngrams(self, language: str):
+        d = {"it": {
+            "urgency": {1: ["urgenza", "urgente"],
+                        2: ["assolutamente_bisogno", "con_urgenza", "prima_possibile"],
+                        3: ["prima_possibile"]
+                        },
+            "callback": {1: ["urgenza", "urgente"],
+                         2: ["assolutamente_bisogno", "con_urgenza", "prima_possibile"],
+                         3: ["il_prima_possibile"]
+                         },
+            "pain": {1: ["dolore", "male"],
+                     2: ["fa_male", "ho_dolore"],
+                     3: [""]
+                     },
+            "appointment_create": {1: ["urgenza", "urgente"],
+                                   2: ["assolutamente_bisogno", "con_urgenza", "prima_possibile"],
+                                   3: ["il_prima_possibile"]
+                                   },
+            "appointment_cancel": {1: ["cancellare", "appuntamento"],
+                                   2: ["assolutamente_bisogno", "con_urgenza", "prima_possibile"],
+                                   3: ["il_prima_possibile"]
+                                   },
+            "appointment_postpone": {1: ["rimandare", "appuntamento"],
+                                     2: ["assolutamente_bisogno", "con_urgenza", "prima_possibile"],
+                                     3: ["il_prima_possibile"]
+                                     },
+
+            "quotation": {1: ["preventivo", "urgente"],
+                          2: ["vorrei_preventivo", "con_urgenza", "prima_possibile"],
+                          3: ["il_prima_possibile"]
+                          },
+            "trouble": {1: ["problema", "urgente"],
+                        2: ["assolutamente_bisogno", "con_urgenza", "prima_possibile"],
+                        3: ["il_prima_possibile"]
+                        }
+        },
+        }
+        return d[language]
+
     @staticmethod
     def just_now(time_range: int, timezone_str: str):
         now_ = arrow.now().to(timezone_str)
