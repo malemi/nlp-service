@@ -54,7 +54,7 @@ docker run --name nlp-container -p 8999:80 services/nlp-image:v0.1.0
 ## Test
 
 ```
-PORT=8999
+PORT=7999
 HOST=localhost
 KEY=simple_key
 # Check:

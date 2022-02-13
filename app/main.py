@@ -3,22 +3,36 @@ from pydantic import BaseModel, Field
 from nlp.extractor import Extractor
 import logging
 from fastapi.security import APIKeyHeader
-from decouple import RepositoryIni, Config, config
+from decouple import RepositoryIni, Config
 from os import path
+import uvicorn
 
 
 api_key = APIKeyHeader(name="key")
 
-logging.basicConfig(level=logging.DEBUG)
-
 INI_FILE = './resources/settings.ini'
-if path.exists(INI_FILE):
-    logging.info("Found configuration file './resources/settings.ini'")
-    config = Config(RepositoryIni(INI_FILE))
+assert path.exists(INI_FILE), f"{INI_FILE} does not exist"
 
-secret_key = config('API_KEY')
+config = Config(RepositoryIni(INI_FILE))
 
-extractor = Extractor()
+if config(option='DEBUG', cast=bool, default=False):
+    print("log DEBUG")
+    logger_level = logging.DEBUG
+else:
+    logger_level = logging.INFO
+logger = logging.getLogger('Main')
+logger.setLevel(logger_level)
+ch = logging.StreamHandler()
+ch.setLevel(logging.DEBUG)
+formatter = logging.Formatter('%(levelname)s:   %(message)s   -    %(asctime)s')
+ch.setFormatter(formatter)
+logger.addHandler(ch)
+
+secret_key = config(option='API_KEY', cast=str)
+host = config(option='HOST', cast=str)
+port = config(option='PORT', cast=str)
+
+extractor = Extractor(logger_level=logger_level)
 
 app = FastAPI()
 
@@ -124,3 +138,7 @@ def extract_entities(request: NlpRequest = Body(...,
         return {"score": "1", "result": result["result"], "text": result["text"]}
     else:
         return {"score": "0", "text": result["text"]}
+
+
+if __name__ == "__main__":
+    uvicorn.run(app, host=host, port=int(port))

@@ -1,4 +1,5 @@
 import json
+import re
 
 import dateparser
 import arrow
@@ -54,7 +55,19 @@ class Extractor:
 
     """
     def __init__(self,
+                 logger_level=logging.INFO,
+                 biz_sector: bool = True,
                  round_to_minutes: int = 5):
+
+        self.logger = logging.getLogger('Extractor')
+        self.logger.setLevel(logger_level)
+        ch = logging.StreamHandler()
+        ch.setLevel(logging.DEBUG)
+        formatter = logging.Formatter('%(levelname)s:   %(message)s') #   -    %(asctime)s')
+        ch.setFormatter(formatter)
+        self.logger.addHandler(ch)
+        self.logger.debug("Extractor: instantiated.")
+
         self.round_to_minutes = round_to_minutes
         # Default values:
         self.day = (9, 0, 0)  # from 9am, but time_range=0 bc we don't accept this time -too broad
@@ -81,36 +94,43 @@ class Extractor:
             'es'
         }
 
+        # EXTRACTION OF INTENTS
+        # Build n-grams up to...
         self.max_ngrams = 3
+        # In the dataset, add sentences for training, no matter the business sector
+        self.__training_sector = '__training__'
 
         self.identifier = LanguageIdentifier.from_modelstring(model, norm_probs=True)
         # From https://github.com/philipperemy/name-dataset
         firstname_file = os.environ.get("FIRST_NAMES", "./data/first_names.all.txt")
         with open(firstname_file) as f:
             self.first_names_all = set(f.read().split("\n"))
+            self.logger.info(f"Imported {len(self.first_names_all)} global names.")
 
         self.first_names_lang = {}
         for l in self.language_accepted:
             with open(f"./data/first_names.{l}.txt") as f:
                 self.first_names_lang[l] = set([w.lower() for w in f.read().split("\n")])
-        self.intent_ngrams = {}
-        with open("./data/intent_training_data.json") as f:
-            self.intent_ngrams = json.load(f)
+                self.logger.info(f"Imported {len(self.first_names_lang[l])} '{l}' names.")
 
-        # P ( intent | ngram, language) = ngram_intent_probabilities_language[language][ngram]
-        self.ngram_intent_probabilities_language = {}
-        for l in self.language_accepted:
-            if self.intent_ngrams.get(l) is not None:
-                self.ngram_intent_probabilities_language[l] = self.__preprocess_intent_ngrams(language=l)
+        with open("./data/intent_training_data_short.json") as f:
+            training_data = json.load(f)
+
+        language_intent_sector_sentence = defaultdict(dict)
+        self.probabilities_language_sector_ngram_intent = {}
+        for l in ['it']: #self.language_accepted:
+            for intent, sector_sentence_list in training_data.get(l, {}).items():
+                if intent[:3] != 'log':
+                    language_intent_sector_sentence[l][intent] = sector_sentence_list
+            #print(f"{l}, {language_intent_sector_sentence[l]}")
+            self.probabilities_language_sector_ngram_intent[l] = self._preprocess_intent_ngrams(
+                intent_sector_sentence=language_intent_sector_sentence[l],
+                language=l)
 
         # Sometimes an extraction can clean the query, eg "Tomorrow for two people" in "PEOPLE_NUMBER"
         # becomes tomorrow
-        # TODO Cancellare?
-        self.cleaned_q = None
 
-        logging.info(f"Imported {len(self.first_names_all)} names.")
-
-        logging.debug("Extractor instantiated.")
+        self.logger.debug("Extractor instantiated.")
 
     def extract_entities(self, q: str,
                          language: str,
@@ -156,7 +176,7 @@ class Extractor:
         else:
             entities_analyze = self.entities_accepted.intersection(set(entity_types))
 
-        logging.debug(f"extract_entities - entities to be analyzed: {entities_analyze}")
+        self.logger.debug(f"extract_entities - entities to be analyzed: {entities_analyze}")
         if len(entities_analyze) == 0:
             return {"result": None, "text": f"Dont know how to extract entity {entity_types}"}
 
@@ -237,14 +257,14 @@ class Extractor:
         :param language:
         :return:
         """
-        logging.info(f"Called extract_people_number with query '{q}'")
+        self.logger.info(f"Called extract_people_number with query '{q}'")
         n_people = None
-        logging.debug(f"PEOPLE: q prima: {q}")
+        self.logger.debug(f"PEOPLE: q prima: {q}")
         # for the replacement, better be sure there is only a single space as separator
         q = ' '.join(q.lower().split())
         for k, v in self.dictionary.people_string_replace(language).items():
             q = q.replace(k, v)
-        logging.debug(f"q dopo: {q}")
+        self.logger.debug(f"q dopo: {q}")
 
         tokens = q.split()
         tokens, n_indexes, numbers = tokens2numbers(tokens, language)
@@ -270,58 +290,146 @@ class Extractor:
         else:
             return None
 
-    def __preprocess_intent_ngrams(self, language: str):
+    def _preprocess_intent_ngrams(self, intent_sector_sentence: dict, language: str):
         """
         P(I | n) = P (n | I) x P(I) / P(n)
 
-        compute:
+        with biz_sector (simplifying, as it should be P(I | n, s) etc ):
 
-        * ngram_count = {ngram: count}
-        * n_ngrams_count = {n: total n-grams for each n}
-        * ngram_intent_count = {ngram: {intent: count}}
-        * intent_sentences = {intent: sentences for this intent}
-        * total_sentences
+        P(I | n) = P (n | I) x P(I | s) / P(n)
+        P(I | s) = P(s | I) x P(I) / P(s)
 
-        P (n | I) = count in this intent / total count for n = ngram_intent_count[ngram][intent] / n_ngrams_count[n]
+        the training set has also __training__, i.e. sentences which should be counted
+        for all sectors
+
+        WITHOUT SECTOR:
+
+            * ngram_count = {ngram: count}  // how often each ngram appears
+            * ngrams_cardinality_count = {n: total n-grams for each n}
+            * ngram_intent_count = {ngram: {intent: count}}
+            * intent_sentences = {intent: sentences for this intent}
+            * total_sentences
+
+        P (n | I) = count in this intent / total count for n = ngram_intent_count[ngram][intent] / ngrams_cardinality_count[n]
         P (I) = intent_sentences[intent] / total_sentences
-        P (n) = ngram_count[ngram] / n_ngrams_count [n]
+        P (n) = ngram_count[ngram] / ngrams_cardinality_count [n]
 
-        P(I | n) = ngram_intent_count[ngram][intent] / n_ngrams_count[n] * intent_sentences[intent]  / total_sentences  * n_ngrams_count[n] / ngram_count[ngram] =
-                 = ngram_intent_count[ngram][intent] * intent_sentences[intent]  / total_sentences / ngram_count[ngram]
+        P(I | n) = ngram_intent_count[ngram][intent] / ngrams_cardinality_count[cardinality] *
+                   intent_sentences[intent]  / total_sentences  *
+                   ngrams_cardinality_count[cardinality] / ngram_count[ngram] =
+                 = ngram_intent_count[ngram][intent] * intent_sentences[intent]  /
+                   total_sentences / ngram_count[ngram]
+
+        WITH SECTOR:
+
+            * sector_intent_count = {sector OR __training__ : {intent: count}}
+            * sector_sentences = {sector OR __training__: sentences for this sector}
+
+        P ( I | n) = P (n | I) x  P(s | I) x P(I) / P(s) / P(n)
+
+        p_s_i = sentences of this sector (or __training__) with this intent / sentences of this sector or __training__ =  sector_intent_count[sector][intent] / sector_sentences[sector]
+        p_sector = sentences in this sector / total_sentences = sector_sentences[sector] / total_sentences
 
         """
-        intents = self.intent_ngrams[language].keys()
-#            ["urgency", "not_urgency", "callback", "pain", "appointment_forgotten", "appointment_create", "appointment_cancel", "appointment_change", "quotation", "opening_time"]
+        intents = intent_sector_sentence.keys()
+        self.logger.debug(f"Found the following INTENTS: {intents}")
+        if len(intents) == 0:
+            return None
+        sectors = set()
+        for i in intents:
+            for line in intent_sector_sentence[i]:
+                sectors.add(line[0])
+
+        self.logger.debug(f"Found the following SECTORS: {sectors}")
 
         ngram_count = defaultdict(int)   # {ngram: count}
-        n_ngrams_count = defaultdict(int)     # {n: total n-grams for each n}
+        ngrams_cardinality_count = defaultdict(int)     # {cardinality: total n-grams for each cardinality}
+        ngrams_cardinality_intent_count = dict([(c, defaultdict(int)) for c in range(1, self.max_ngrams + 1)])  # {cardinality: {intent: count}}
         ngram_intent_count: Dict[str, defaultdict] = {}  # {ngram: {intent: count}}
         intent_sentences = defaultdict(int)  # {intent: sentences for this intent}
         total_sentences: int = 0
         all_ngrams = set()
 
+        sector_intent_count = dict([(s, defaultdict(int)) for s in sectors if s != self.__training_sector])
+        sector_sentences_count = defaultdict(int)
+
         for intent in intents:
-            for s in self.intent_ngrams[language][intent]:
+            for sector_sentence_list in intent_sector_sentence[intent]:
+                sector = sector_sentence_list[0]
+                sentence = sector_sentence_list[1]
+                print(f"intent {intent}, sector {sector}, sentence '{sentence}'")
                 intent_sentences[intent] += 1
-                total_sentences += 1
-                n_ngrams = self._extract_ngrams(q=s, language=language)
-                for n, ngrams in n_ngrams.items():
+                # If __training__ fill any sector but training
+                if sector != self.__training_sector:
+                    sector_sentences_count[sector] += 1
+                    sector_intent_count[sector][intent] += 1
+                    total_sentences += 1
+                else:
+                    for temp_s in sectors:
+                        if temp_s != self.__training_sector:
+                            sector_sentences_count[temp_s] += 1
+                            sector_intent_count[temp_s][intent] += 1
+                            # each sentence in __training__ must be counted more times...
+                            total_sentences += 1
+                n_ngrams = self.extract_ngrams(q=sentence,
+                                               language=language)
+
+                for cardinality, ngrams in n_ngrams.items():
                     for ngram in ngrams:
+                        # if ngram == 'nome':
+                        #     print(f">>>>>> {cardinality}, {ngram}, {intent}")
                         all_ngrams.add(ngram)
                         ngram_count[ngram] += 1
-                        n_ngrams_count[n] += 1
+                        ngrams_cardinality_count[cardinality] += 1
                         ngram_intent_count.setdefault(ngram, defaultdict(int))[intent] += 1
+                        ngrams_cardinality_intent_count[cardinality][intent] += 1
 
-        probability = {}
-        for ngram in all_ngrams:
-            for intent in intents:
-                # P ( I | ngram)
-                probability.setdefault(ngram, {})[intent] = ngram_intent_count[ngram][intent] * intent_sentences[intent] / total_sentences / ngram_count[ngram]
+        self.logger.debug(f"Total training sentences: {total_sentences}")
+        self.logger.debug(f"Number of ngrams: {len(all_ngrams)}")
+        self.logger.debug(f"Count of 'nome': {ngram_count['nome']}")
+        for cardinality in range(1, self.max_ngrams + 1):
+            self.logger.debug(f"ngrams_cardinality_count[{cardinality}]: {ngrams_cardinality_count[cardinality]}")
+            self.logger.debug(f"ngrams_cardinality_intent_count[{cardinality}]['your_name']: {ngrams_cardinality_intent_count[cardinality]['your_name']}")
+        self.logger.debug(f"ngram_intent_count['nome']['your_name']: {ngram_intent_count['nome']['your_name']}")
+        self.logger.debug(f"sector_intent_count: {sector_intent_count}")
+
+        probability = dict([(s, {}) for s in sectors if s != self.__training_sector])
+
+        for intent in intents:
+            #         P (I) = intent_sentences[intent] / total_sentences
+            p_i = intent_sentences[intent] / total_sentences
+            self.logger.debug(f"P(intent): P({intent}) = {p_i}")
+            for sector in sectors:
+                if sector == self.__training_sector:
+                    continue
+                #         P(s) = sector_sentences[sector] / total_sentences
+                p_sector = sector_sentences_count[sector] / total_sentences
+                print(f"sector_sentences_count[{sector}]: {sector_sentences_count[sector]}")
+
+                self.logger.debug(f"P(sector): P({sector}) = {p_sector}")
+
+                for ngram in all_ngrams:
+
+                    #         P (ngram | I) = count in this intent / total count for n = ngram_intent_count[ngram][intent] / ngrams_cardinality_count[n]
+                    #         P (ngram) = ngram_count[ngram] / ngrams_cardinality_count [n]
+                    #         P(I | ngram) = ngram_intent_count[ngram][intent] / ngrams_cardinality_count[n] * intent_sentences[intent]  / total_sentences  * ngrams_cardinality_count[n] / ngram_count[ngram] =
+                    #                  = ngram_intent_count[ngram][intent] * intent_sentences[intent]  / total_sentences / ngram_count[ngram]
+                    #         P(s | I) = sector_intent_count[sector][intent] / sector_sentences[sector]
+
+                    # P ( I | ngram, sector) =~ P (ngram | I) x  P(sector | I) x P(I) / P(s) / P(ngram)
+
+                    cardinality = ngram.count('_') + 1
+
+                    p_ngram_i = ngram_intent_count[ngram][intent] / ngrams_cardinality_intent_count[cardinality][intent]
+                    p_ngram = ngram_count[ngram] / ngrams_cardinality_count[cardinality]
+                    p_sector_i = sector_intent_count[sector][intent] / sector_sentences_count[sector]
+
+                    probability[sector].setdefault(ngram, {})[intent] = p_ngram_i * p_sector_i * p_i / p_sector / p_ngram
 
         return probability
 
     @staticmethod
-    def conjunction(l: list):
+    def complementary_conjunction(l: list):
         """
         Union of probabilities
 
@@ -334,38 +442,61 @@ class Extractor:
         #     probabilities = np.append(probabilities, 1. - p)
         #     return 1. - probabilities.prod()
         l = [p for p in l if p > 0.0]
-
-        if len(l) == 1:
-            return l[0]
+        if len(l) == 0:
+            return 0.0
+        elif len(l) == 1:
+            return 1 - l[0]
         else:
-            return Extractor.conjunction(l[1:]) - l[0]*Extractor.conjunction(l[1:])
+            return Extractor.complementary_conjunction(l[1:]) * (1. - l[0])
 
-    def _extract_ngrams(self, q: str, language: str) -> dict[int, list[str]]:
+    def extract_ngrams(self, q: str,
+                       language: str) -> dict[[int, str], list[str]]:
         """
-        Returns n_grams from 1 to max_ngrams
+        Returns n_grams from 1 to max_ngrams.
+
+        We need to have the cardinality of the n-gram in order
+        to compute the probability that an n-gram appears:
+                    p(ngram) = count(ngram) / count(all ngram with same cardinality)
+
+        Sentences can have the biz sector as first word. In this case, if biz_sector,
+        the sector is used as a monogram and not in n>1-grams
+
         :param q: "1 2 3 4 5"
+        :param language: language for excluding certain words
         :return:  {
-                   1: ['1', '2', '3', '4', '5', '6'],
-                   2: ['1_2', '2_3', '3_4', '4_5'],
-                   3: ['1_2_3', '2_3_4', '3_4_5'],
-                   4: ['1_2_3_4', '2_3_4_5'],
-                   5: ['1_2_3_4_5']
+                    1: ['1', '2', '3', '4', '5', '6'],
+                    2: ['1_2', '2_3', '3_4', '4_5'],
+                    3: ['1_2_3', '2_3_4', '3_4_5'],
+                    4: ['1_2_3_4', '2_3_4_5'],
+                    5: ['1_2_3_4_5']
                    }
         """
         language = language[:2].lower()
         q = q.replace("'", " ").replace('"', " ").replace(',', " ").replace('.', " ").replace('-', " ").replace(';', " ").lower()
-        ngrams = {1: [t for t in q.split() if t not in self.dictionary.excluded_words(language=language)]}
+        ngrams = {}
+        tokens = [t for t in q.split() if t not in self.dictionary.excluded_words(language=language)]
+        tokens, n_indexes, numbers = tokens2numbers(tokens, language)
+        tokens = [re.sub('[0-9]+', 'iii', t) for t in tokens]
+        ngrams[1] = [re.sub('[^ ]+@[^ ]+', '@@@', t) for t in tokens]
+
         for i, t in enumerate(ngrams[1]):
-            for ng in range(2, self.max_ngrams):
-                if i < len(ngrams[1]) - ng:
+            for ng in range(2, self.max_ngrams + 1):
+                if i < len(ngrams[1]) - ng + 1:
                     seed = t
                     for l in range(1, ng):
                         seed += "_" + ngrams[1][i+l]
                     ngrams.setdefault(ng, []).append(seed)
         return ngrams
 
-    def extract_intent(self, q: str, language: str):
-        n_ngrams = self._extract_ngrams(q=q, language=language)
+    def extract_intent(self, q: str, language: str, sector: str):
+        """
+        TODO se non c'e` sector calcolarli tutti e unirli
+        :param q:
+        :param language:
+        :param sector:
+        :return:
+        """
+        n_ngrams = self.extract_ngrams(q=q, language=language)
         # When we encounter a positive in the n-grams set this increases
         # the probability that the intent must be considered.
         # Specifically, as usual
@@ -374,13 +505,17 @@ class Extractor:
 
         for n, ngrams in n_ngrams.items():
             for ngram in ngrams:
-                if self.ngram_intent_probabilities_language.get(language, {}).get(ngram) is not None:
-                    for intent, p in self.ngram_intent_probabilities_language[language][ngram].items():
-                        probabilities_list.setdefault(intent, []).append(p)
+                if self.probabilities_language_sector_ngram_intent.get(language, {}).get(sector, {}).get(ngram) is not None:
+                    for intent, p in self.probabilities_language_sector_ngram_intent[language][sector][ngram].items():
+                        if p > 1:
+                            self.logger.warning(f"prob {p} > 1 for ngram: {ngram}, sector {sector}, intent {intent}. Back to 1.0")
+                            p = 1.0
+                        if p > 0:
+                            probabilities_list.setdefault(intent, []).append(p)
         probabilities = {}  # {intent: probability}
         print(f"Probabilities list {probabilities_list}")
         for intent, pl in probabilities_list.items():
-            probabilities[intent] = Extractor.conjunction(pl)
+            probabilities[intent] = 1.0 - Extractor.complementary_conjunction(pl)
 
         return probabilities
 
@@ -396,14 +531,14 @@ class Extractor:
         #  For instance "Ludimilla" is pronounced "Lugimila", therefore will have:
         #  name, it
         #  Ludimilla, Lugimila
-        logging.info(f"Called extract_first_name with query '{q}', language: {language}")
+        self.logger.info(f"Called extract_first_name with query '{q}', language: {language}")
         language = language[:2].lower()
-        logging.debug(f"q prima: {q}")
+        self.logger.debug(f"q prima: {q}")
     # for the replacement, better be sure there is only a single space as separator
         q = ' '.join(q.replace('-', ' ').replace(';', ' ').replace(',', ' ').replace(':', ' ').replace('.', ' ').replace("’", " ").split()).lower()
         for k, v in self.dictionary.first_name_string_replace(language).items():
             q = q.replace(k, v)
-        logging.debug(f"q dopo: {q}")
+        self.logger.debug(f"q dopo: {q}")
         tokens = q.lower().split()
         token2index = dict((p, i) for i, p in enumerate(tokens))
         result = None
@@ -452,7 +587,7 @@ class Extractor:
         :param language:
 
         """
-        logging.debug(f"Called _substitute_day_setters_dateparser with language {language}")
+        self.logger.debug(f"Called _substitute_day_setters_dateparser with language {language}")
 
         for s, value in self.dictionary.day_setters_substitute(language).items():
             if s in tokens:
@@ -461,7 +596,7 @@ class Extractor:
                                                           settings={'RETURN_AS_TIMEZONE_AWARE': True})
                                          )
                 if ag is not None:
-                    logging.debug(f"Temporal adverb {s} at position {token2index[s]}")
+                    self.logger.debug(f"Temporal adverb {s} at position {token2index[s]}")
                     return ag.to(timezone_str), token2index[s]
         return None, -1
 
@@ -477,7 +612,7 @@ class Extractor:
         :param language:
 
         """
-        logging.debug(f"Called _substitute_time_setters_dateparser  with language {language}")
+        self.logger.debug(f"Called _substitute_time_setters_dateparser  with language {language}")
 
         for s, value in self.dictionary.time_setters_substitute(language).items():
             if s in tokens:
@@ -486,7 +621,7 @@ class Extractor:
                                                           settings={'RETURN_AS_TIMEZONE_AWARE': True})
                                          )
                 if ag is not None:
-                    logging.debug(f"Temporal adverb {s} at position {token2index[s]}")
+                    self.logger.debug(f"Temporal adverb {s} at position {token2index[s]}")
                     return ag.to(timezone_str), token2index[s]
 
         return None, -1
@@ -510,7 +645,7 @@ class Extractor:
         _extract_time_setters("dopo domani", d=Dictionary.time_setters('it'))
 
         """
-        # logging.debug(f"_extract_time_range: d={d}")
+        # self.logger.debug(f"_extract_time_range: d={d}")
         for s, v in d.items():
             if s in tokens:
                 return v()
@@ -542,7 +677,7 @@ class Extractor:
         "dopodomani sera alle 7 e un quarto     ->  2020-05-21 19:15, 30 minutes
 
         """
-        logging.info(f"Called extract_datetime with query '{q}' ")
+        self.logger.info(f"Called extract_datetime with query '{q}' ")
         if day_start_hour is None:
             day_start_hour = self.day[0]
         if day_start_minutes is None:
@@ -565,27 +700,27 @@ class Extractor:
         if am_pm is None:
             am_pm = self.am_pm
 
-        logging.debug(f"q prima: {q}")
+        self.logger.debug(f"q prima: {q}")
         # for the replacement, better be sure there is only a single space as separator
         q = ' '.join(q.replace('-', ' ').replace(';', ' ').replace(',', ' ').replace(':', ' ').split()).lower()
         for k, v in self.dictionary.time_string_replace(language).items():
             q = q.replace(k, v)
-        logging.debug(f"q dopo: {q}")
+        self.logger.debug(f"q dopo: {q}")
 
         tokens = q.split()
         # We could have {'t': [i1, i2], ...} because words could be repeated,
         # but we are dealing with short sentences
         token2index = dict((p, i) for i, p in enumerate(tokens))
         tokens, n_indexes, numbers = tokens2numbers(tokens, language)
-        logging.debug(f"Tokens, index of numbers, numbers after tokens2numbers: {tokens}, {n_indexes}, {numbers}")
+        self.logger.debug(f"Tokens, index of numbers, numbers after tokens2numbers: {tokens}, {n_indexes}, {numbers}")
         # Disambiguation btw am and pm can happen before indication of the time,
         # e.g.  "tomorrow morning at 5"
         if am_pm == "":
             for s in self.dictionary.am_pm(language).keys():
                 if s in tokens:
-                    logging.debug(f"TROVATO {s}")
+                    self.logger.debug(f"TROVATO {s}")
                     am_pm = self.dictionary.am_pm(language)[s]
-                    logging.debug(f"Settato am/pm a {am_pm}")
+                    self.logger.debug(f"Settato am/pm a {am_pm}")
                     break
         # Look for other indications ("alle 4", "pomeriggio"...)
         # There are numbers and there is a time separator ("alle", "at")
@@ -597,13 +732,13 @@ class Extractor:
             if time_indicator in tokens:
                 date_indicator_presence = True
                 date_indicator_position = token2index[time_indicator]
-                logging.debug(f"Found date_indicator {date_indicator_presence} at position {date_indicator_position}")
+                self.logger.debug(f"Found date_indicator {date_indicator_presence} at position {date_indicator_position}")
                 break
 
 
         # is there hour / hours / minutes etc?
         time_indicator_presence = len(set(tokens).intersection(self.dictionary.time_indicator(language))) > 0
-        logging.debug(f"time_indicator_presence: {time_indicator_presence}")
+        self.logger.debug(f"time_indicator_presence: {time_indicator_presence}")
 
         extracted_day = None
         extracted_time = None
@@ -660,14 +795,14 @@ class Extractor:
                                                                                                 language=language,
                                                                                                 timezone_str=timezone_str)
             day_adverb_positions.append(day_setter_adverb_position)
-            logging.debug(f"extracted_day from _substitute_day_setters_dateparser: {extracted_day}")
+            self.logger.debug(f"extracted_day from _substitute_day_setters_dateparser: {extracted_day}")
             fix_past_future = False
 
         # try with number + month (and if there was any weekday is not considered)
         # We have excluded "next monday" and "last monday"
         # Let's see if there is number + month, without considering weekday (ppl often say 'monday 27 february' even when the 27 feb is not monday)
         if extract_date and not extracted_day:
-            logging.debug("Trying with number + month")
+            self.logger.debug("Trying with number + month")
             for month in self.dictionary.months(language):
                 month_position_temp = token2index.get(month)
                 if month_position_temp is not None:
@@ -683,7 +818,7 @@ class Extractor:
                                 if parsed_date[0] is not None:
                                     extracted_day = Extractor.arrow_get(parsed_date[0], timezone_str)
                                     fix_past_future = True
-                                    logging.debug(f"EXTRACTED DAY: Found through number and month {extracted_day}")
+                                    self.logger.debug(f"EXTRACTED DAY: Found through number and month {extracted_day}")
 
         # look for weekday
         # "martedi prossimo / passato" or "next tuesday" are not understood by parse,
@@ -695,7 +830,7 @@ class Extractor:
                 if weekday_position_temp is not None:
                     weekday_position = weekday_position_temp
                     weekday_found = wd
-                    logging.debug(f"Found week day ({weekday_found}).")
+                    self.logger.debug(f"Found week day ({weekday_found}).")
                     if extracted_day is None:
                         extracted_day = Extractor.arrow_get(dateparser.parse(wd,
                                                                              languages=[language],
@@ -703,7 +838,7 @@ class Extractor:
                                                             timezone_str)
                         fix_past_future = True
                         if extracted_day is not None:
-                            logging.debug(f"EXTRACTED DAY: Found through day of the week {extracted_day}")
+                            self.logger.debug(f"EXTRACTED DAY: Found through day of the week {extracted_day}")
 
         # no past/future, no day and month, but there is a weekday: add a week anyway
         # Last hope: just "Monday"
@@ -715,7 +850,7 @@ class Extractor:
         #                                         timezone_str)
         #     if extracted_day is not None:
         #         fix_past_future = True
-        #         logging.debug(f"EXTRACTED DAY: Found through day of the week {extracted_day}")
+        #         self.logger.debug(f"EXTRACTED DAY: Found through day of the week {extracted_day}")
 
         # parse does understand "in 1 day" but not "in 1 day at 5"
         if date_indicator_presence and extract_date:
@@ -723,7 +858,7 @@ class Extractor:
                 q_just_date = ' '.join([t for i, t in enumerate(tokens) if i < token2index[time_separators[0]]])
             else:
                 q_just_date = ' '.join(tokens)
-            logging.debug(f"q_just_date: {q_just_date}")
+            self.logger.debug(f"q_just_date: {q_just_date}")
             extracted_day: arrow.arrow.Arrow = Extractor.arrow_get(dateparser.parse(q_just_date,
                                                                                     languages=[language],
                                                                                     settings={'RETURN_AS_TIMEZONE_AWARE': True}),
@@ -731,20 +866,20 @@ class Extractor:
             if extracted_day is not None:
                 fix_past_future = True
 
-        logging.debug(f"weekday_position: {weekday_position}, past_adverb_position: {past_adverb_position}, "
+        self.logger.debug(f"weekday_position: {weekday_position}, past_adverb_position: {past_adverb_position}, "
                       f"this_week_adverb_position: {this_week_adverb_position}, next_week_adverb_position: {next_week_adverb_position},"
                       f"month_position: {month_position}")
 
         if extracted_day is not None and fix_past_future:
             # check the past
             if past_adverb_position > -1:
-                logging.debug(
+                self.logger.debug(
                     f"Found past temporal adverb ({tokens[past_adverb_position]}) and day ({extracted_day}).")
                 while extracted_day >= arrow.utcnow():
                     extracted_day = extracted_day.shift(weeks=-1)
             # check future (this week)
             elif this_week_adverb_position > -1:
-                logging.debug(
+                self.logger.debug(
                     f"Found future this week temporal adverb ({tokens[this_week_adverb_position]}) and day ({extracted_day}).")
                 while extracted_day <= arrow.utcnow():
                     if month_found:
@@ -753,7 +888,7 @@ class Extractor:
                         extracted_day = extracted_day.shift(weeks=1)
             # check future (next week)
             elif next_week_adverb_position > -1:
-                logging.debug(
+                self.logger.debug(
                     f"Found future next week temporal adverb ({tokens[next_week_adverb_position]}) and day ({extracted_day}).")
                 while extracted_day.shift(weeks=-1) <= arrow.utcnow():
                     if month_found:
@@ -762,7 +897,7 @@ class Extractor:
                         extracted_day = extracted_day.shift(weeks=1)
             # If there is nothing, always take the closest in the future
             else:
-                logging.debug(
+                self.logger.debug(
                     f"No temporal adverb, but day ({extracted_day}), bring eventually to the future.")
                 while extracted_day <= arrow.utcnow():
                     if month_found:
@@ -771,16 +906,16 @@ class Extractor:
                         extracted_day = extracted_day.shift(weeks=1)
 
         if extract_date:
-            logging.debug(f"extracted_day: {extracted_day}, time_indicator_presence: {time_indicator_presence}, time_separators: {time_separators}")
+            self.logger.debug(f"extracted_day: {extracted_day}, time_indicator_presence: {time_indicator_presence}, time_separators: {time_separators}")
 
-            logging.debug(f"Time separators: {time_separators}")
-            logging.debug(f"n_indexes: {n_indexes}, time_separators: {time_separators}, extract_date: {extract_date}")
+            self.logger.debug(f"Time separators: {time_separators}")
+            self.logger.debug(f"n_indexes: {n_indexes}, time_separators: {time_separators}, extract_date: {extract_date}")
 
             # Now we need to separate the "date" part from the "time" part
             max_date_term_position = max(weekday_position, this_week_adverb_position, past_adverb_position,
                                          month_position, next_week_adverb_position, day_setter_adverb_position,
                                          date_indicator_position)
-            logging.debug(f"max_date_term_position: {max_date_term_position}")
+            self.logger.debug(f"max_date_term_position: {max_date_term_position}")
         else:
             max_date_term_position = 0
 
@@ -798,11 +933,11 @@ class Extractor:
         else:
             time_start_position = max_date_term_position + 1
 
-        logging.debug(f"\n\nTime analysis starts at index: {time_start_position} of {tokens} ({time_separator_position})")
+        self.logger.debug(f"\n\nTime analysis starts at index: {time_start_position} of {tokens} ({time_separator_position})")
         time_query = ' '.join(tokens[time_start_position:])
-        logging.debug(f"TIME QUERY: {time_query}")
+        self.logger.debug(f"TIME QUERY: {time_query}")
         if time_start_position >= len(tokens):
-            logging.debug("Nothing left for time analysis.")
+            self.logger.debug("Nothing left for time analysis.")
             extracted_time = None
         else:
             extracted_time, time_range = self.extract_hours_minutes(q=time_query,
@@ -818,7 +953,7 @@ class Extractor:
                                                                     language=language,
                                                                     extracted_day=extracted_day
                                                                     )
-            logging.debug(f"extracted_day: {extracted_day}, extracted_time: {extracted_time}, time_range: {time_range}")
+            self.logger.debug(f"extracted_day: {extracted_day}, extracted_time: {extracted_time}, time_range: {time_range}")
 
         # extracted day = 1
         #       extracted_time = 0 (for now should not happen) return day but fewer humanized
@@ -977,7 +1112,7 @@ class Extractor:
         """
         :return:
         """
-        logging.debug(f"CALLING extract_hours_minutes '{q}', timezone: {timezone_str}, am/pm: {am_pm}, language {language}")
+        self.logger.debug(f"CALLING extract_hours_minutes '{q}', timezone: {timezone_str}, am/pm: {am_pm}, language {language}")
         hour: int = -1
         minute: int = -1
 
@@ -990,7 +1125,7 @@ class Extractor:
                                              settings={'RETURN_AS_TIMEZONE_AWARE': True})
                             )
         if extracted_time is not None and extracted_time.date() == arrow.utcnow().date():
-            logging.debug(f"Time extracted with a simple dateparser.parse: {extracted_time}")
+            self.logger.debug(f"Time extracted with a simple dateparser.parse: {extracted_time}")
             return extracted_time, exact_time_timerange
 
         extracted_time, position = self._substitute_time_setters_dateparser(tokens=tokens,
@@ -1000,13 +1135,13 @@ class Extractor:
 
         # dateparser produces a lot of false positive, eg "7" means 7th of the momth.
         if extracted_time is not None and extracted_time.date() == arrow.utcnow().date():
-            logging.debug(f"Time extracted through _substitute_time_setters_dateparser: {extracted_time}")
+            self.logger.debug(f"Time extracted through _substitute_time_setters_dateparser: {extracted_time}")
             return extracted_time, exact_time_timerange
 
         # First case: there are numbers
 
         if len(numbers) == 1:
-            logging.debug(f"Extractor.extract_hours_minutes: 1 number after separator.")
+            self.logger.debug(f"Extractor.extract_hours_minutes: 1 number after separator.")
             if int(numbers[0]) <= 24:
                 # "domani alle 3 (del pomeriggio)"
                 hour = numbers[0]
@@ -1017,7 +1152,7 @@ class Extractor:
                 minute = int(str(numbers[0])[-2:])
                 time_range = self.exact_time_timerange
         elif len(numbers) == 3:
-            logging.debug(f"Extractor.extract_hours_minutes: >=3 ({len(numbers)}) numbers after separator.")
+            self.logger.debug(f"Extractor.extract_hours_minutes: >=3 ({len(numbers)}) numbers after separator.")
             # "at two thirty seven => 37"
             print(f"NUMBERS {numbers},  {token2index}")
             if (token2index[str(numbers[1])] + 1 == token2index[str(numbers[2])] and
@@ -1036,14 +1171,14 @@ class Extractor:
             else:  # don't understand...
                 return None, None
         elif len(numbers) == 2:
-            logging.debug(f"Extractor.extract_hours_minutes: len(numbers)=2 ({len(numbers)}) number after separator.")
+            self.logger.debug(f"Extractor.extract_hours_minutes: len(numbers)=2 ({len(numbers)}) number after separator.")
 
             time_range = self.exact_time_timerange
             # TODO use dictionary!
             if language == 'it':
                 meno_pos = token2index.get("meno")
                 if meno_pos is not None:
-                    logging.debug("Found: ora meno minuti")
+                    self.logger.debug("Found: ora meno minuti")
                     # print(f"=======>   {token2index} ////   {numbers}")
                     if token2index[str(numbers[0])] < meno_pos < token2index[str(numbers[1])]:
                         hour = numbers[0] - 1
@@ -1060,7 +1195,7 @@ class Extractor:
                 if para_pos is None:
                     para_pos = token2index.get("para_las")
                 if para_pos is not None:
-                    logging.debug("Found: minutos para las horas")
+                    self.logger.debug("Found: minutos para las horas")
                     if token2index[str(numbers[0])] < para_pos < token2index[str(numbers[1])]:
                         # Minutes and hours are inverted
                         hour = numbers[1] - 1
@@ -1068,7 +1203,7 @@ class Extractor:
                         time_range = exact_time_timerange
 
                 elif meno_pos is not None:
-                    logging.debug("Found: horas menos minutos")
+                    self.logger.debug("Found: horas menos minutos")
                     # print(f"=======>   {token2index} ////   {numbers}")
                     if token2index[str(numbers[0])] < meno_pos < token2index[str(numbers[1])]:
                         hour = numbers[0] - 1
@@ -1085,11 +1220,11 @@ class Extractor:
         elif len(numbers) > 3:
             logging.warning(f"Extractor.extract_hours_minutes: len(numbers)={len(numbers)}, too many.")
 
-        logging.debug(f"AM/PM: '{am_pm}'")
+        self.logger.debug(f"AM/PM: '{am_pm}'")
         if len(am_pm) == 0:
             # Convert night hours to PM
             if 0 <= hour < int(day[0]):
-                logging.debug(f"Extractor.extract_hours_minutes: Converting {hour} AM to PM")
+                self.logger.debug(f"Extractor.extract_hours_minutes: Converting {hour} AM to PM")
                 hour = hour + 12
         else:
             if 13 <= hour <= 24 and am_pm == 'PM':
@@ -1103,7 +1238,7 @@ class Extractor:
             return Extractor.arrow_get(extracted_time), exact_time_timerange
 
         else:  # No numbers or no time separator, e.g. "oggi pomeriggio alle... boh", "un tavolo per 7 domani", "domani"
-            logging.info(f"Extractor.extract_hours_minutes: numbers did not work on {q}, try time setters like 'now'. ")
+            self.logger.info(f"Extractor.extract_hours_minutes: numbers did not work on {q}, try time setters like 'now'. ")
             time_setters = self.dictionary.time_setters(language=language,
                                                         morning=morning,
                                                         lunch=lunch,
@@ -1115,10 +1250,10 @@ class Extractor:
 
             # substitute e.g. "now" with the real time
             hour, minute, time_range = self._extract_time_setters(tokens, time_setters)
-            logging.debug(f"Extractor.extract_hours_minutes: after _extract_time_setters: {hour:02d}:{minute:02d}{am_pm}, \
+            self.logger.debug(f"Extractor.extract_hours_minutes: after _extract_time_setters: {hour:02d}:{minute:02d}{am_pm}, \
                             time_range={time_range}")
 
-        logging.debug(f"Extractor.extract_hours_minutes: Hour and minute in the end: {hour}, {minute}")
+        self.logger.debug(f"Extractor.extract_hours_minutes: Hour and minute in the end: {hour}, {minute}")
         if hour == -1:
             assert hour == minute
             if extracted_day is not None and extracted_day.date() == arrow.now(timezone_str).date():  # today, then start from now, not from 8
@@ -1134,7 +1269,7 @@ class Extractor:
                                                         'TIMEZONE': timezone_str})
         else:
             extracted_time = None
-        logging.debug(f"Extractor.extract_hours_minutes: extracted_time = {extracted_time}, \
+        self.logger.debug(f"Extractor.extract_hours_minutes: extracted_time = {extracted_time}, \
                         hour={hour}, minute={minute}, time_range={time_range}")
         if extracted_time is not None:
             return Extractor.arrow_get(extracted_time), time_range
