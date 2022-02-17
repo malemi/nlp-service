@@ -1226,6 +1226,8 @@ class Extractor:
             if 0 <= hour < int(day[0]):
                 self.logger.debug(f"Extractor.extract_hours_minutes: Converting {hour} AM to PM")
                 hour = hour + 12
+            if arrow.get(dateparser.parse(f"{hour:02d}:{minute:02d}{am_pm}")) < arrow.now():
+                am_pm = 'PM'
         else:
             if 13 <= hour <= 24 and am_pm == 'PM':
                 am_pm = ''
