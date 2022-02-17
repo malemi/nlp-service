@@ -185,7 +185,11 @@
         "callback": [
             [
                 "__firm__",
-                "ho bisogno di parlare un attimo con xxx vorrei parlarne prima con lei"
+                "voglio parlare con"
+            ],
+            [
+                "__firm__",
+                "ho bisogno di parlare un attimo con xxx  parlarne prima con lei"
             ],
             [
                 "__health__",
@@ -201,11 +205,11 @@
             ],
             [
                 "__firm__",
-                "Volevo parlare xxx avere una conversazione telefonica con"
+                " parlare xxx avere una conversazione telefonica con"
             ],
             [
                 "__booking__",
-                "Vorrei parlare con xxx"
+                " parlare con xxx"
             ],
             [
                 "__firm__",
@@ -217,7 +221,7 @@
             ],
             [
                 "__health__",
-                "Vorrei parlare con qualcuno"
+                " parlare con qualcuno"
             ],
             [
                 "__health__",
@@ -229,7 +233,7 @@
             ],
             [
                 "__health__",
-                "volevo parlare con xxx"
+                " parlare con xxx"
             ],
             [
                 "__health__",
@@ -257,7 +261,7 @@
             ],
             [
                 "__health__",
-                "Vorrei essere contattata xxx al numero iii iii iii"
+                " essere contattata xxx al numero iii iii iii"
             ],
             [
                 "__health__",
@@ -337,11 +341,11 @@
             ],
             [
                 "__firm__",
-                "volevo parlare con xxx mi dici richiamarmi"
+                " parlare con xxx mi dici richiamarmi"
             ],
             [
                 "__health__",
-                "vorrei parlare con"
+                " parlare con"
             ],
             [
                 "__health__",
@@ -353,7 +357,7 @@
             ],
             [
                 "__booking__",
-                "Vorrei parlare urgentemente con"
+                " parlare urgentemente con"
             ],
             [
                 "__health__",
@@ -421,7 +425,7 @@
             ],
             [
                 "__health__",
-                "vorrei essere contattata iii iii iii iii"
+                " essere contattata iii iii iii iii"
             ],
             [
                 "__health__",
@@ -429,7 +433,7 @@
             ],
             [
                 "__firm__",
-                "volevo fare due chiacchiere con "
+                " fare due chiacchiere con "
             ],
             [
                 "__firm__",
@@ -485,7 +489,7 @@
             ],
             [
                 "__firm__",
-                " volevo parlare con"
+                "  parlare con"
             ],
             [
                 "__health__",
@@ -493,7 +497,7 @@
             ],
             [
                 "__health__",
-                " volevo parlare un attimo"
+                "  parlare un attimo"
             ],
             [
                 "__health__",
@@ -525,7 +529,7 @@
             ],
             [
                 "__health__",
-                "volevo chiedere un'informazione"
+                " chiedere un'informazione"
             ],
             [
                 "__health__",
@@ -565,7 +569,7 @@
             ],
             [
                 "__health__",
-                "volevo chiedere se potevo venire lo stesso"
+                " chiedere se potevo venire lo stesso"
             ],
             [
                 "__health__",
@@ -661,7 +665,7 @@
             ],
             [
                 "__health__",
-                " Vorrei parlare con xxx il mio numero di cellulare è questo da cui sto chiamando iii iii iii"
+                "  parlare con xxx il mio numero di cellulare è questo da cui sto chiamando iii iii iii"
             ],
             [
                 "__health__",
@@ -681,11 +685,11 @@
             ],
             [
                 "__health__",
-                " Avrei bisogno di essere chiamato "
+                " essere chiamato "
             ],
             [
                 "__firm__",
-                "si è possibile  chiamarlo subito"
+                "chiamarlo subito"
             ],
             [
                 "__firm__",
@@ -701,7 +705,7 @@
             ],
             [
                 "__firm__",
-                " Gentilmente puoi chiamarmi al iii iii iii iii "
+                " puoi chiamarmi al iii iii iii iii "
             ],
             [
                 "__firm__",
@@ -709,7 +713,7 @@
             ],
             [
                 "__firm__",
-                "potresti darmi un colpo di telefono xxx avrei un paio di chiarimenti da chiederle"
+                "darmi un colpo di telefono xxx avrei un paio di chiarimenti da chiederle"
             ],
             [
                 "__firm__",
@@ -721,7 +725,7 @@
             ],
             [
                 "__firm__",
-                "ho bisogno di parlarle mi può richiamare al iii iii iii iii"
+                "di parlarle mi può richiamare al iii iii iii iii"
             ],
             [
                 "__firm__",
@@ -737,7 +741,7 @@
             ],
             [
                 "__firm__",
-                "volevo parlarne con"
+                " parlarne con"
             ],
             [
                 "__training__",
@@ -780,7 +784,11 @@
                 "richiama quando puoi"
             ]
         ],
-        "pain": [
+        "pain": [ho di nuovo male,
+            [
+                "__health__",
+                "ho di nuovo male xxx xxx xxx xxx il male c'è ancora"
+            ],
             [
                 "__health__",
                 "ho un male persistente ai "
@@ -905,7 +913,7 @@
             ],
             [
                 "__health__",
-                " non avete dato il bigliettino per l'appuntamento  xxx Volevo sapere quando doveva venire perché xxx lui non si ricorda"
+                " non avete dato il bigliettino per l'appuntamento  xxx  sapere quando doveva venire perché xxx lui non si ricorda"
             ],
             [
                 "__health__",
@@ -917,7 +925,7 @@
             ],
             [
                 "__health__",
-                "Volevo sapere di preciso e l'appuntamento l'orario dell'appuntamento"
+                " sapere di preciso e l'appuntamento l'orario dell'appuntamento"
             ],
             [
                 "__health__",
@@ -941,7 +949,7 @@
             ],
             [
                 "__health__",
-                "Volevo sapere oggi a che ora ho l'appuntamento"
+                " sapere oggi a che ora ho l'appuntamento"
             ],
             [
                 "__training__",
@@ -987,7 +995,19 @@
         "appointment_create": [
             [
                 "__health__",
-                "mi serviva un appuntamento xxx aspetto la telefonata per l'appuntamento"
+                "prenotare un appuntamento"
+            ],
+            [
+                "__health__",
+                "appuntamento per"
+            ],
+            [
+                "__health__",
+                "prendere appuntamento xxx xxx xxx xxx settimana che viene"
+            ],
+            [
+                "__health__",
+                "mi serviva un appuntamento xxx xxx xxx xxx aspetto la telefonata per l'appuntamento"
             ],
             [
                 "__health__",
@@ -1003,19 +1023,19 @@
             ],
             [
                 "__health__",
-                "avevo chiamato per prendere un appuntamento xxx per regolarmi per fissare bene l'appuntamento"
+                "avevo chiamato per prendere un appuntamento xxx xxx xxx xxx per regolarmi per fissare bene l'appuntamento"
             ],
             [
                 "__firm__",
-                "Vorrei fissare se è possibile un appuntamento con"
+                " fissare se è possibile un appuntamento con"
             ],
             [
                 "__health__",
-                "volevo venire qui per farmi fare una visita xxx per prendere appuntamento"
+                " venire qui per farmi fare una visita xxx xxx xxx xxx per prendere appuntamento"
             ],
             [
                 "__health__",
-                " volevo prendere un appuntamento  xxx Vorrei parlare con qualcuno per prendere un appuntamento"
+                "  prendere un appuntamento  xxx xxx xxx xxx  parlare con qualcuno per prendere un appuntamento"
             ],
             [
                 "__health__",
@@ -1023,7 +1043,7 @@
             ],
             [
                 "__health__",
-                " Volevo prendere un appuntamento "
+                "  prendere un appuntamento "
             ],
             [
                 "__health__",
@@ -1043,15 +1063,15 @@
             ],
             [
                 "__health__",
-                "Sì ciao Volevo sapere se era possibile xxx per appuntamento"
+                "Sì ciao  sapere se era possibile xxx per appuntamento"
             ],
             [
                 "__health__",
-                " Volevo prenotare una visita tramite xxx"
+                "  prenotare una visita"
             ],
             [
                 "__health__",
-                "Sì salve ho trovato questo numero sul sul portale xxx e vorrei prenotare un appuntamento per una detartrasi la settimana prossima o quando avete disponibilità Grazie"
+                " prenotare un appuntamento per xxx xxx xxx xxx la settimana prossima xxx xxx xxx xxx quando avete disponibilità Grazie"
             ],
             [
                 "__health__",
@@ -1067,11 +1087,11 @@
             ],
             [
                 "__health__",
-                "mi piacerebbe prendere un appuntamento per stasera xxx Se riesci lei è a darmi un appuntamento entro oggi"
+                "mi piacerebbe prendere un appuntamento per stasera xxx Se riesci lei è a darmi un appuntamento"
             ],
             [
                 "__health__",
-                " vorrei un appuntamento per"
+                "  un appuntamento per"
             ],
             [
                 "__health__",
@@ -1079,19 +1099,19 @@
             ],
             [
                 "__health__",
-                "Volevo prenotare una visita"
+                " prenotare una visita"
             ],
             [
                 "__health__",
-                "volevo sapere se potevate vedermi"
+                " sapere se potevate vedermi"
             ],
             [
                 "__health__",
-                "Volevo prenotare una visita"
+                " prenotare una visita"
             ],
             [
                 "__firm__",
-                "volevo fissare un appuntamento per"
+                " fissare un appuntamento per"
             ],
             [
                 "__health__",
@@ -1103,91 +1123,91 @@
             ],
             [
                 "__health__",
-                "volevo prendere appuntamento"
+                "prendere appuntamento"
             ],
             [
                 "__health__",
-                "Volevo prendere un appuntamento perché"
+                " prendere un appuntamento perché"
             ],
             [
                 "__health__",
-                "vorrei prendere un appuntamento "
+                " prendere un appuntamento "
             ],
             [
                 "__health__",
-                "niente Volevo prendere un appuntamento per"
+                "prendere un appuntamento per"
             ],
             [
                 "__health__",
-                "Volevo prenotare una visita"
+                " prenotare una visita"
             ],
             [
                 "__health__",
-                "Avrei bisogno di un appuntamento se per cortesia è possibile per "
+                "bisogno di un appuntamento"
             ],
             [
                 "__health__",
-                "dovremmo fissare appuntamento "
+                "fissare appuntamento "
             ],
             [
                 "__health__",
-                "ho telefonato stamattina per chiedere un appuntamento per fare "
+                "per chiedere un appuntamento per fare "
             ],
             [
                 "__health__",
-                "Avrei bisogno di un appuntamento"
+                "bisogno di un appuntamento"
             ],
             [
                 "__health__",
-                "Volevo prendere appuntamento per"
+                " prendere appuntamento per"
             ],
             [
                 "__health__",
-                "Io volevo prendere un appuntamento per"
+                " prendere un appuntamento per"
             ],
             [
                 "__health__",
-                "Volevo prendere un appuntamento"
+                " prendere un appuntamento"
             ],
             [
                 "__health__",
-                "vorrei l'appuntamento "
+                "appuntamento "
             ],
             [
                 "__health__",
-                "mi potete richiamare per un appuntamento Grazie buona giornata"
+                "per un appuntamento"
             ],
             [
                 "__health__",
-                " Vorrei prenotare una visita per "
+                "  prenotare una visita per "
             ],
             [
                 "__health__",
-                "  Volevo prendere un appuntamento per"
+                "  prendere un appuntamento per"
             ],
             [
                 "__health__",
-                "Avrei bisogno di un consulto urgente"
+                "di un consulto urgente"
             ],
             [
                 "__health__",
-                " Io dovrei prenotare un appuntamento  xxx volevo prendere appuntamento con voi per fissare il giorno "
+                "prenotare un appuntamento  xxx xxx xxx xxx prendere appuntamento xxx xxx xxx xxx fissare il giorno "
             ],
             [
                 "__firm__",
-                "che vorrei avere un incontro con xxx se mi Fissa un appuntamento"
+                "avere un incontro con xxx se mi Fissa un appuntamento"
             ],
             [
                 "__health__",
-                "vorrei prendere un appuntamento"
+                " prendere un appuntamento"
             ],
             [
                 "__health__",
-                "volevo prendere appuntamento "
+                " prendere appuntamento "
             ],
             [
                 "__health__",
-                "vorrei concordare un appuntamento per "
+                " concordare un appuntamento per "
             ],
             [
                 "__health__",
@@ -1195,11 +1215,11 @@
             ],
             [
                 "__health__",
-                "Voleva fissare un appuntamento perché"
+                " fissare un appuntamento perché"
             ],
             [
                 "__training__",
-                "volevo prendere appuntamento"
+                " prendere appuntamento"
             ],
             [
                 "__training__",
@@ -1241,79 +1261,87 @@
         "appointment_reschedule": [
             [
                 "__health__",
-                "sdovrei spostare l'appuntamento di venerdì Un po' prima"
+                " spostare un appuntamento per goldini Maria eletta per problemi di lavoro"
             ],
             [
                 "__health__",
-                "ho un appuntamento domani per le iii:iii visto che domani o mi viene un po' stretta e oggi invece sarei più libera volevo sentire se per caso c'era qualche disdetta che potevo venire ogg"
+                " sapere se si può anticipare"
             ],
             [
                 "__health__",
-                " vorrei spostare un appuntamento che ce lo iii alle iii "
+                " spostare l'appuntamento di venerdì Un po' prima"
             ],
             [
                 "__health__",
-                "doveva venire a fare xxx spostare l'appuntamento"
+                "ho un appuntamento domani per le iii:iii visto che domani o mi viene un po' stretta e oggi invece sarei più libera  sentire se per caso c'era qualche disdetta che potevo venire ogg"
             ],
             [
                 "__health__",
-                "vorrei cambiare appuntamento per la xxx"
+                " spostare un appuntamento che ce lo iii alle iii "
             ],
             [
                 "__health__",
-                "Salve forse è meglio rimandare l'appuntamento"
+                "spostare l'appuntamento"
             ],
             [
                 "__health__",
-                "volevo disdire un appuntamento per un igiene per domani e prendere un nuovo appuntamento "
+                "cambiare appuntamento per la "
             ],
             [
                 "__health__",
-                "avrei un appuntamento ma mi hanno spostato gli orari xxx quindi volevo chiedere se era possibile cambiarlo"
+                "rimandare l'appuntamento"
             ],
             [
                 "__health__",
-                "domani avrei avuto una visita lì da voi xxx Vorrei un appuntamento"
+                "prendere un nuovo appuntamento "
             ],
             [
                 "__health__",
-                "avrebbe un appuntamento lì da voi il iii di gennaio a mezzogiorno e volevo spostarlo"
+                "appuntamento ma xxx xxx xxx xxx possibile cambiarlo"
             ],
             [
                 "__health__",
-                "avevo un appuntamento il iii di gennaio xxx ma non riesco xxx prendere un nuovo appuntamento xxx disdico"
+                "domani avrei avuto una visita xxx xxx xxx xxx nuovo appuntamento"
             ],
             [
                 "__health__",
-                "avrei un appuntamento il iii di gennaio con voi però per motivi xxx e volevo spostare l'appuntamento"
+                "avrebbe un appuntamento xxx xxx xxx xxx  spostarlo"
             ],
             [
                 "__health__",
-                "Buongiorno appuntamento il xxx xxx ma avrei bisogno di spostarlo o possibilmente al xxx xxx"
+                "avevo un appuntamento xxx xxx xxx xxx ma non riesco xxx prendere un nuovo appuntamento xxx disdico"
             ],
             [
                 "__health__",
-                "ho un appuntamento alle iii:iii ma purtroppo non riesco a venire"
+                "avrei un appuntamento xxx xxx xxx xxx e  spostare l'appuntamento"
+            ],
+            [
+                "__health__",
+                " appuntamento xxx xxx xxx xxx spostarlo  xxx xxx"
+            ],
+            [
+                "__health__",
+                "appuntamento xxx xxx xxx xxx non riesco a venire"
             ],
             [
                 "__booking__",
-                "voglio modificare la prenotazione"
+                " modificare la prenotazione"
             ],
             [
                 "__health__",
-                "Buongiorno avevo un appuntamento  xxx purtroppo non riuscirò a venire xxx si poteva spostare appuntamento"
+                " avevo un appuntamento  xxx xxx xxx xxx  non riuscirò a venire xxx spostare appuntamento"
             ],
             [
                 "__health__",
-                "Ho necessità di spostare un appuntamento "
+                "spostare un appuntamento "
             ],
             [
                 "__health__",
-                " ho appuntamento alle xxx per xxx ma xxx non potevo non posso venire e volevo spostare o rimandare la visita"
+                " ho appuntamento xxx xxx xxx xxx non potevo xxx xxx xxx xxx non posso venire xxx xxx xxx xxx  spostare xxx xxx xxx xxx rimandare la visita"
             ],
             [
                 "__health__",
-                "per chiedere se era possibile spostare l'appuntamento "
+                "spostare l'appuntamento "
             ],
             [
                 "__health__",
@@ -1321,15 +1349,15 @@
             ],
             [
                 "__health__",
-                "ho preso appuntamento per  xxx chiedevo se si poteva anticipare xxx chiedevo se riuscivamo ad anticipare"
+                "ho preso appuntamento per xxx xxx xxx xxx anticipare xxx xxx xxx xxx riuscivamo ad anticipare"
             ],
             [
                 "__health__",
-                "Oggi avevo un appuntamento alle iii:iii ma sono impossibilitata a venire xxx per fissarmi per fissare a un nuovo appuntamento "
+                "avevo un appuntamento alle iii:iii ma sono impossibilitata a venire xxx xxx xxx xxx  per fissarmi xxx xxx xxx xxx  per fissare a un nuovo appuntamento "
             ],
             [
                 "__health__",
-                " dovevo venire xxx ma  non posso venire volevo avvisare xxx mi dà un appuntamento"
+                " dovevo venire xxx ma  non posso venire xxx xxx xxx xxx  mi dà un appuntamento"
             ],
             [
                 "__health__",
@@ -1341,7 +1369,7 @@
             ],
             [
                 "__training__",
-                "volevo spostare l'appuntamento"
+                "spostare l'appuntamento"
             ],
             [
                 "__training__",
@@ -1383,7 +1411,7 @@
         "appointment_cancel": [
             [
                 "__health__",
-                "volevo disdire l'appuntamento che ho per"
+                " disdire l'appuntamento che ho per"
             ],
             [
                 "__health__",
@@ -1403,7 +1431,7 @@
             ],
             [
                 "__health__",
-                " avrei un appuntamento con voi il iii xxx alle iii:iii e per il momento lo Volevo annullare "
+                " avrei un appuntamento con voi il iii xxx alle iii:iii e per il momento lo  annullare "
             ],
             [
                 "__health__",
@@ -1435,7 +1463,7 @@
             ],
             [
                 "__health__",
-                "ho un appuntamento per la xxx xxx  domani alle xxx vorrei disdirlo"
+                "ho un appuntamento per la xxx xxx  domani alle xxx  disdirlo"
             ],
             [
                 "__health__",
@@ -1509,15 +1537,15 @@
             ],
             [
                 "__health__",
-                " volevo prendere un appuntamento per un preventivo"
+                "  prendere un appuntamento per un preventivo"
             ],
             [
                 "__health__",
-                "Io vorrei sapere Intanto un preventivo per xxx volevo sapere che cosa si spende "
+                "Io  sapere Intanto un preventivo per xxx  sapere che cosa si spende "
             ],
             [
                 "__health__",
-                " volevo un preventivo per la xxx di un xxx e se possibile essere ricontattato xxx almeno per un preventivo prima possibile "
+                "  un preventivo per la xxx di un xxx e se possibile essere ricontattato xxx almeno per un preventivo prima possibile "
             ],
             [
                 "__training__",
@@ -1562,8 +1590,12 @@
         ],
         "opening_time": [
             [
+                "__booking__",
+                "siete aperti"
+            ],
+            [
                 "__health__",
-                "Vorrei sapere gli orari dello studio"
+                " sapere gli orari dello studio"
             ],
             [
                 "__booking__",
@@ -1579,15 +1611,15 @@
             ],
             [
                 "__health__",
-                "Vorrei sapere gli orari"
+                " sapere gli orari"
             ],
             [
                 "__health__",
-                "volevo sapere gli orari in cui è aperto"
+                " sapere gli orari in cui è aperto"
             ],
             [
                 "__health__",
-                "volevo sapere gli orari di chiusura e apertura"
+                " sapere gli orari di chiusura e apertura"
             ],
             [
                 "__training__",
@@ -1627,7 +1659,7 @@
             ],
             [
                 "__training__",
-                "vorrei sapere gli orari"
+                " sapere gli orari"
             ]
         ],
         "truncated": [
@@ -1641,6 +1673,19 @@
             ]
         ],
         "nothing": [
+            [
+                "__firm__",
+                "la banca non accetta di farmi accollare il mutuo"
+            ],
+            [
+                "__booking__",
+                "ho sbagliato ordine posso annullarlo"
+            ],
+            [
+                "__health__",
+                " ho fatto una protesi dentale una dentiera nuova e adesso mi trovo che è venuto via un dente nella parte superiore più avrei da registrare gli agganci della parte inferiore"
+            ],
+
             [
                 "__health__",
                 "Buongiorno Sono xxx xxx e so che mi hanno chiamato ma io purtroppo non ho non ho risposto adesso sono disponibile Grazie"
@@ -1667,19 +1712,19 @@
             ],
             [
                 "__booking__",
-                "volevo sapere a che ora era l'ordine di xxx xxx"
+                " sapere a che ora era l'ordine di xxx xxx"
             ],
             [
                 "__booking__",
-                "devo cambiare l'orario della prenotazione che è tagliato avete messo iii mentre Volevo prenotare iii"
+                "devo cambiare l'orario della prenotazione che è tagliato avete messo iii mentre  prenotare iii"
             ],
             [
                 "__booking__",
-                "vorrei confermare l'ordine di fatto da xxx xxx €iii,ii te possibile vorremmo ritirare alle iii:iii"
+                " confermare l'ordine di fatto da xxx xxx €iii,ii te possibile vorremmo ritirare alle iii:iii"
             ],
             [
                 "__firm__",
-                "Sì Buongiorno sono xxx xxx Volevo sapere se per caso la xxx fosse riuscita a mettersi in contatto con la xxx di xxx le lascio comunque il mio numero iii iii iii iii Grazie"
+                "Sì Buongiorno sono xxx xxx  sapere se per caso la xxx fosse riuscita a mettersi in contatto con la xxx di xxx le lascio comunque il mio numero iii iii iii iii Grazie"
             ],
             [
                 "__booking__",
@@ -1687,15 +1732,15 @@
             ],
             [
                 "__firm__",
-                "Buongiorno sono xxx Volevo sapere se per questo pomeriggio mi può fare la carta do alle d'affitto per la xx perché mi ha telefonato che domani devo andare a prendere l'assegno perché non può fare il bonifico così gli porto direttamente la casa affitto annuale Grazie Buongiorno"
+                "Buongiorno sono xxx  sapere se per questo pomeriggio mi può fare la carta do alle d'affitto per la xx perché mi ha telefonato che domani devo andare a prendere l'assegno perché non può fare il bonifico così gli porto direttamente la casa affitto annuale Grazie Buongiorno"
             ],
             [
                 "__firm__",
-                "Buongiorno Sono a xxx di xxx xxx per l'atto dei signori xxx xxx e xxx volevo solo avvertire che il bonifico dovrebbe essere stato disposto Grazie"
+                "Buongiorno Sono a xxx di xxx xxx per l'atto dei signori xxx xxx e xxx  solo avvertire che il bonifico dovrebbe essere stato disposto Grazie"
             ],
             [
                 "__booking__",
-                "xxx volevo sapere a che ora il mio ordine xxx xxx"
+                "xxx  sapere a che ora il mio ordine xxx xxx"
             ],
             [
                 "__firm__",
@@ -1715,7 +1760,7 @@
             ],
             [
                 "__booking__",
-                "Ho fatto un ordine a nome di xxx mi chiedo Volevo sapere se oggi consegna"
+                "Ho fatto un ordine a nome di xxx mi chiedo  sapere se oggi consegna"
             ],
             [
                 "__firm__",
@@ -1723,7 +1768,7 @@
             ],
             [
                 "__firm__",
-                "Allora xxx xxx Allora io ho ricevuto tutti i documenti e volevo dirle che metteremo alla delega che io darò a lei per la votazione per il prossimo presidente della xxx xxx io darei il voto sia uno che all'altro perché sono due persone molto pulite e anche a cui sta a cuore la xxx però Lascio a lei che è molto bene informato la xxx di mettere il mio xxx quindi la delega la metto"
+                "Allora xxx xxx Allora io ho ricevuto tutti i documenti e  dirle che metteremo alla delega che io darò a lei per la votazione per il prossimo presidente della xxx xxx io darei il voto sia uno che all'altro perché sono due persone molto pulite e anche a cui sta a cuore la xxx però Lascio a lei che è molto bene informato la xxx di mettere il mio xxx quindi la delega la metto"
             ],
             [
                 "__booking__",
@@ -1747,11 +1792,11 @@
             ],
             [
                 "__firm__",
-                "Buonasera sono xxx xxx xxx Volevo volevo contattarla per delle questioni xxx xxx xxx Arrivederci"
+                "Buonasera sono xxx xxx xxx   contattarla per delle questioni xxx xxx xxx Arrivederci"
             ],
             [
                 "__firm__",
-                "Buongiorno Sono la xxx xxx ho già inviato una mail al xxx con do la prima di Natale e non risposta vorrei capire quando potrò fare con YoYo"
+                "Buongiorno Sono la xxx xxx ho già inviato una mail al xxx con do la prima di Natale e non risposta  capire quando potrò fare con YoYo"
             ],
             [
                 "__firm__",
@@ -1771,7 +1816,7 @@
             ],
             [
                 "__firm__",
-                "abito nel condominio in via xxx xxx xxx Volevo sapere per l'acqua per il guasto d'acqua quando veniva il tecnico e poi Bisognerebbe chiuderlo pure Grazie mille"
+                "abito nel condominio in via xxx xxx xxx  sapere per l'acqua per il guasto d'acqua quando veniva il tecnico e poi Bisognerebbe chiuderlo pure Grazie mille"
             ],
             [
                 "__firm__",
@@ -1783,7 +1828,7 @@
             ],
             [
                 "__health__",
-                "e buongiorno e sono la figlia di xxx xxx mi sono scordata di chiederti una cosa volevo sapere se mio papà siccome tengo dietro un po' i conti loro delle tutti i pagamenti che fanno se aveva già dato qualche acconto allo studio e se no mi potete dire Magari la prossima volta quanto deve portare o se ha già cominciato a portare qualcosina diciamo come acconto per il vostro servizio se mi potete dire qualcosa Così io magari per lunedì quando viene lì li faccio Le faccio portare qualcosina va bene grazie buongiorno"
+                "e buongiorno e sono la figlia di xxx xxx mi sono scordata di chiederti una cosa  sapere se mio papà siccome tengo dietro un po' i conti loro delle tutti i pagamenti che fanno se aveva già dato qualche acconto allo studio e se no mi potete dire Magari la prossima volta quanto deve portare o se ha già cominciato a portare qualcosina diciamo come acconto per il vostro servizio se mi potete dire qualcosa Così io magari per lunedì quando viene lì li faccio Le faccio portare qualcosina va bene grazie buongiorno"
             ],
             [
                 "__firm__",
@@ -1799,7 +1844,7 @@
             ],
             [
                 "__firm__",
-                "Allora buongiorno niente volevo chiamavo per quanto riguarda l'acqua allora dall'ultima volta che abbiamo avevano chiesto la lettura del contatore ho mandato tutto però fino adesso non ho ricevuto non so se non so se l'edificio al suo contatore Dove si regola tutti assieme o non so fino adesso non ho ricevuto nessuna bolletta dell'acqua con loro e sapere un po' come che funziona senza Per quanto riguarda l'acqua in modo da farmi preoccupare non avevo nessuna informazione Era per capire un po' a che punto è come funzionava La ringrazio e sono a vostra disposizione Buona giornata"
+                "Allora buongiorno niente  chiamavo per quanto riguarda l'acqua allora dall'ultima volta che abbiamo avevano chiesto la lettura del contatore ho mandato tutto però fino adesso non ho ricevuto non so se non so se l'edificio al suo contatore Dove si regola tutti assieme o non so fino adesso non ho ricevuto nessuna bolletta dell'acqua con loro e sapere un po' come che funziona senza Per quanto riguarda l'acqua in modo da farmi preoccupare non avevo nessuna informazione Era per capire un po' a che punto è come funzionava La ringrazio e sono a vostra disposizione Buona giornata"
             ],
             [
                 "__firm__", "Ciao xxx Scusami un po' male perché mi hanno appena tolto un dente e oggi la xxx di xxx Guarda purtroppo non so non so non succede mai ma mi sa che ho non ho più la xxx Ti ringrazio scusami ciao ciao"
@@ -1864,7 +1909,14 @@
             ]
         ],
         "reservation": [
-
+            [
+                "__booking__",
+                "mi serve sapere se posso prenotare per stasera"
+            ],
+            [
+                "__booking__",
+                " fare una prenotazione"
+            ],
             [
                 "__booking__",
                 "devo prenotare un tavolo"
@@ -1875,15 +1927,15 @@
             ],
             [
                 "__booking__",
-                "Vorrei prenotare un tavolo stasera alle ore iii per iii persone"
+                " prenotare un tavolo stasera alle ore iii per iii persone"
             ],
             [
                 "__booking__",
-                "Vorrei prenotare per le iii:iii per iii/iii persone nome xxx"
+                " prenotare per le iii:iii per iii/iii persone nome xxx"
             ],
             [
                 "__booking__",
-                "Vorrei prenotare un tavolo"
+                " prenotare un tavolo"
             ],
             [
                 "__booking__",
@@ -1895,7 +1947,7 @@
             ],
             [
                 "__booking__",
-                "Salve vorrei sapere se fosse disponibile un tavolo per iii per le iii"
+                "Salve  sapere se fosse disponibile un tavolo per iii per le iii"
             ],
             [
                 "__booking__",
@@ -1907,7 +1959,7 @@
             ],
             [
                 "__booking__",
-                "Volevo prenotare un tavolo per due persone"
+                " prenotare un tavolo per due persone"
             ],
             [
                 "__booking__",
@@ -1915,7 +1967,7 @@
             ],
             [
                 "__booking__",
-                "Vorrei prenotare un tavolo"
+                " prenotare un tavolo"
             ],
             [
                 "__booking__",
@@ -1947,7 +1999,7 @@
             ],
             [
                 "__booking__",
-                "vorrei prenoto"
+                " prenoto"
             ],
             [
                 "__booking__",
