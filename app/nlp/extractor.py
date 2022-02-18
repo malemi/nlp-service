@@ -1120,13 +1120,13 @@ class Extractor:
         token2index = dict((p, i) for i, p in enumerate(tokens))
         tokens, n_indexes, numbers = tokens2numbers(tokens, language)
 
-        extracted_time = Extractor.arrow_get(dateparser.parse(" ".join(tokens),
-                                             languages=[language],
-                                             settings={'RETURN_AS_TIMEZONE_AWARE': True})
-                            )
-        if extracted_time is not None and extracted_time.date() == arrow.utcnow().date():
-            self.logger.debug(f"Time extracted with a simple dateparser.parse: {extracted_time}")
-            return extracted_time, exact_time_timerange
+        # extracted_time = Extractor.arrow_get(dateparser.parse(" ".join(tokens),
+        #                                      languages=[language],
+        #                                      settings={'RETURN_AS_TIMEZONE_AWARE': True})
+        #                     )
+        # if extracted_time is not None and extracted_time.date() == arrow.utcnow().date():
+        #     self.logger.debug(f"Time extracted with a simple dateparser.parse: {extracted_time}")
+        #     return extracted_time, exact_time_timerange
 
         extracted_time, position = self._substitute_time_setters_dateparser(tokens=tokens,
                                                                             token2index=token2index,

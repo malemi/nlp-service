@@ -61,7 +61,7 @@ class Dictionary:
     def people_string_replace(self, language: str):
 
         d = {"it": {"quando persone":
-                        "4 persone", "per occupazione": "4 persone"},
+                        "4 persone", "per occupazione": "4 persone", "una persona": "1 persone"},
              "en": {"other people": "4 people", "poor people": "4 people", "or people": "4 people", "before people": "4 people"},
              "fr": {},
              "es": {}
@@ -277,7 +277,8 @@ class Dictionary:
                      timezone_str: str
                      ):
 
-        d = {"it": {"mattina": lambda: morning,
+        d = {"it": {"mattino": lambda: morning,
+                    "mattina": lambda: morning,
                     "a pranzo": lambda: lunch,
                     "per pranzo": lambda: lunch,
                     "pomeriggio": lambda: afternoon,
