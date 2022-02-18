@@ -357,7 +357,7 @@ class Extractor:
             for sector_sentence_list in intent_sector_sentence[intent]:
                 sector = sector_sentence_list[0]
                 sentence = sector_sentence_list[1]
-                print(f"intent {intent}, sector {sector}, sentence '{sentence}'")
+                # print(f"intent {intent}, sector {sector}, sentence '{sentence}'")
                 intent_sentences[intent] += 1
                 # If __training__ fill any sector but training
                 if sector != self.__training_sector:
@@ -404,7 +404,7 @@ class Extractor:
                     continue
                 #         P(s) = sector_sentences[sector] / total_sentences
                 p_sector = sector_sentences_count[sector] / total_sentences
-                print(f"sector_sentences_count[{sector}]: {sector_sentences_count[sector]}")
+                # print(f"sector_sentences_count[{sector}]: {sector_sentences_count[sector]}")
 
                 self.logger.debug(f"P(sector): P({sector}) = {p_sector}")
 
@@ -513,7 +513,7 @@ class Extractor:
                         if p > 0:
                             probabilities_list.setdefault(intent, []).append(p)
         probabilities = {}  # {intent: probability}
-        print(f"Probabilities list {probabilities_list}")
+        # print(f"Probabilities list {probabilities_list}")
         for intent, pl in probabilities_list.items():
             probabilities[intent] = 1.0 - Extractor.complementary_conjunction(pl)
 
@@ -1154,7 +1154,7 @@ class Extractor:
         elif len(numbers) == 3:
             self.logger.debug(f"Extractor.extract_hours_minutes: >=3 ({len(numbers)}) numbers after separator.")
             # "at two thirty seven => 37"
-            print(f"NUMBERS {numbers},  {token2index}")
+            self.logger.debug(f"NUMBERS {numbers},  {token2index}")
             if (token2index[str(numbers[1])] + 1 == token2index[str(numbers[2])] and
                     numbers[1] % 10 == 0 and 0 < numbers[2] < 10 and
                     20 < numbers[1] + numbers[2] < 60):
