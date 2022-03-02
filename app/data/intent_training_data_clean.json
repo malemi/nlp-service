@@ -184,6 +184,22 @@
         ],
         "callback": [
             [
+                "__health__",
+                "volevo sapere se"
+            ],
+            [
+                "__health__",
+                "potete chiamare questo numero iii iii iii"
+            ],
+            [
+                "__firm__",
+                "volevo sapere se"
+            ],
+            [
+                "__firm__",
+                "volevo sapere da voi"
+            ],
+            [
                 "__firm__",
                 "voglio parlare con"
             ],
@@ -784,7 +800,7 @@
                 "richiama quando puoi"
             ]
         ],
-        "pain": [ho di nuovo male,
+        "pain": [
             [
                 "__health__",
                 "ho di nuovo male xxx xxx xxx xxx il male c'è ancora"
@@ -993,6 +1009,30 @@
             ]
         ],
         "appointment_create": [
+            [
+                "__health__",
+                "dovrei prendere un appuntamento per"
+            ],
+            [
+                "__health__",
+                "quando posso venire"
+            ],
+            [
+                "__health__",
+                "ho bisogno di una visita"
+            ],
+            [
+                "__health__",
+                "quando avete posto vengo volentieri"
+            ],
+            [
+                "__health__",
+                "vorremmo prendere un appuntamento"
+            ],
+            [
+                "__training__",
+                "vorremmo prendo un appuntamento"
+            ],
             [
                 "__health__",
                 "prenotare un appuntamento"
@@ -1259,6 +1299,14 @@
             ]
         ],
         "appointment_reschedule": [
+            [
+                "__health__",
+                "devo rinviare a"
+            ],
+            [
+                "__health__",
+                "avevo l'appuntamento per il giorno iii alle iii:iii"
+            ],
             [
                 "__health__",
                 " spostare un appuntamento per goldini Maria eletta per problemi di lavoro"
@@ -1674,6 +1722,14 @@
         ],
         "nothing": [
             [
+                "__health__",
+                "bisogna parlare con un operatore"
+            ],
+            [
+                "__firm__",
+                "ho bisogno di alcune informazioni"
+            ],
+            [
                 "__firm__",
                 "la banca non accetta di farmi accollare il mutuo"
             ],
@@ -1909,6 +1965,14 @@
             ]
         ],
         "reservation": [
+            [
+                "__booking__",
+                "Vorrei prenotare un tavolo per iii persone per le iii:iii di stasera"
+            ],
+            [
+                "__booking__",
+                "prenotazione"
+            ],
             [
                 "__booking__",
                 "mi serve sapere se posso prenotare per stasera"

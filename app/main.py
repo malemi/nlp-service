@@ -77,6 +77,8 @@ class NlpRequest(BaseModel):
     extract_time_timerange: int = Field(30, description="When we extract time, the assigned time range (eg 'at five thirty' => (5,30,30) ie 5:30-6:00)")
     produce_calendar_links: bool = Field(False, description="Produce GOOGLE_CALENDAR_LINK, MS365_CALENDAR_LINK, OUTLOOK_CALENDAR_LINK")
     timezone_str: str = Field(description="Time zone.")
+    sector: str = Field(description="Sector of the business receiving the call (for INTENT extraction)")
+
 
 
 @app.get("/")
@@ -89,7 +91,7 @@ def extract_entities(request: NlpRequest = Body(...,
                                                 example={"text": "Mi chiamo Anna voglio prenotare un tavolo per due \
                                                                   persone domani alle 7 di sera",
                                                          "language": "it",
-                                                         "entity_types": ["FIRST_NAME", "DATETIME", "TIME", "PEOPLE_NUMBER"],
+                                                         "entity_types": ["FIRST_NAME", "DATETIME", "TIME", "PEOPLE_NUMBER", "INTENT"],
                                                          "detect_language": False,
                                                          "day_start_minutes": 0,
                                                          "day_start_hour": 11,
@@ -113,9 +115,9 @@ def extract_entities(request: NlpRequest = Body(...,
     """
 
     if not auth.is_valid:
-        logging.error(f"Unauthorized token: {auth.key}")
+        logger.error(f"Unauthorized token: {auth.key}")
         raise HTTPException(status_code=403, detail="Unauthorized")
-    logging.debug(f"request.text: {request.text}")
+    logger.info(f"request.text: {request.text}")
 
     # Atoms have problems with lists...
     if len(request.entity_types) == 1:
@@ -130,10 +132,11 @@ def extract_entities(request: NlpRequest = Body(...,
                                         detect_language=request.detect_language,
                                         day_start_hour=request.day_start_hour,
                                         day_start_minutes=request.day_start_minutes,
-                                        day_timerange=request.day_timerange
+                                        day_timerange=request.day_timerange,
+                                        sector=request.sector
                                         )
 
-    logging.info(f"nlp result: {result}")
+    logger.info(f"nlp result: {result}")
     if result["result"] is not None:
         return {"score": "1", "result": result["result"], "text": result["text"]}
     else:

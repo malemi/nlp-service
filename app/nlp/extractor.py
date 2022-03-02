@@ -85,7 +85,7 @@ class Extractor:
                                   "DATETIME",
                                   "TIME",
                                   "PEOPLE_NUMBER",
-                                  "URGENCY"}
+                                  "INTENT"}
 
         self.language_accepted = {
             'it',
@@ -147,7 +147,8 @@ class Extractor:
                          exact_time_timerange: Optional[int] = None,
                          am_pm: str = "",
                          timezone_str: Optional[str] = None,
-                         produce_calendar_links: bool = False
+                         produce_calendar_links: bool = False,
+                         sector: Optional[str] = None,
                          ) -> dict[str, Optional[dict]]:
         """
         * Set the language
@@ -192,9 +193,10 @@ class Extractor:
                                                  use_indicator=True)
             if extraction is not None:
                 result.update(extraction)
-        if "EXTRACT_INTENT" in entities_analyze:
+        if "INTENT" in entities_analyze:
             extraction = self.extract_intent(q=q,
-                                             language=language)
+                                             language=language,
+                                             sector=sector)
             if extraction is not None:
                 result.update(extraction)
         if "PEOPLE_NUMBER" in entities_analyze:
@@ -406,7 +408,7 @@ class Extractor:
                 p_sector = sector_sentences_count[sector] / total_sentences
                 # print(f"sector_sentences_count[{sector}]: {sector_sentences_count[sector]}")
 
-                self.logger.debug(f"P(sector): P({sector}) = {p_sector}")
+                # self.logger.debug(f"P(sector): P({sector}) = {p_sector}")
 
                 for ngram in all_ngrams:
 
@@ -497,6 +499,7 @@ class Extractor:
         :return:
         """
         n_ngrams = self.extract_ngrams(q=q, language=language)
+        self.logger.debug(f"extract_intent: ngrams: {n_ngrams}, {language}, {sector}")
         # When we encounter a positive in the n-grams set this increases
         # the probability that the intent must be considered.
         # Specifically, as usual
@@ -517,7 +520,9 @@ class Extractor:
         for intent, pl in probabilities_list.items():
             probabilities[intent] = 1.0 - Extractor.complementary_conjunction(pl)
 
-        return probabilities
+        probabilities = list({k: v for k, v in sorted(probabilities.items(), key=lambda item: item[1], reverse=True) if v > 0.2}.keys())[:2]
+
+        return {"intent": probabilities}
 
     def extract_first_name(self, q: str, language: str, use_indicator: bool=False) -> Optional[dict]:
         """

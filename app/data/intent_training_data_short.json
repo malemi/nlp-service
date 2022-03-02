@@ -184,6 +184,38 @@
         ],
         "callback": [
             [
+                "__health__",
+                "dovremmo parlare un attimo"
+            ],
+            [
+                "__training__",
+                "mi richiami appena possibile"
+            ],
+            [
+                "__health__",
+                "volevo sapere se"
+            ],
+            [
+                "__health__",
+                "potete chiamare questo numero iii iii iii"
+            ],
+            [
+                "__firm__",
+                "se mi richiama te"
+            ],
+            [
+                "__firm__",
+                "volevo sapere se"
+            ],
+            [
+                "__firm__",
+                "volevo sapere da voi"
+            ],
+            [
+                "__firm__",
+                "mi ricontatti"
+            ],
+            [
                 "__firm__",
                 "ho bisogno di parlare un attimo con xxx vorrei parlarne prima con lei"
             ],
@@ -987,6 +1019,30 @@
         "appointment_create": [
             [
                 "__health__",
+                "dovrei prendere un appuntamento per"
+            ],
+            [
+                "__health__",
+                "quando posso venire"
+            ],
+            [
+                "__health__",
+                "ho bisogno di una visita"
+            ],
+            [
+                "__health__",
+                "quando avete posto vengo volentieri"
+            ],
+            [
+                "__health__",
+                "vorremmo prendere un appuntamento"
+            ],
+            [
+                "__training__",
+                "vorremmo prendo un appuntamento"
+            ],
+            [
+                "__health__",
                 "mi serviva un appuntamento xxx aspetto la telefonata per l'appuntamento"
             ],
             [
@@ -1241,7 +1297,23 @@
         "appointment_reschedule": [
             [
                 "__health__",
-                "sdovrei spostare l'appuntamento di venerdì Un po' prima"
+                "volevo cambiare l'appuntamento"
+            ],
+            [
+                "__health__",
+                "devo rinviare a"
+            ],
+            [
+                "__health__",
+                "avevo l'appuntamento per il giorno iii alle iii:iii"
+            ],
+            [
+                "__health__",
+                "dovevo spostare un appuntamento"
+            ],
+            [
+                "__health__",
+                "dovrei spostare l'appuntamento xxx xxx xxx po' prima"
             ],
             [
                 "__health__",
@@ -1505,6 +1577,10 @@
         "ask_quotation": [
             [
                 "__health__",
+                "preventivo"
+            ],
+            [
+                "__health__",
                 "mi sono dimenticato di chiedere quanto costa "
             ],
             [
@@ -1687,6 +1763,14 @@
             ]
         ],
         "reservation": [
+            [
+                "__booking__",
+                "Vorrei prenotare un tavolo per iii persone per le iii:iii di stasera"
+            ],
+            [
+                "__booking__",
+                "prenotazione"
+            ],
             [
                 "__booking__",
                 "Vorrei prenotare un tavolo per iii per le iii di stasera"

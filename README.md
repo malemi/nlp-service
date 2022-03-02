@@ -61,6 +61,15 @@ KEY=simple_key
 curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/"
 ```
 
+Intent:
+```bash
+curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "Buonasera mi chiamo leoni Loretta sono una vostra cliente sono in attesa di fare un impianto per per 4 molare che devo togliere però mi è saltata via una violazione da parte di quelli che devo togliere e non ho ancora l appuntamento qualcuno seri problemi di cuore all ospedale non vuole chiamare per venire a fare la terza la terza otturazione rosticciana chiedere l intervento il mio numero è 329 31 51 934 Grazie",  "language": "it", "entity_types": ["INTENT"], "day_start_hour": 12 , "timezone_str": "Europe/Rome", "sector": "__health__"}'
+```
+
+```json
+{"score":"1","result":{"intent":["callback","appointment_create"]},"text":"Extraction of entities worked"}
+```
+
 Uso di `day_start_hour`:
 ```bash
 curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "domani alle 11:30",  "language": "it", "entity_types": ["DATETIME"], "day_start_hour": 12 , "timezone_str": "Europe/Rome"}'
