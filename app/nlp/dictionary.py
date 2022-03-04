@@ -253,6 +253,16 @@ class Dictionary:
 
         return d[language]
 
+    #TODO
+    def preposition(self, language: str):
+        d = {"it": {"di", "a", "da", "in", "con", "su", "per", "tra", "fra"},
+             "en": {"for", "from"},
+             "fr": {"dw"},
+             "es": {"de"}
+             }
+
+        return d[language]
+
     def day_time_separator(self, language: str):
         """
         If composed by more than 1 word (eg Spanish "a las"), it must be
@@ -353,17 +363,17 @@ class Dictionary:
 
         return d[language]
 
-        # FIRST_NAME
+    # FIRST_NAME
     def first_name_indicators(self, language: str) -> Dict:
         """
         Eg: "This is Alemi Mario" => this_is can have a number +2 index later
         :param language:
         :return:
         """
-        d = {"it": {"chiamo": 2, "nome": 3, "sono": 2, "parla": 2},
-             "en": {"name": 2, "speaking": -2, "this_is": 2},
-             "fr": {"c_est": 3, "nom": 3, "au_téléphone": -3, "suis": 2, "m_appelle": 2, "mappelle": 2, "appelle": 2, "à_l_appareil": -3},
-             "es": {"llamo": 2, "nombre": 2, "soy": 2, "habla": 2}
+        d = {"it": {"chiamo": 2, "nome": 2, "sono": 1},
+             "en": {"name": 3, "speaking": -2, "this_is": 1},
+             "fr": {"c_est": 2, "nom": 2, "au_téléphone": -2, "suis": 1, "m_appelle": 1, "mappelle": 1, "appelle": 1, "à_l_appareil": -1},
+             "es": {"llamo": 2, "nombre": 2, "soy": 1, "habla": 1}
              }
 
         return d[language]

@@ -31,8 +31,12 @@ logger.addHandler(ch)
 secret_key = config(option='API_KEY', cast=str)
 host = config(option='HOST', cast=str)
 port = config(option='PORT', cast=str)
+name_file_prefix = config(option='NAME_FILE_PREFIX', cast=str)
+intent_training_data = config(option='INTENT_TRAINING_DATA', cast=str)
 
-extractor = Extractor(logger_level=logger_level)
+extractor = Extractor(logger_level=logger_level,
+                      name_file_prefix=name_file_prefix,
+                      intent_training_data=intent_training_data)
 
 app = FastAPI()
 
@@ -86,7 +90,8 @@ def read_root():
     return {"service": "on"}
 
 
-@app.get("/extract/")  # post because it changes variables
+@app.get("/extract/")
+@app.get("/extract")
 def extract_entities(request: NlpRequest = Body(...,
                                                 example={"text": "Mi chiamo Anna voglio prenotare un tavolo per due \
                                                                   persone domani alle 7 di sera",
