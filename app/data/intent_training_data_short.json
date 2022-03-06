@@ -21,7 +21,7 @@
         "urgency": [
             [
                 "__firm__",
-                "appena possibile"
+                "appena_possibile"
             ],
             [
                 "__firm__",
@@ -41,7 +41,7 @@
             ],
             [
                 "__health__",
-                "subito urgente "
+                "subito xxx xxx xxx urgente "
             ],
             [
                 "__health__",
@@ -49,7 +49,7 @@
             ],
             [
                 "__firm__",
-                "quanto prima"
+                "quanto_prima"
             ],
             [
                 "__booking__",
@@ -57,7 +57,7 @@
             ],
             [
                 "__booking__",
-                "il prima possibile"
+                "il_prima_possibile"
             ],
             [
                 "__firm__",
@@ -65,7 +65,7 @@
             ],
             [
                 "__health__",
-                "  di xxx urgente"
+                "urgente"
             ],
             [
                 "__firm__",
@@ -73,35 +73,39 @@
             ],
             [
                 "__health__",
-                "il prima possibile "
+                "il_prima_possibile "
             ],
             [
                 "__firm__",
-                "mi_richiama appena possibile"
+                "mi richiama appena_possibile"
             ],
             [
                 "__firm__",
-                "appena potete chiamate"
+                "appena_potete"
             ],
             [
                 "__health__",
-                "Diciamo urgente"
+                "urgente"
             ],
             [
                 "__health__",
-                " prima possibile"
+                "prima_possibile"
             ],
             [
                 "__health__",
-                "il più presto possibile"
+                "più_presto_possibile"
             ],
             [
                 "__health__",
-                "avrei un urgenza"
+                "urgenza"
             ],
             [
                 "__health__",
-                " abbastanza anche molto urgente"
+                " abbastanza urgente"
+            ],
+            [
+                "__training__",
+                " molto urgente"
             ],
             [
                 "__health__",
@@ -117,11 +121,11 @@
             ],
             [
                 "__training__",
-                "con urgenza"
+                "con_urgenza"
             ],
             [
                 "__training__",
-                "il prima possibile"
+                "il_prima_possibile"
             ],
             [
                 "__training__",
@@ -129,11 +133,11 @@
             ],
             [
                 "__training__",
-                "più presto possibile"
+                "più_presto_possibile"
             ],
             [
                 "__training__",
-                "senza indugio"
+                "senza_indugio"
             ],
             [
                 "__training__",
@@ -141,7 +145,7 @@
             ],
             [
                 "__training__",
-                "in fretta"
+                "in_fretta"
             ],
             [
                 "__training__",
@@ -149,55 +153,63 @@
             ],
             [
                 "__training__",
-                "senza ritardo"
+                "senza_ritardo"
             ]
         ],
         "not_urgency": [
             [
-                "__firm__",
-                "non è nessuna cosa urgente"
+                "__training__",
+                "non_è_urgente"
             ],
             [
                 "__firm__",
-                "non è una cosa urgente"
+                "non_è_nessuna_cosa_urgente"
+            ],
+            [
+                "__firm__",
+                "non_è_cosa_urgente"
             ],
             [
                 "__health__",
-                "non è un'urgenza"
+                "non_è_urgenza"
             ],
             [
                 "__firm__",
-                "non è un'urgenza"
+                "non_è_urgenza"
             ],
             [
                 "__training__",
-                "con calma"
+                "con_calma"
             ],
             [
                 "__training__",
-                "senza fretta"
+                "senza_fretta"
             ],
             [
                 "__training__",
-                "quando potete"
+                "quando_potete"
             ],
             [
                 "__training__",
-                "quando puoi"
+                "quando_puoi"
+            ],
+            [
+                "__training__",
+                "quando_possibile"
             ]
         ],
         "callback": [
             [
                 "__health__",
-                " parlare un attimo"
+                "parlare un attimo"
             ],
             [
                 "__training__",
-                "mi_richiami appena possibile"
+                "mi richiami"
             ],
             [
                 "__health__",
-                " sapere se"
+                "sapere se"
             ],
             [
                 "__health__",
@@ -205,23 +217,23 @@
             ],
             [
                 "__firm__",
-                "se mi_richiama te"
+                "se mi richiamate"
             ],
             [
                 "__firm__",
-                " sapere se"
+                "sapere se"
             ],
             [
                 "__firm__",
-                " sapere da voi"
+                "sapere da voi"
             ],
             [
                 "__firm__",
-                "mi_ricontatti"
+                "mi ricontatti"
             ],
             [
                 "__firm__",
-                " di parlare con xxx  parlarne con"
+                "di parlare con xxx  parlarne con"
             ],
             [
                 "__health__",
@@ -233,7 +245,7 @@
             ],
             [
                 "__health__",
-                "aspetto  la telefonata"
+                "aspetto la telefonata"
             ],
             [
                 "__firm__",
@@ -249,7 +261,7 @@
             ],
             [
                 "__health__",
-                "potrei parlare o con xxx con la xxx"
+                "potrei parlare con"
             ],
             [
                 "__health__",
@@ -257,19 +269,19 @@
             ],
             [
                 "__health__",
-                "mi_può richiamare per piacere"
+                "mi può richiamare per piacere"
             ],
             [
                 "__health__",
-                "Se mi_può chiamare al iii iii iii iii"
+                "Se mi può chiamare al iii iii iii iii"
             ],
             [
                 "__health__",
-                " parlare con xxx"
+                "parlare con xxx"
             ],
             [
                 "__health__",
-                " di parlare con xxx se qualcuno mi_può contattare al iii iii iii"
+                "di parlare con xxx se qualcuno mi_può contattare al iii iii iii"
             ],
             [
                 "__health__",
@@ -277,7 +289,7 @@
             ],
             [
                 "__health__",
-                "se mi_vuole richiamare a questo numero"
+                "se mi vuole richiamare_a questo numero"
             ],
             [
                 "__firm__",
@@ -293,7 +305,7 @@
             ],
             [
                 "__health__",
-                "se mi_chiamate così ci mettiamo d'accordo"
+                "se mi chiamate così ci mettiamo d'accordo"
             ],
             [
                 "__health__",
@@ -301,7 +313,7 @@
             ],
             [
                 "__health__",
-                "se mi_puoi richiamare"
+                "se mi puoi richiamare"
             ],
             [
                 "__firm__",
@@ -313,7 +325,7 @@
             ],
             [
                 "__firm__",
-                "mi_può richiamare"
+                "mi può richiamare"
             ],
             [
                 "__health__",
@@ -321,7 +333,7 @@
             ],
             [
                 "__health__",
-                "se mi_dite qualcosa"
+                "se mi dite qualcosa"
             ],
             [
                 "__health__",
@@ -333,7 +345,7 @@
             ],
             [
                 "__health__",
-                "mi_chiama subito"
+                "mi chiama subito"
             ],
             [
                 "__health__",
@@ -341,11 +353,11 @@
             ],
             [
                 "__firm__",
-                "appena può mi_diciamo un attimo e ci aggiorniamo"
+                "appena può ci aggiorniamo"
             ],
             [
                 "__firm__",
-                " parlare col xxx"
+                " parlare col"
             ],
             [
                 "__firm__",
@@ -361,15 +373,15 @@
             ],
             [
                 "__health__",
-                "mi_puoi richiamare quando puoi"
+                "mi puoi richiamare quando puoi"
             ],
             [
                 "__health__",
-                "se riuscite gentilmente se mi_ricontatta"
+                "se riuscite gentilmente se mi ricontatta"
             ],
             [
                 "__firm__",
-                "Digli a xxx di chiamarmi alle iii"
+                "Digli_a xxx di chiamarmi alle iii"
             ],
             [
                 "__health__",
@@ -377,31 +389,39 @@
             ],
             [
                 "__firm__",
-                " parlare con xxx mi_dici richiamarmi"
+                "parlare con"
+            ],
+            [
+                "__training__",
+                "gli_dici richiamarmi"
             ],
             [
                 "__health__",
-                " parlare con"
+                "parlare con"
             ],
             [
                 "__health__",
-                "mi_contattate"
+                "mi contattate"
             ],
             [
                 "__health__",
                 "Desidero essere contattato per"
             ],
             [
+                "__training__",
+                "Desidero essere contattata per"
+            ],
+            [
                 "__booking__",
-                " parlare urgentemente con"
+                "parlare urgentemente con"
             ],
             [
                 "__health__",
-                " se possibilmente mi_fa richiamare"
+                "se possibilmente mi_fa richiamare"
             ],
             [
                 "__firm__",
-                "se mi_può chiamare "
+                "se mi può chiamare "
             ],
             [
                 "__firm__",
@@ -413,7 +433,7 @@
             ],
             [
                 "__firm__",
-                "mi_fa sapere per cortesia"
+                "mi fa sapere per cortesia"
             ],
             [
                 "__health__",
@@ -421,7 +441,7 @@
             ],
             [
                 "__health__",
-                "se ci date un feedback anche mandandoci un'email a @@@"
+                "se ci date un feedback anche mandandoci un'email @@@"
             ],
             [
                 "__health__",
@@ -441,47 +461,47 @@
             ],
             [
                 "__health__",
-                " mi_fa sapere qualcosa"
+                " mi fa sapere qualcosa"
             ],
             [
                 "__firm__",
-                "avrei necessità di parlare con  "
+                "avrei necessità di parlare con"
             ],
             [
                 "__health__",
-                "Se mi_potete richiamare al iii iii iii iii"
+                "Se mi potete richiamare al iii iii iii iii"
             ],
             [
                 "__firm__",
-                "mi_fa Telefonare"
+                "mi fa Telefonare"
             ],
             [
                 "__health__",
-                "mi_potete ricontattare per favore"
+                "mi potete ricontattare per favore"
             ],
             [
                 "__firm__",
-                "mi_può fare contattare al iii iii iii iii"
+                "mi può fare contattare al iii iii iii iii"
             ],
             [
                 "__health__",
-                " essere contattata iii iii iii iii"
+                "essere contattata iii iii iii iii"
             ],
             [
                 "__health__",
-                " se potessi contattarmi"
+                "se potessi contattarmi"
             ],
             [
                 "__firm__",
-                " fare due chiacchiere con "
+                "fare due chiacchiere con"
             ],
             [
                 "__firm__",
-                " di parlarle"
+                "di parlarle"
             ],
             [
                 "__training__",
-                "mi_richiama appena possibile"
+                "mi richiama appena possibile"
             ],
             [
                 "__training__",
@@ -489,7 +509,7 @@
             ],
             [
                 "__health__",
-                "mi_potete chiamare"
+                "mi potete chiamare"
             ],
             [
                 "__firm__",
@@ -501,15 +521,15 @@
             ],
             [
                 "__health__",
-                "mi_chiami"
+                "mi chiami"
             ],
             [
                 "__health__",
-                " di parlare con"
+                "di parlare con"
             ],
             [
                 "__firm__",
-                "mi_faccia sapere"
+                "mi faccia sapere"
             ],
             [
                 "__firm__",
@@ -521,7 +541,7 @@
             ],
             [
                 "__health__",
-                "mi_volete richiamare"
+                "mi volete richiamare"
             ],
             [
                 "__training__",
@@ -533,7 +553,7 @@
             ],
             [
                 "__firm__",
-                "se mi_puoi richiamare iii iii iii"
+                "richiamare iii iii iii"
             ],
             [
                 "__health__",
@@ -541,15 +561,15 @@
             ],
             [
                 "__firm__",
-                "  parlare con"
+                "parlare con"
             ],
             [
                 "__health__",
-                " chiamami perché non rispondi al telefono"
+                "chiamami"
             ],
             [
                 "__health__",
-                "  parlare un attimo"
+                "parlare un attimo"
             ],
             [
                 "__health__",
@@ -561,15 +581,15 @@
             ],
             [
                 "__health__",
-                "  di essere ricontattata"
+                "di essere ricontattata"
             ],
             [
                 "__training__",
-                " il mio numero di telefono è iii iii iii iii"
+                "il mio numero di telefono è iii iii iii iii"
             ],
             [
                 "__health__",
-                " di parlare con"
+                "di parlare con"
             ],
             [
                 "__health__",
@@ -589,11 +609,23 @@
             ],
             [
                 "__health__",
-                "non mi_avete ancora risposto grazie"
+                "non_mi_avete ancora risposto grazie"
+            ],
+            [
+                "__training__",
+                "non_avete ancora risposto grazie"
             ],
             [
                 "__health__",
-                " di essere chiamato"
+                "non_avete risposto grazie"
+            ],
+            [
+                "__health__",
+                "di essere chiamato"
+            ],
+            [
+                "__training__",
+                "di essere chiamata"
             ],
             [
                 "__health__",
@@ -601,7 +633,7 @@
             ],
             [
                 "__health__",
-                "ditemi voi come  fare"
+                "ditemi voi"
             ],
             [
                 "__health__",
@@ -617,11 +649,15 @@
             ],
             [
                 "__health__",
-                "se mi_puoi richiamare al iii iii iii iii"
+                "se mi puoi richiamare al iii iii iii iii"
             ],
             [
                 "__health__",
-                "Quando hai un attimo chiamami che ti  parlare"
+                "chiamami"
+            ],
+            [
+                "__health__",
+                "ti devo parlare"
             ],
             [
                 "__health__",
@@ -629,15 +665,19 @@
             ],
             [
                 "__health__",
-                "appena riuscito a contattarmi "
+                "appena riuscito_a contattarmi "
             ],
             [
                 "__training__",
-                "appena riuscite a contattarmi "
+                "appena riuscite_a contattarmi "
             ],
             [
                 "__health__",
-                "Atten di essere ricontattata"
+                "Attendo di essere ricontattata"
+            ],
+            [
+                "__training__",
+                "Attendo_di essere ricontattato"
             ],
             [
                 "__training__",
@@ -645,11 +685,11 @@
             ],
             [
                 "__health__",
-                "  di parlarti Chiamami"
+                "di parlarti xxx xxx xxx Chiamami"
             ],
             [
                 "__health__",
-                "se mi_può chiamare iii iii iii iii "
+                "se mi può chiamare iii iii iii iii "
             ],
             [
                 "__health__",
@@ -665,11 +705,15 @@
             ],
             [
                 "__training__",
-                " di essere contattato"
+                "essere contattato"
+            ],
+            [
+                "__training__",
+                "essere contattata"
             ],
             [
                 "__firm__",
-                "se mi_può richiamare al numero iii iii iii iii"
+                "richiamare_a numero iii iii iii iii"
             ],
             [
                 "__health__",
@@ -677,7 +721,7 @@
             ],
             [
                 "__health__",
-                "Potresti richiamarmi per favore al  iii iii iii iii"
+                "richiamarmi per favore al  iii iii iii iii"
             ],
             [
                 "__health__",
@@ -689,27 +733,27 @@
             ],
             [
                 "__health__",
-                "il numero di telefono e iii iii "
+                "il numero di telefono è iii iii "
             ],
             [
                 "__health__",
-                "il mio numero di cellulare è  iii iii iii iii Attendo risposta"
+                "il mio numero di cellulare è iii iii iii iii Attendo risposta"
             ],
             [
                 "__health__",
-                "mi_fai sapere"
+                "mi fai sapere"
             ],
             [
                 "__health__",
-                "mi_puoi richiamare appena possibile"
+                "mi puoi richiamare appena possibile"
             ],
             [
                 "__health__",
-                "se mi_potete richiamare"
+                "se mi potete richiamare"
             ],
             [
                 "__health__",
-                "se mi_potete confermare mi_fa una cortesia"
+                "se mi potete confermare mi_fa una cortesia"
             ],
             [
                 "__health__",
@@ -721,7 +765,11 @@
             ],
             [
                 "__health__",
-                "Mi_chiami mi_dice qualcosa voi"
+                "Mi chiami"
+            ],
+            [
+                "__training__",
+                "mi_fa sapere"
             ],
             [
                 "__health__",
@@ -729,27 +777,27 @@
             ],
             [
                 "__health__",
-                "se ci riesci a chiamare"
+                "se ci riesci_a chiamare"
             ],
             [
                 "__training__",
-                "se riesci a chiamare"
+                "se riesci_a chiamare"
             ],
             [
                 "__firm__",
-                "se mi_può chiamare"
+                "se mi può chiamare"
             ],
             [
                 "__health__",
-                "  parlare con"
+                "parlare con"
             ],
             [
                 "__health__",
-                " mio numero di cellulare è questo iii iii iii"
+                "mio numero di cellulare è questo iii iii iii"
             ],
             [
                 "__health__",
-                "se riuscite a richiamarmi"
+                "se riuscite_a richiamarmi"
             ],
             [
                 "__health__",
@@ -757,7 +805,7 @@
             ],
             [
                 "__health__",
-                "se mi_puoi chiamare"
+                "se mi puoi chiamare"
             ],
             [
                 "__health__",
@@ -765,7 +813,7 @@
             ],
             [
                 "__health__",
-                "  di essere chiamato "
+                "di essere chiamato "
             ],
             [
                 "__firm__",
@@ -777,15 +825,15 @@
             ],
             [
                 "__firm__",
-                "Atten una sua risposta"
+                "Attendo una sua risposta"
             ],
             [
                 "__firm__",
-                "mi_scriva"
+                "mi scriva"
             ],
             [
                 "__firm__",
-                " Gentilmente puoi chiamarmi al iii iii iii iii "
+                "puoi chiamarmi al iii iii iii iii "
             ],
             [
                 "__firm__",
@@ -809,23 +857,27 @@
             ],
             [
                 "__training__",
-                "mi_può richiamare al iii iii iii iii"
+                "mi può richiamare al iii iii iii iii"
             ],
             [
                 "__firm__",
-                " di parlare con"
+                "di parlare con"
             ],
             [
                 "__firm__",
-                "  di parlare col"
+                "di parlare col"
             ],
             [
                 "__firm__",
-                " fammi sapere Ci sentiamo dopo"
+                "fammi sapere"
+            ],
+            [
+                "__training__",
+                " Ci sentiamo dopo"
             ],
             [
                 "__firm__",
-                " parlarne con"
+                "parlare con"
             ],
             [
                 "__training__",
@@ -869,7 +921,7 @@
             ],
             [
                 "__health__",
-                " parlare con qualcuno"
+                "parlare con qualcuno"
             ],
             [
                 "__training__",
@@ -883,19 +935,19 @@
             ],
             [
                 "__health__",
-                "mi_fa un male cane che"
+                "fa_male cane che"
             ],
             [
                 "__health__",
-                "che mi_fa male"
+                "fa_male"
             ],
             [
                 "__health__",
-                "gli fa male xxx gli fa male tutto xxx ha dolore dappertutto"
+                "gli fa_male xxx gli fa male tutto xxx ha dolore dappertutto"
             ],
             [
                 "__health__",
-                "mi_fa male"
+                "mi_fa_male"
             ],
             [
                 "__health__",
@@ -903,19 +955,23 @@
             ],
             [
                 "__health__",
-                "mi_fa molto male"
+                "mi_fa_molto_male"
             ],
             [
                 "__health__",
-                "ho del male "
+                "ho_del_male "
+            ],
+            [
+                "__training__",
+                "ho_male "
             ],
             [
                 "__health__",
-                "perché mi_fa male"
+                "mi_fa_male"
             ],
             [
                 "__health__",
-                "perché ho male xxx per calmare il dolore"
+                "ho_male xxx per_calmare il dolore"
             ],
             [
                 "__health__",
@@ -923,63 +979,75 @@
             ],
             [
                 "__health__",
-                "perché ho male a "
+                "ho_male"
             ],
             [
                 "__health__",
-                " ma non sto bene"
+                "non_sto_bene"
             ],
             [
                 "__health__",
-                "con un dolore forte xxx  sta dando un dolore lancinante xxx è da stanotte che sta male"
+                "con un dolore forte xxx  sta dando un dolore lancinante xxx è da stanotte che sta_male"
             ],
             [
                 "__health__",
-                "che ha male xxx ma un dolore che non sa dove stare xxx non gli passa il dolore"
+                "che ha_male xxx ma un dolore che non sa dove stare xxx non gli_passa il dolore"
             ],
             [
                 "__health__",
-                "la notte non sono stata bene"
+                "non_sono_stata_bene"
+            ],
+            [
+                "__training__",
+                "non_sono_stato_bene"
+            ],
+            [
+                "__training__",
+                "non_sto_bene"
+            ],
+            [
+                "__training__",
+                "stavo_male"
             ],
             [
                 "__health__",
-                "perché ci ho mal xxx enorme grazie"
+                "ci_ho_male"
             ],
             [
                 "__health__",
-                "ho male a "
+                "ho_male"
             ],
             [
                 "__health__",
-                "Ho male "
+                "Ho_male"
             ],
             [
                 "__training__",
-                "fa male"
+                "fa_male"
             ],
             [
                 "__training__",
-                "fa malissimo"
+                "fa_malissimo"
             ],
             [
                 "__training__",
-                "ho dolore pazzesco"
+                "ho_dolore pazzesco"
             ],
             [
                 "__training__",
-                "ho delle fitte"
+                "ho_fitte"
             ],
             [
                 "__training__",
-                "sto male"
+                "sto_male"
             ],
             [
                 "__training__",
-                "ha delle fitte"
+                "ha_fitte"
             ],
             [
                 "__training__",
-                "dolore acuto"
+                "dolore_acuto"
             ],
             [
                 "__training__",
@@ -987,11 +1055,11 @@
             ],
             [
                 "__training__",
-                "sto soffrendo"
+                "sto_soffrendo"
             ],
             [
                 "__training__",
-                "sto malissimo"
+                "sto_malissimo"
             ]
         ],
         "appointment_forgotten": [
@@ -1005,11 +1073,11 @@
             ],
             [
                 "__health__",
-                "non mi_ricordo più a che ora"
+                "non mi ricordo più a_che ora"
             ],
             [
                 "__health__",
-                "non mi_ricordo l'orario"
+                "non mi ricordo l'orario"
             ],
             [
                 "__health__",
@@ -1021,7 +1089,7 @@
             ],
             [
                 "__health__",
-                "mi_può dare la conferma se mi_ricordo bene"
+                "mi può dare la conferma se mi ricordo bene"
             ],
             [
                 "__health__",
@@ -1029,7 +1097,7 @@
             ],
             [
                 "__health__",
-                " avevo appuntamento per oggi ma non mi_ricordo che ora"
+                " avevo appuntamento per oggi ma non mi ricordo che ora"
             ],
             [
                 "__health__",
@@ -1041,11 +1109,15 @@
             ],
             [
                 "__health__",
-                " sapere oggi a che ora ho l'appuntamento"
+                " sapere oggi a_che ora ho l'appuntamento"
             ],
             [
                 "__training__",
                 "dimenticato l'orario dell'appuntamento"
+            ],
+            [
+                "__training__",
+                "dimenticata l'orario dell'appuntamento"
             ],
             [
                 "__training__",
@@ -1057,7 +1129,15 @@
             ],
             [
                 "__training__",
+                "scordata quando era l'appuntamento"
+            ],
+            [
+                "__training__",
                 "scordato quando  venire"
+            ],
+            [
+                "__training__",
+                "scordata quando  venire"
             ],
             [
                 "__training__",
@@ -1069,7 +1149,7 @@
             ],
             [
                 "__training__",
-                "non mi_ricordo a che ora era"
+                "non mi ricordo a_che ora era"
             ],
             [
                 "__training__",
@@ -1077,7 +1157,7 @@
             ],
             [
                 "__training__",
-                "mi_potete confermare l'orario"
+                "mi potete confermare l'orario"
             ],
             [
                 "__training__",
@@ -1251,7 +1331,7 @@
             ],
             [
                 "__health__",
-                " prendere un appuntamento perché"
+                " prendere un appuntamento"
             ],
             [
                 "__health__",
@@ -1347,7 +1427,7 @@
             ],
             [
                 "__health__",
-                "fissare un appuntamento perché"
+                "fissare un appuntamento"
             ],
             [
                 "__training__",
@@ -1397,7 +1477,7 @@
             ],
             [
                 "__health__",
-                " rinviare a"
+                "rinviare a"
             ],
             [
                 "__health__",
@@ -1461,7 +1541,7 @@
             ],
             [
                 "__health__",
-                "ho un appuntamento alle iii:iii xxx xxx xxx xxx non riesco a venire"
+                "ho un appuntamento alle iii:iii xxx xxx xxx xxx non riesco_a venire"
             ],
             [
                 "__booking__",
@@ -1509,11 +1589,11 @@
             ],
             [
                 "__health__",
-                "fissare a un nuovo appuntamento "
+                "fissare un nuovo appuntamento "
             ],
             [
                 "__health__",
-                "  non posso venire"
+                "non posso venire"
             ],
             [
                 "__health__",
@@ -1549,7 +1629,7 @@
             ],
             [
                 "__training__",
-                "cambiare giorno perché"
+                "cambiare giorno"
             ],
             [
                 "__training__",
@@ -1569,7 +1649,7 @@
             ],
             [
                 "__health__",
-                "non riesco a venire "
+                "non_riesco_a venire "
             ],
             [
                 "__health__",
@@ -1691,7 +1771,7 @@
             ],
             [
                 "__health__",
-                "mi_sono dimenticato di chiedere quanto costa "
+                "mi sono dimenticato di chiedere quanto costa "
             ],
             [
                 "__health__",
@@ -1699,7 +1779,7 @@
             ],
             [
                 "__health__",
-                "Io  sapere Intanto un preventivo per xxx  sapere che cosa si spende "
+                "preventivo per xxx  xxx che cosa si spende "
             ],
             [
                 "__health__",
@@ -1707,11 +1787,7 @@
             ],
             [
                 "__training__",
-                "per preventivo"
-            ],
-            [
-                "__training__",
-                "per preventivo"
+                "per_preventivo"
             ],
             [
                 "__training__",
@@ -1719,11 +1795,11 @@
             ],
             [
                 "__training__",
-                "quanto costa"
+                "quanto_costa"
             ],
             [
                 "__training__",
-                "quanto costerebbe"
+                "quanto_costerebbe"
             ],
             [
                 "__training__",
@@ -1761,7 +1837,47 @@
             ],
             [
                 "__booking__",
-                "è aperto il ristorante questa sera"
+                "è_aperto il ristorante"
+            ],
+            [
+                "__training__",
+                "aperti_questa_sera"
+            ],
+            [
+                "__training__",
+                "aperti_domani"
+            ],
+            [
+                "__training__",
+                "aperti_a_pranzo"
+            ],
+            [
+                "__training__",
+                "aperti_a_cena"
+            ],
+            [
+                "__training__",
+                "aperti_a_cena"
+            ],
+            [
+                "__training__",
+                "aperto_questa_sera"
+            ],
+            [
+                "__training__",
+                "aperto_domani"
+            ],
+            [
+                "__training__",
+                "aperto_a_pranzo"
+            ],
+            [
+                "__training__",
+                "aperto_a_cena"
+            ],
+            [
+                "__training__",
+                "aperto_a_cena"
             ],
             [
                 "__health__",
@@ -1897,7 +2013,11 @@
             ],
             [
                 "__booking__",
-                "Salve  sapere se fosse disponibile un tavolo per iii per le iii"
+                "fosse disponibile un tavolo per iii per le iii"
+            ],
+            [
+                "__training__",
+                "è disponibile un tavolo per iii per le iii"
             ],
             [
                 "__booking__",
@@ -2045,7 +2165,7 @@
         "my_name": [
             [
                 "__training__",
-                "mi_chiamo"
+                "mi chiamo"
             ],
             [
                 "__training__",

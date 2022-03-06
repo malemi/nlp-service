@@ -68,9 +68,90 @@ class Dictionary:
              }
         return d[language]
 
-    def first_name_string_replace(self, language: str):
+    def phrasal_expression_replace(self, language: str):
+        """
+        Various expressions should be taken together, like "sono con", or "mi puoi", "mi dici" should be taken as a single word.
+        #TODO Dovrebbe essere casomai con regex, ogni volta che c'è una preposizione o pronome mi/ti etc si unisce. AL momento viene fatto guardando le frasi di training.
+        :param language:
+        :return:
+        """
 
-        d = {"it": {},
+        d = {"it": {
+                    "col": "con",
+                    "colla": "con",
+                    "coi": "con",
+                    "della": "di",
+                    "dei": "di",
+                    "degli": "di",
+                    "del": "di",
+                    "al": "a",
+                    "sono con": "sono_con",
+                    "sono da": "sono_da",
+                    "sono a": "sono_a",
+                    "sono verso": "sono_verso",
+                    "sono di": "sono_di",
+                    "sono in": "sono_in",
+                    "sono su": "sono_su",
+                    "sono la dottoressa": "sono_la_dottoressa",
+                    "sono il dottor": "sono_il_dottor",
+                    "sono la signora": "sono_la_signora",
+                    "sono il signor": "sono_il_signor",
+                    "mi sono": "mi_sono",
+                    "mi puoi": "mi_puoi",
+                    "mi dai": "mi_dai",
+                    "mi dite": "mi_dite",
+                    "mi fai": "mi_fai",
+                    "mi potete": "mi_potete",
+                    "mi ricontatta": "mi_ricontatta",
+                    "mi ricontattate": "mi_ricontattate",
+                    "mi contattate": "mi_contattate",
+                    "mi fa": "mi_fa",
+                    "mi da": "mi_da",
+                    "mi richiami": "mi_richiami",
+                    "Mi chiami": "Mi_chiami",
+                    "mi richiamate": "mi_richiamate",
+                    "mi ricontatti": "mi_ricontatti",
+                    "mi può": "mi_può",
+                    "parlare con": "parlare_con",
+                    "parlare col": "parlare_col",
+                    "mi vuole": "mi_vuole",
+                    "mi chiamate": "mi_chiamate",
+                    "mi chiama": "mi_chiama",
+                    "mi chiamo": "mi_chiamo",
+                    "mio nome è": "mio_nome_è",
+                    "mio nome é": "mio_nome_è",
+                    "ci aggiorniamo": "ci_aggiorniamo",
+                    "mio numero": "mio_numero",
+                    "due chiacchiere con": "due_chiacchiere_con",
+                    "mi volete": "mi_volete",
+                    "non mi avete": "non_mi_avete",
+                    "non mi chiamo": "non_mi_chiamo",
+                    "non mi_chiamo": "non_mi_chiamo",
+                    "non_mi chiamo": "non_mi_chiamo",
+                    "non avete": "non_avete",
+                    "ditemi voi": "ditemi_voi",
+                    "ti devo": "ti_devo",
+                    "mi scriva": "mi_scriva",
+                    "mi scrive": "mi_scrive",
+                    "non mi ricordo": "non_mi_ricordo",
+                    "non_mi ricordo": "non_mi_ricordo",
+                    "non mi_ricordo": "non_mi_ricordo",
+                    "mi ricordo": "mi_ricordo",
+                    "non mi ricordavo": "non_mi_ricordavo",
+                    "non ricordo": "non_ricordo",
+                    "non so": "non_so",
+                    "non sono": "non_sono",
+                    "non posso": "non_posso",
+                    "non voglio": "non_voglio",
+                    "non possiamo": "non_possiamo",
+                    "rinviare a": "rinviare_a",
+                    "non riesco": "non_riesco",
+
+
+
+
+
+                    },
              "en": {"this is": "this_is"},
              "fr": {"au téléphone": "au_téléphone", "à l appareil": "à_l_appareil", "m appelle": "m_appelle", "c est": "c_est"},
              "es": {}
@@ -266,6 +347,7 @@ class Dictionary:
     def day_time_separator(self, language: str):
         """
         If composed by more than 1 word (eg Spanish "a las"), it must be
+        If composed by more than 1 word (eg Spanish "a las"), it must be
         put as "a-las" and "a las": "a-las" added time_string_replace.
         :param language:
         :return:
@@ -370,7 +452,7 @@ class Dictionary:
         :param language:
         :return:
         """
-        d = {"it": {"chiamo": 2, "nome": 2, "sono": 1},
+        d = {"it": {"mi_chiamo": 2, "mio_nome_è": 2, "sono": 2, "sono_la_dottoressa": 2, "sono_il_dottor": 2, "sono_la_signora": 2, "sono_il_signor": 2},
              "en": {"name": 3, "speaking": -2, "this_is": 1},
              "fr": {"c_est": 2, "nom": 2, "au_téléphone": -2, "suis": 1, "m_appelle": 1, "mappelle": 1, "appelle": 1, "à_l_appareil": -1},
              "es": {"llamo": 2, "nombre": 2, "soy": 1, "habla": 1}
@@ -388,7 +470,7 @@ class Dictionary:
         return d[language]
 
     def excluded_words(self, language: str):
-        d = {"it": {"l", "il", "lo", "la", "i", "gli", "le", "un", "uno", "una", "del", "della", "dei", "delle", "a", "buongiorno", "buonasera", "grazie"},
+        d = {"it": {"l", "il", "lo", "la", "i", "gli", "le", "un", "uno", "una", "buongiorno", "buonasera", "grazie"},
              "en": {"a", "the", "certain"},
              "fr": {"le", "un", "une"},
              "es": {"el", "la", "un"}

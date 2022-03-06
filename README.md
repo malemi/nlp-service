@@ -95,8 +95,36 @@ curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "Buo
 ```
 
 ```json
-{"score":"1","result":{"intent":["callback","appointment_create"]},"text":"Extraction of entities worked"}
+{
+  "text" : "Extraction of entities worked",
+  "score" : "1",
+  "result" : {
+    "INTENTS" : {
+      "callback" : 0.990502458417747,
+      "my_name" : 0.134013421724442,
+      "pain" : 0.104243297327084
+    }
+  }
+}
 ```
+
+```bash
+q="Buonasera sono cosetta Ho appena effettuato un ordine on-line però vorrei la consegna a domicilio gentilmente se posso essere richiamata che lascio l'indirizzo 349 56 88 182 Grazie buonasera"
+curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract" -d "{\"text\": \"$q\",  \"language\": \"it\", \"entity_types\": [\"INTENT\"],  \"timezone_str\": \"Europe/Rome\", \"sector\": \"__demo__\"}"
+```
+
+```json
+{
+   "score" : "1",
+   "text" : "Extraction of entities worked",
+   "result" : {
+      "INTENTS" : {
+         "callback" : 0.969996857052529
+      }
+   }
+}
+```
+
 
 Uso di `day_start_hour`:
 ```bash
