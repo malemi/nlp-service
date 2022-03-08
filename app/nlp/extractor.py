@@ -122,11 +122,11 @@ class Extractor:
         self.all_cardinalities_dict = {}
         self.max_ngrams = 4
         self.min_q_length_for_monograms = 5
-        for l in ['it']: #self.language_accepted:
+        for l in ['it']:  # self.language_accepted:
             for intent, sector_sentence_list in training_data.get(l, {}).items():
                 if intent[:3] != 'log':
                     language_intent_sector_sentence[l][intent] = sector_sentence_list
-            #print(f"{l}, {language_intent_sector_sentence[l]}")
+            # print(f"{l}, {language_intent_sector_sentence[l]}")
             self.probabilities_language_sector_ngram_intent[l] = self._preprocess_intent_ngrams(
                 intent_sector_sentence=language_intent_sector_sentence[l],
                 language=l)
@@ -203,7 +203,8 @@ class Extractor:
         if "INTENT" in entities_analyze:
             extraction = self.extract_intent(q=q,
                                              language=language,
-                                             sector=sector)
+                                             sector=sector,
+                                             extract_name=True)
             if extraction is not None:
                 result.update(extraction)
         if "PEOPLE_NUMBER" in entities_analyze:
@@ -404,15 +405,15 @@ class Extractor:
                         ngram_intent_count.setdefault(ngram, defaultdict(int))[intent] += 1
                         ngrams_cardinality_intent_count.setdefault(cardinality, defaultdict(int))[intent] += 1
                         # ngrams_cardinality_intent_count[cardinality][intent] += 1
-
-        self.logger.debug(f"Total training sentences: {total_sentences}")
-        self.logger.debug(f"Number of ngrams: {len(all_ngrams)}")
-        self.logger.debug(f"Count of 'nome': {ngram_count['nome']}")
-        for cardinality in range(1, self.max_ngrams + 1):
-            self.logger.debug(f"ngrams_cardinality_count[{cardinality}]: {ngrams_cardinality_count[cardinality]}")
-            self.logger.debug(f"ngrams_cardinality_intent_count[{cardinality}]['your_name']: {ngrams_cardinality_intent_count[cardinality]['your_name']}")
-        self.logger.debug(f"ngram_intent_count['nome']['your_name']: {ngram_intent_count['nome']['your_name']}")
-        self.logger.debug(f"sector_intent_count: {sector_intent_count}")
+        #print(f"?????????   {ngram_intent_count}")
+        # self.logger.debug(f"Total training sentences: {total_sentences}")
+        # self.logger.debug(f"Number of ngrams: {len(all_ngrams)}")
+        # self.logger.debug(f"Count of 'nome': {ngram_count['tuo_nome']}")
+        # for cardinality in range(1, self.max_ngrams + 1):
+        #     self.logger.debug(f"ngrams_cardinality_count[{cardinality}]: {ngrams_cardinality_count[cardinality]}")
+        #     self.logger.debug(f"ngrams_cardinality_intent_count[{cardinality}]['your_name']: {ngrams_cardinality_intent_count[cardinality]['your_name']}")
+        # self.logger.debug(f"ngram_intent_count['tuo_nome']['your_name']: {ngram_intent_count['tuo_nome']['your_name']}")
+        # self.logger.debug(f"sector_intent_count: {sector_intent_count}")
 
         probability = dict([(s, {}) for s in self.sectors if s != self.__training_sector])
 
@@ -505,38 +506,41 @@ class Extractor:
                    }
         """
         language = language[:2].lower()
-        ngrams = {}
+        ngrams = []
+        n_ngrams = {}
         tokens, n_indexes, numbers = self._clean_phrase(q=q, language=language)
         tokens = [re.sub('[0-9]+', 'iii', t) for t in tokens]  # 123 123 => iii iii
         tokens = [re.sub('[^ ]+@[^ ]+', '@@@', t) for t in tokens]  # mario@pippo => @@@
         cardinality_dict = {}
 
-        for t in tokens:
-            cardinality = t.count('_') + 1  # compute the right cardinality of "mi_chiamo"
-            ngrams.setdefault(cardinality, []).append(t)
-            cardinality_dict[t] = cardinality
-
         for i, t in enumerate(tokens):
+            n_ngrams.setdefault(t.count('_') + 1, []).append(t)
+            cardinality_dict[t] = t.count('_') + 1
             for ng in range(2, self.max_ngrams + 1):
-                if t.count('_') + 1 >= ng:  # dealing with "mi_chiamo", which is already in
-                    continue
                 if i < len(tokens) - ng + 1:
                     seed = t
                     for l in range(1, ng):
                         seed += "_" + tokens[i+l]
-                    ngrams.setdefault(ng, []).append(seed)
-                    cardinality_dict[seed] = ng
-        return ngrams, cardinality_dict
+                    ngrams.append(seed)
 
-    def extract_intent(self, q: str, language: str, sector: str):
+        for ngram in ngrams:
+            cardinality = ngram.count('_') + 1
+            n_ngrams.setdefault(cardinality, []).append(ngram)
+            cardinality_dict[ngram] = cardinality
+
+        return n_ngrams, cardinality_dict
+
+    def extract_intent(self, q: str, language: str, sector: str, extract_name: bool):
         """
+        #TODO Certi settori potrebbero volere solo certi intent e non altri
+
         :param q:
         :param language:
         :param sector:
         :return:
         """
         n_ngrams, cardinality_dict = self.extract_ngrams(q=q, language=language)
-        self.logger.debug(f"extract_intent: ngrams: {n_ngrams}, {language}, {sector}")
+        self.logger.debug(f"extract_intent: n_ngrams: {n_ngrams} (for {language}, {sector}).")
         #self.logger.debug(f"cardinality: {cardinality_dict}")
         # When we encounter a positive in the n-grams set this increases
         # the probability that the intent must be considered.
@@ -594,24 +598,38 @@ class Extractor:
                 # TODO Così se fosse calcolata bene  (  P(I | n, s)   )
                 # probabilities[intent] = 1.0 - Extractor.complementary_conjunction(intent_prob_dict[intent])
                 probabilities[intent] = max(intent_prob_dict[intent])
-
+        self.logger.debug(f"Probabilities: {probabilities}")
         # intent_list = list({k: v for k, v in sorted(probabilities.items(), key=lambda item: item[1], reverse=True) if v > 0.3}.keys())[:2]
         intent_list = {k: v for k, v in sorted(probabilities.items(), key=lambda item: item[1], reverse=True) if v > 0.1}
+
+        result = {}
+        if extract_name:
+            name_result = self.extract_first_name(q=q, language=language, use_indicator=True)
+            if name_result is not None:
+                result["FIRST_NAME"] = name_result["FIRST_NAME"]
+                intent_list = ["my_name"] + [i for i in intent_list if i != "my_name"]
 
         if len(intent_list) == 0:
             return None
         else:
-            return {"INTENTS": intent_list}
+            result["INTENT_1"], *intent_tail = intent_list
+            result["INTENT_INTEGRATION_MESSAGE"] = self.dictionary.intent_integration_message().get(result["INTENT_1"], {}).get(language, {}).get(0, "")
+            result["INTENT_ANSWER"] = self.dictionary.intent_answer().get(result["INTENT_1"], {}).get(language, {}).get(0, "")
+            if len(intent_tail) > 0:
+                result["INTENT_2"] = intent_tail[0]
+                result["INTENT_INTEGRATION_MESSAGE"] += " " + self.dictionary.intent_integration_message().get(result["INTENT_2"], {}).get(language, {}).get(1, "")
+                result["INTENT_ANSWER"] += " " + self.dictionary.intent_answer().get(result["INTENT_2"], {}).get(language, {}).get(1, "")
+            return result
 
     def _clean_phrase(self, q: str, language: str):
-        #self.logger.debug(f"query: {q}")
+        # self.logger.debug(f"query: {q}")
         q = q.lower()
         # for the replacement, better be sure there is only a single space as separator
         q = ' '.join(q.replace('-', ' ').replace(';', ' ').replace(',', ' ').replace(':', ' ').replace('.', ' ').replace("’", " ").replace("'", " ").split()).lower()
         for k, v in self.dictionary.phrasal_expression_replace(language).items():
             q = q.replace(k, v)
         tokens = [t for t in q.split() if t not in self.dictionary.excluded_words(language=language)]
-        #self.logger.debug(f"tokens: {tokens}")
+        self.logger.debug(f"tokens: {tokens}")
         tokens, n_indexes, numbers = tokens2numbers(tokens, language)
 
         return tokens, n_indexes, numbers
@@ -628,7 +646,7 @@ class Extractor:
             #  For instance "Ludimilla" is pronounced "Lugimila", therefore will have:
             #  name, it
             #  Ludimilla, Lugimila
-            self.logger.info(f"Called extract_first_name with query '{q}', language: {language}")
+            self.logger.info(f"Called extract_first_name with query '{q}', language: {language}, use_indicator: {use_indicator}")
             language = language[:2].lower()
             tokens, n_indexes, numbers = self._clean_phrase(q=q, language=language)
             token2index = dict((p, i) for i, p in enumerate(tokens))
@@ -638,6 +656,7 @@ class Extractor:
                 result = names[0]
             else:
                 names = [w for w in tokens if w in self.first_names_lang[language]]
+                print(f"NAMES: {names}")
                 for indicator, name_position in self.dictionary.first_name_indicators(language).items():
                     if token2index.get(indicator) is not None:
                         distance_name_indicator = {}

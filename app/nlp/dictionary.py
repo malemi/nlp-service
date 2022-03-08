@@ -23,6 +23,59 @@ class Dictionary:
     #     self.__dict__[k] = v
     #     logging.debug("Session. Parameter {k}: {v}".format(k=k, v=self.__dict__[k]))
 
+    def intent_integration_message(self):
+        """
+        What to say, and where to put it
+
+        "Ha chiamato Anna {{INTENT_INTEGRATION_MESSAGE=}}"
+
+        Where if "urgency" and "reschedule_appointment": "vuole modificare l'appuntamento il prima possibile"
+        because urgency has position 1 and appointment_reschedule 0
+
+        :return:
+        """
+        d = {
+            "urgency": {"it": {0: ". Ha mostrato una certa urgenza", 1: "il prima possibile"}},
+            "callback": {"it": {0: ". Ha chiesto di richiamare", 1: "e ha chiesto di richiamare"}},
+            "pain": {"it": {0: ". Sembra che abbia dolore", 1: "e sembra aver dolore"}},
+            "appointment_forgotten": {"it": {0: ". Sembra aver dimenticato l'orario dell'appuntamento", 1: "e sembra aver dimenticato l'orario dell'appuntamento"}},
+            "appointment_create": {"it": {0: ". Vorrebbe avere un appuntamento", 1: "e ha chiesto se era possibile avere un appuntamento"}},
+            "appointment_reschedule": {"it": {0: ". Vorrebbe cambiare l'orario del suo appuntamento", 1: "e vorrebbe cambiare l'orario del suo appuntamento"}},
+            "ask_quotation": {"it": {0: ". Vorrebbe un preventivo", 1: "ed voleva un preventivo"}},
+            "opening_time": {"it": {0: ". Voleva sapere gli orari di apertura, che ho comunicato", 1: "e voleva sapere gli orari di apertura, che ho comunicato"}},
+            "your_name": {"it": {0: ". Ha chiesto il mio nome, che ho detto", 1: "e ha chiesto il mio nome, che ho comunicato"}},
+            "reservation": {"it": {0: ". Voleva effettuare una prenotazione", 1: "e voleva effettuare una prenotazione"}},
+            "how_are_you": {"it": {0: ". Sembra avermi chiesto come stavo", 1: "e mi ha chiesto, molto gentilmente, come stavo"}},
+            "my_name": {"it": {0: ". Mi ha gentilmente comunicato il suo nome", 1: "e mi ha cortesemente comunicato il suo nome"}}
+        }
+        return d
+
+    def intent_answer(self):
+        """
+        At the end of the conversation:
+
+        "Thanks Anna {{INTENT_ANSWER=}}."
+
+        Where if reschedule_appointment "la ricontattermo il prima possibile per spostare il suo appuntamento".
+
+        :return:
+        """
+        d = {
+            "urgency": {"it": {0: ". Cercheremo di fare il prima possibile", 1: "il prima possibile"}},
+            "callback": {"it": {0: "la farò richiamare con piacere", 1: ", inoltre comunicherò che vuole essere richiamata"}},
+            "pain": {"it": {0: "mi sembra di capire che Lei non stia bene, mi spiace", 1: ""}},
+            "appointment_forgotten": {"it": {0: "vedremo di spostare il suo appuntamento", 1: ", ci attiveremo inoltre per cambiare l'orario del suo appuntamento"}},
+            "appointment_create": {"it": {0: "vedremo di organizzare un appuntamento", 1: ", ci attiveremo inoltre per organizzare un appuntamento"}},
+            "appointment_reschedule": {"it": {0: "cercheremo di cambiare l'orario del suo appuntamento", 1: ", ci attiveremo inoltre per cambiare l'orario del suo appuntamento"}},
+            "ask_quotation": {"it": {0: "comunicherò la richiesta", 1: ",  la sua richiesta"}},
+            "opening_time": {"it": {0: "", 1: ""}},
+            "your_name": {"it": {0: "le posso dire che non mi chiamo né Siri né Alexa", 1: ""}},
+            "reservation": {"it": {0: ". Voleva effettuare una prenotazione", 1: "e voleva effettuare una prenotazione"}},
+            "how_are_you": {"it": {0: "per un'entità dotata di linguaggio ma non di pensiero direi che sto bene", 1: ""}},
+            "my_name": {"it": {0: "spero di non aver sbagliato il suo nome, nel caso le chiedo di ripetermelo la prossima volta", 1: "e grazie per avermi comunicato il suo nome, se fosse errato le chiedo di ridirmelo la prossima volta"}}
+        }
+        return d
+
     def week_days(self, language: str):
 
         d = {"it": ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica",
@@ -71,86 +124,82 @@ class Dictionary:
     def phrasal_expression_replace(self, language: str):
         """
         Various expressions should be taken together, like "sono con", or "mi puoi", "mi dici" should be taken as a single word.
-        #TODO Dovrebbe essere casomai con regex, ogni volta che c'è una preposizione o pronome mi/ti etc si unisce. AL momento viene fatto guardando le frasi di training.
+        # TODO Dovrebbe essere casomai con regex, ogni volta che c'è una preposizione o pronome mi/ti etc si unisce. AL momento viene fatto guardando le frasi di training.
+        # TODO O per lo meno certe parole (preposizioni, "non") vanno considerate solo nei bigrammi.
         :param language:
         :return:
         """
 
         d = {"it": {
-                    "col": "con",
-                    "colla": "con",
-                    "coi": "con",
-                    "della": "di",
-                    "dei": "di",
-                    "degli": "di",
-                    "del": "di",
-                    "al": "a",
-                    "sono con": "sono_con",
-                    "sono da": "sono_da",
-                    "sono a": "sono_a",
-                    "sono verso": "sono_verso",
-                    "sono di": "sono_di",
-                    "sono in": "sono_in",
-                    "sono su": "sono_su",
-                    "sono la dottoressa": "sono_la_dottoressa",
-                    "sono il dottor": "sono_il_dottor",
-                    "sono la signora": "sono_la_signora",
-                    "sono il signor": "sono_il_signor",
-                    "mi sono": "mi_sono",
-                    "mi puoi": "mi_puoi",
-                    "mi dai": "mi_dai",
-                    "mi dite": "mi_dite",
-                    "mi fai": "mi_fai",
-                    "mi potete": "mi_potete",
-                    "mi ricontatta": "mi_ricontatta",
-                    "mi ricontattate": "mi_ricontattate",
-                    "mi contattate": "mi_contattate",
-                    "mi fa": "mi_fa",
-                    "mi da": "mi_da",
-                    "mi richiami": "mi_richiami",
-                    "Mi chiami": "Mi_chiami",
-                    "mi richiamate": "mi_richiamate",
-                    "mi ricontatti": "mi_ricontatti",
-                    "mi può": "mi_può",
-                    "parlare con": "parlare_con",
-                    "parlare col": "parlare_col",
-                    "mi vuole": "mi_vuole",
-                    "mi chiamate": "mi_chiamate",
-                    "mi chiama": "mi_chiama",
-                    "mi chiamo": "mi_chiamo",
-                    "mio nome è": "mio_nome_è",
-                    "mio nome é": "mio_nome_è",
-                    "ci aggiorniamo": "ci_aggiorniamo",
-                    "mio numero": "mio_numero",
-                    "due chiacchiere con": "due_chiacchiere_con",
-                    "mi volete": "mi_volete",
-                    "non mi avete": "non_mi_avete",
-                    "non mi chiamo": "non_mi_chiamo",
-                    "non mi_chiamo": "non_mi_chiamo",
-                    "non_mi chiamo": "non_mi_chiamo",
-                    "non avete": "non_avete",
-                    "ditemi voi": "ditemi_voi",
-                    "ti devo": "ti_devo",
-                    "mi scriva": "mi_scriva",
-                    "mi scrive": "mi_scrive",
-                    "non mi ricordo": "non_mi_ricordo",
-                    "non_mi ricordo": "non_mi_ricordo",
-                    "non mi_ricordo": "non_mi_ricordo",
-                    "mi ricordo": "mi_ricordo",
-                    "non mi ricordavo": "non_mi_ricordavo",
-                    "non ricordo": "non_ricordo",
-                    "non so": "non_so",
-                    "non sono": "non_sono",
-                    "non posso": "non_posso",
-                    "non voglio": "non_voglio",
-                    "non possiamo": "non_possiamo",
-                    "rinviare a": "rinviare_a",
-                    "non riesco": "non_riesco",
-
-
-
-
-
+                    " col ": "con ",
+                    " colla ": "con ",
+                    " coi ": " con ",
+                    " della ": " di ",
+                    " dei ": " di ",
+                    " degli ": " di ",
+                    " del ": " di ",
+                    " al ": " a ",
+                    "  sono con  ": "  sono_con  ",
+                    " sono da  ": " sono_da ",
+                    " sono a ": " sono_a ",
+                    " sono verso ": " sono_verso ",
+                    " sono di ": " sono_di ",
+                    " sono in ": " sono_in ",
+                    " sono su ": " sono_su ",
+                    " sono la dottoressa ": " sono_la_dottoressa ",
+                    " sono il dottor ": " sono_il_dottor ",
+                    " sono la signora ": " sono_la_signora ",
+                    " sono il signor ": " sono_il_signor ",
+                    " mi sono ": " mi_sono ",
+                    " mi puoi ": " mi_puoi ",
+                    " mi dai ": " mi_dai ",
+                    " mi dite ": " mi_dite ",
+                    " mi fai ": " mi_fai ",
+                    " mi potete ": " mi_potete ",
+                    " mi ricontatta ": " mi_ricontatta ",
+                    " mi ricontattate ": " mi_ricontattate ",
+                    " mi contattate ": " mi_contattate ",
+                    " mi fa ": " mi_fa ",
+                    " mi da ": " mi_da ",
+                    " mi richiami ": " mi_richiami ",
+                    " Mi chiami ": " Mi_chiami ",
+                    " mi richiamate ": " mi_richiamate ",
+                    " mi ricontatti ": " mi_ricontatti ",
+                    " mi può ": " mi_può ",
+                    " parlare con ": " parlare_con ",
+                    " parlare col ": " parlare_col ",
+                    " mi vuole ": " mi_vuole ",
+                    " mi chiamate ": " mi_chiamate ",
+                    " mi chiama ": " mi_chiama ",
+                    " mi chiamo ": " mi_chiamo ",
+                    " mio nome è ": " mio_nome_è ",
+                    " mio nome é ": " mio_nome_è ",
+                    " ci aggiorniamo ": " ci_aggiorniamo ",
+                    " mio numero ": " mio_numero ",
+                    " due chiacchiere con ": " due_chiacchiere_con ",
+                    " mi volete ": " mi_volete ",
+                    " non mi avete ": " non_mi_avete ",
+                    " non mi chiamo ": " non_mi_chiamo ",
+                    " non mi_chiamo ": " non_mi_chiamo ",
+                    " non_mi chiamo ": " non_mi_chiamo ",
+                    " non avete ": " non_avete ",
+                    " ditemi voi ": " ditemi_voi ",
+                    " ti devo ": " ti_devo ",
+                    " mi scriva ": " mi_scriva ",
+                    " mi scrive ": " mi_scrive ",
+                    " non mi ricordo ": " non_mi_ricordo ",
+                    " non_mi ricordo ": " non_mi_ricordo ",
+                    " non mi_ricordo ": " non_mi_ricordo ",
+                    " mi ricordo ": " mi_ricordo ",
+                    " non mi ricordavo ": " non_mi_ricordavo ",
+                    " non ricordo ": " non_ricordo ",
+                    " non so ": " non_so ",
+                    " non sono ": " non_sono ",
+                    " non posso ": " non_posso ",
+                    " non voglio ": " non_voglio ",
+                    " non possiamo ": " non_possiamo ",
+                    " rinviare a ": " rinviare_a ",
+                    " non riesco ": " non_riesco"
                     },
              "en": {"this is": "this_is"},
              "fr": {"au téléphone": "au_téléphone", "à l appareil": "à_l_appareil", "m appelle": "m_appelle", "c est": "c_est"},

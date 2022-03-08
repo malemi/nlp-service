@@ -81,7 +81,7 @@ class NlpRequest(BaseModel):
     extract_time_timerange: int = Field(30, description="When we extract time, the assigned time range (eg 'at five thirty' => (5,30,30) ie 5:30-6:00)")
     produce_calendar_links: bool = Field(False, description="Produce GOOGLE_CALENDAR_LINK, MS365_CALENDAR_LINK, OUTLOOK_CALENDAR_LINK")
     timezone_str: str = Field(description="Time zone.")
-    sector: str = Field(description="Sector of the business receiving the call (for INTENT extraction)")
+    sector: str = Field("__any__", description="Sector of the business receiving the call (for INTENT extraction)")
 
 
 
