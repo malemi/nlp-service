@@ -226,7 +226,7 @@ def tokens2numbers(tokens: List[str], language: str) -> (List[str], List[int]):
 
     :param tokens:
     :param language: 'it', 'en'
-    :return: tokens with words in numbers if possible, plus indexes of the numbers
+    :return: tokens with words in numbers if possible, plus indexes of the numbers, numbers
     """
 
     def is_int(n: str) -> bool:

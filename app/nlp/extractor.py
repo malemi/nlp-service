@@ -710,32 +710,6 @@ class Extractor:
                     return ag.to(timezone_str), token2index[s]
         return None, -1
 
-    def _substitute_time_setters_dateparser(self, tokens: List,
-                                           token2index: dict,
-                                           language: Optional[str],
-                                           timezone_str: str) -> (Optional[arrow.arrow.Arrow], int):
-        """
-        _extract_day("dopo domani", d=self.day_setters)
-
-        :param q:
-        :param d:
-        :param language:
-
-        """
-        self.logger.debug(f"Called _substitute_time_setters_dateparser  with language {language}")
-
-        for s, value in self.dictionary.time_setters_substitute(language).items():
-            if s in tokens:
-                ag = Extractor.arrow_get(dateparser.parse(value,
-                                                          languages=[language],
-                                                          settings={'RETURN_AS_TIMEZONE_AWARE': True})
-                                         )
-                if ag is not None:
-                    self.logger.debug(f"Temporal adverb {s} at position {token2index[s]}")
-                    return ag.to(timezone_str), token2index[s]
-
-        return None, -1
-
     @staticmethod
     def arrow_get(date, timezone_str: Optional[str] = None) -> Optional[arrow.arrow.Arrow]:
         """
@@ -810,6 +784,10 @@ class Extractor:
         if am_pm is None:
             am_pm = self.am_pm
 
+        extracted_day: Optional[arrow.arrow.Arrow] = None
+        extracted_time: Optional[arrow.arrow.Arrow] = None
+        time_range: Optional[float] = None
+
         self.logger.debug(f"q prima: {q}")
         # for the replacement, better be sure there is only a single space as separator
         q = ' '.join(q.replace('-', ' ').replace(';', ' ').replace(',', ' ').replace(':', ' ').split()).lower()
@@ -828,83 +806,104 @@ class Extractor:
         if am_pm == "":
             for s in self.dictionary.am_pm(language).keys():
                 if s in tokens:
-                    self.logger.debug(f"TROVATO {s}")
+                    self.logger.debug(f"Trovato am/pm setter {s}")
                     am_pm = self.dictionary.am_pm(language)[s]
-                    self.logger.debug(f"Settato am/pm a {am_pm}")
+                    tokens = [t for t in tokens if t != s]
+                    self.logger.debug(f"Settato am/pm a {am_pm}, new tokens: {tokens}")
                     break
         # Look for other indications ("alle 4", "pomeriggio"...)
         # There are numbers and there is a time separator ("alle", "at")
         time_separators = list(set(tokens).intersection(self.dictionary.day_time_separator(language)))
+
+        def _get_indicators_position(indicator, tokens, token2index, language):
+            indicator_position = -1
+            for ind in list(indicator(language)):
+                if ind in tokens:
+                    indicator_position = token2index[ind]
+                    self.logger.debug(f"Found indicator {ind} at position {indicator_position}")
+                    break
+            return indicator_position
+
         # is there day or days?
-        date_indicator_presence = False
-        date_indicator_position = -1
-        for time_indicator in list(self.dictionary.date_indicator(language)):
-            if time_indicator in tokens:
-                date_indicator_presence = True
-                date_indicator_position = token2index[time_indicator]
-                self.logger.debug(f"Found date_indicator {date_indicator_presence} at position {date_indicator_position}")
-                break
-
-
+        day_indicator_position = _get_indicators_position(indicator=self.dictionary.day_indicator,
+                                                          tokens=tokens,
+                                                          token2index=token2index,
+                                                          language=language
+                                                          )
         # is there hour / hours / minutes etc?
-        time_indicator_presence = len(set(tokens).intersection(self.dictionary.time_indicator(language))) > 0
-        self.logger.debug(f"time_indicator_presence: {time_indicator_presence}")
+        time_indicator_position = _get_indicators_position(indicator=self.dictionary.time_indicator,
+                                                           tokens=tokens,
+                                                           token2index=token2index,
+                                                           language=language
+                                                           )
+        # tra, in
+        future_indicator_position = _get_indicators_position(indicator=self.dictionary.future_indicator,
+                                                             tokens=tokens,
+                                                             token2index=token2index,
+                                                             language=language
+                                                             )
 
-        extracted_day = None
-        extracted_time = None
-        fix_past_future = False  # Try to fix when extracted dates are in the past but should bein the future (e.g. "1 january")
-        time_range: Optional[float] = None
-        numbers = []  # Numbers in the query
+        # fa, ago
+        past_indicator_position = _get_indicators_position(indicator=self.dictionary.past_indicator,
+                                                           tokens=tokens,
+                                                           token2index=token2index,
+                                                           language=language
+                                                           )
+
+        # scorso, past
+        past_adverb_position = _get_indicators_position(indicator=self.dictionary.past_adverb_indicator,
+                                                        tokens=tokens,
+                                                        token2index=token2index,
+                                                        language=language
+                                                        )
+        # questo, this
+        this_week_adverb_position = _get_indicators_position(indicator=self.dictionary.this_week_indicator,
+                                                             tokens=tokens,
+                                                             token2index=token2index,
+                                                             language=language
+                                                             )
+        # prossimo, next
+        next_week_adverb_position = _get_indicators_position(indicator=self.dictionary.next_week_indicator,
+                                                             tokens=tokens,
+                                                             token2index=token2index,
+                                                             language=language
+                                                             )
+
+        # Might be "in two hours", which parse understands. "In two days" is dealt later
+
+        if len(numbers) > 0 and time_indicator_position > -1 and (future_indicator_position > -1 or past_indicator_position > -1):
+            q_relative_time = ' '.join([t for i, t in enumerate(tokens) if i <= max(time_indicator_position, future_indicator_position, past_indicator_position)])
+            self.logger.debug(f"Found relative time query: {q_relative_time}")
+
+            extracted_day = Extractor.arrow_get(dateparser.parse(q_relative_time,
+                                                languages=[language],
+                                                settings={'RETURN_AS_TIMEZONE_AWARE': True}),
+                                timezone_str)
+            extracted_time = extracted_day
+            time_range = exact_time_timerange
+
+        fix_past_future = False  # Try to fix when extracted dates are in the past but should be the future (e.g. "1 january")
 
         final_datetime: Optional[arrow.arrow] = None
         humanized_datetime: Optional[str] = None
         weekday_found: Optional[str] = None
         month_found: Optional[str] = None
         weekday_position: int = -1
-        past_adverb_position: int = -1
-        this_week_adverb_position: int = -1
-        next_week_adverb_position: int = -1
         day_setter_adverb_position: int = -1
         month_position: int = -1
         time_separator_position: int = -1
         # When start looking for time information? If we know nothing, we start from
         # beginning. Then if we find dates etc we put this int forward
-        time_start_position: int = 0
 
-        #
-        # Look for adverbs (TODO a function like for numbers)
-        #
-        # past_adverb_list
-        day_adverb_positions = []
-        for adv in self.dictionary.past_adverb_list(language):
-            adv_pos = token2index.get(adv)
-            if adv_pos is not None:
-                past_adverb_position = adv_pos
-                day_adverb_positions.append(past_adverb_position)
-                break
-
-        # this_week_adverb_list
-        for adv in self.dictionary.this_week_adverb_list(language):
-            this_week_adverb_position_temp = token2index.get(adv)
-            if this_week_adverb_position_temp is not None:
-                this_week_adverb_position = this_week_adverb_position_temp
-                day_adverb_positions.append(this_week_adverb_position)
-
-        # next_week_adverb_list
-        for adv in self.dictionary.next_week_adverb_list(language):
-            next_week_adverb_position_temp = token2index.get(adv)
-            if next_week_adverb_position_temp is not None:
-                next_week_adverb_position = next_week_adverb_position_temp
-                day_adverb_positions.append(next_week_adverb_position)
 
         # Let's see if there are "altroieri", "ieri" etc.
         # If so just set the day.
-        if extract_date:
+        if extract_date and extracted_day is None:
             extracted_day, day_setter_adverb_position = self._substitute_day_setters_dateparser(tokens=tokens,
                                                                                                 token2index=token2index,
                                                                                                 language=language,
                                                                                                 timezone_str=timezone_str)
-            day_adverb_positions.append(day_setter_adverb_position)
+            #?? past_adverb_position.append(day_setter_adverb_position)
             self.logger.debug(f"extracted_day from _substitute_day_setters_dateparser: {extracted_day}")
             fix_past_future = False
 
@@ -934,7 +933,7 @@ class Extractor:
         # "martedi prossimo / passato" or "next tuesday" are not understood by parse,
         # They are always in the past
         # day might be extracted by other methods, but we still need the position of weekday
-        if extract_date:
+        if extract_date and extracted_day is None:
             for wd in self.dictionary.week_days(language):
                 weekday_position_temp = token2index.get(wd)
                 if weekday_position_temp is not None:
@@ -950,26 +949,14 @@ class Extractor:
                         if extracted_day is not None:
                             self.logger.debug(f"EXTRACTED DAY: Found through day of the week {extracted_day}")
 
-        # no past/future, no day and month, but there is a weekday: add a week anyway
-        # Last hope: just "Monday"
-        # if extracted_day is None and weekday_found is not None and extract_date:
-        #     extracted_day = Extractor.arrow_get(dateparser.parse(weekday_found,
-        #                                                          languages=[language],
-        #                                                          settings={
-        #                                                              'RETURN_AS_TIMEZONE_AWARE': True}),
-        #                                         timezone_str)
-        #     if extracted_day is not None:
-        #         fix_past_future = True
-        #         self.logger.debug(f"EXTRACTED DAY: Found through day of the week {extracted_day}")
-
         # parse does understand "in 1 day" but not "in 1 day at 5"
-        if date_indicator_presence and extract_date:
+        if day_indicator_position > -1 and extract_date:
             if len(time_separators) > 0:
                 q_just_date = ' '.join([t for i, t in enumerate(tokens) if i < token2index[time_separators[0]]])
             else:
                 q_just_date = ' '.join(tokens)
             self.logger.debug(f"q_just_date: {q_just_date}")
-            extracted_day: arrow.arrow.Arrow = Extractor.arrow_get(dateparser.parse(q_just_date,
+            extracted_day = Extractor.arrow_get(dateparser.parse(q_just_date,
                                                                                     languages=[language],
                                                                                     settings={'RETURN_AS_TIMEZONE_AWARE': True}),
                                                                    timezone_str)
@@ -1016,7 +1003,7 @@ class Extractor:
                         extracted_day = extracted_day.shift(weeks=1)
 
         if extract_date:
-            self.logger.debug(f"extracted_day: {extracted_day}, time_indicator_presence: {time_indicator_presence}, time_separators: {time_separators}")
+            self.logger.debug(f"extracted_day: {extracted_day}, time_indicator_position: {time_indicator_position}, time_separators: {time_separators}")
 
             self.logger.debug(f"Time separators: {time_separators}")
             self.logger.debug(f"n_indexes: {n_indexes}, time_separators: {time_separators}, extract_date: {extract_date}")
@@ -1024,7 +1011,7 @@ class Extractor:
             # Now we need to separate the "date" part from the "time" part
             max_date_term_position = max(weekday_position, this_week_adverb_position, past_adverb_position,
                                          month_position, next_week_adverb_position, day_setter_adverb_position,
-                                         date_indicator_position)
+                                         day_indicator_position)
             self.logger.debug(f"max_date_term_position: {max_date_term_position}")
         else:
             max_date_term_position = 0
@@ -1046,24 +1033,24 @@ class Extractor:
         self.logger.debug(f"\n\nTime analysis starts at index: {time_start_position} of {tokens} ({time_separator_position})")
         time_query = ' '.join(tokens[time_start_position:])
         self.logger.debug(f"TIME QUERY: {time_query}")
-        if time_start_position >= len(tokens):
+        if time_start_position >= len(tokens) and extracted_time is None:
             self.logger.debug("Nothing left for time analysis.")
-            extracted_time = None
         else:
-            extracted_time, time_range = self.extract_hours_minutes(q=time_query,
-                                                                    am_pm=am_pm,
-                                                                    day=day,
-                                                                    morning=morning,
-                                                                    lunch=lunch,
-                                                                    afternoon=afternoon,
-                                                                    evening=evening,
-                                                                    night=night,
-                                                                    exact_time_timerange=exact_time_timerange,
-                                                                    timezone_str=timezone_str,
-                                                                    language=language,
-                                                                    extracted_day=extracted_day
-                                                                    )
-            self.logger.debug(f"extracted_day: {extracted_day}, extracted_time: {extracted_time}, time_range: {time_range}")
+            if extracted_time is None:
+                extracted_time, time_range = self.extract_hours_minutes(q=time_query,
+                                                                        am_pm=am_pm,
+                                                                        day=day,
+                                                                        morning=morning,
+                                                                        lunch=lunch,
+                                                                        afternoon=afternoon,
+                                                                        evening=evening,
+                                                                        night=night,
+                                                                        exact_time_timerange=exact_time_timerange,
+                                                                        timezone_str=timezone_str,
+                                                                        language=language,
+                                                                        extracted_day=extracted_day
+                                                                        )
+                self.logger.debug(f"extracted_day: {extracted_day}, extracted_time: {extracted_time}, time_range: {time_range}")
 
         # extracted day = 1
         #       extracted_time = 0 (for now should not happen) return day but fewer humanized
@@ -1230,26 +1217,7 @@ class Extractor:
         token2index = dict((p, i) for i, p in enumerate(tokens))
         tokens, n_indexes, numbers = tokens2numbers(tokens, language)
 
-        # extracted_time = Extractor.arrow_get(dateparser.parse(" ".join(tokens),
-        #                                      languages=[language],
-        #                                      settings={'RETURN_AS_TIMEZONE_AWARE': True})
-        #                     )
-        # if extracted_time is not None and extracted_time.date() == arrow.utcnow().date():
-        #     self.logger.debug(f"Time extracted with a simple dateparser.parse: {extracted_time}")
-        #     return extracted_time, exact_time_timerange
-
-        extracted_time, position = self._substitute_time_setters_dateparser(tokens=tokens,
-                                                                            token2index=token2index,
-                                                                            language=language,
-                                                                            timezone_str=timezone_str)
-
-        # dateparser produces a lot of false positive, eg "7" means 7th of the momth.
-        if extracted_time is not None and extracted_time.date() == arrow.utcnow().date():
-            self.logger.debug(f"Time extracted through _substitute_time_setters_dateparser: {extracted_time}")
-            return extracted_time, exact_time_timerange
-
         # First case: there are numbers
-
         if len(numbers) == 1:
             self.logger.debug(f"Extractor.extract_hours_minutes: 1 number after separator.")
             if int(numbers[0]) <= 24:
@@ -1330,17 +1298,18 @@ class Extractor:
         elif len(numbers) > 3:
             logging.warning(f"Extractor.extract_hours_minutes: len(numbers)={len(numbers)}, too many.")
 
-        self.logger.debug(f"AM/PM: '{am_pm}'")
-        if len(am_pm) == 0:
-            # Convert night hours to PM
-            if 0 <= hour < int(day[0]):
-                self.logger.debug(f"Extractor.extract_hours_minutes: Converting {hour} AM to PM")
-                hour = hour + 12
-            if arrow.get(dateparser.parse(f"{hour:02d}:{minute:02d}{am_pm}")) < arrow.now():
-                am_pm = 'PM'
-        else:
-            if 13 <= hour <= 24 and am_pm == 'PM':
-                am_pm = ''
+        # self.logger.debug(f"hour: {hour}, min: {minute}, AM/PM: '{am_pm}'")
+        if hour > -1 and minute > -1:
+            if len(am_pm) == 0:
+                # Convert night hours to PM
+                if 0 <= hour < int(day[0]):
+                    self.logger.debug(f"Extractor.extract_hours_minutes: Converting {hour} AM to PM")
+                    hour = hour + 12
+                if arrow.get(dateparser.parse(f"{hour:02d}:{minute:02d}{am_pm}")) < arrow.now():
+                    am_pm = 'PM'
+            else:
+                if 13 <= hour <= 24 and am_pm == 'PM':
+                    am_pm = ''
 
         # Compute the time
         extracted_time = dateparser.parse(f"{hour:02d}:{minute:02d}{am_pm}",

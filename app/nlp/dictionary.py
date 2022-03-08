@@ -7,21 +7,6 @@ import logging
 
 
 class Dictionary:
-    # def __init__(self):
-    #     self.day = (9, 0, 0)  # from 9am, but time_range=0 bc we don't accept this time -too broad
-    #     self.morning = (9, 0, 4*60)  # dalle 09:00 alle 13:00 (+4 ore)
-    #     self.lunch = (12, 30, 2.5*60)
-    #     self.afternoon = (15, 0, 4*60)
-    #     self.evening = (19, 30, 4*60)
-    #     self.night = (21, 0, 3*60)
-    #     self.exact_time_timerange = 30  # "Alle 5 e mezza" => (17, 30, 30)
-
-    # Set all attributes
-    # for k, v in locals().items():
-    #     if k == "self":
-    #         continue
-    #     self.__dict__[k] = v
-    #     logging.debug("Session. Parameter {k}: {v}".format(k=k, v=self.__dict__[k]))
 
     def intent_integration_message(self):
         """
@@ -43,7 +28,7 @@ class Dictionary:
             "appointment_reschedule": {"it": {0: ". Vorrebbe cambiare l'orario del suo appuntamento", 1: "e vorrebbe cambiare l'orario del suo appuntamento"}},
             "ask_quotation": {"it": {0: ". Vorrebbe un preventivo", 1: "ed voleva un preventivo"}},
             "opening_time": {"it": {0: ". Voleva sapere gli orari di apertura, che ho comunicato", 1: "e voleva sapere gli orari di apertura, che ho comunicato"}},
-            "your_name": {"it": {0: ". Ha chiesto il mio nome, che ho detto", 1: "e ha chiesto il mio nome, che ho comunicato"}},
+            "your_name": {"it": {0: ". Ha chiesto il mio nome, che ho comunicato", 1: "e ha chiesto il mio nome, che ho comunicato"}},
             "reservation": {"it": {0: ". Voleva effettuare una prenotazione", 1: "e voleva effettuare una prenotazione"}},
             "how_are_you": {"it": {0: ". Sembra avermi chiesto come stavo", 1: "e mi ha chiesto, molto gentilmente, come stavo"}},
             "my_name": {"it": {0: ". Mi ha gentilmente comunicato il suo nome", 1: "e mi ha cortesemente comunicato il suo nome"}}
@@ -64,13 +49,13 @@ class Dictionary:
             "urgency": {"it": {0: ". Cercheremo di fare il prima possibile", 1: "il prima possibile"}},
             "callback": {"it": {0: "la farò richiamare con piacere", 1: ", inoltre comunicherò che vuole essere richiamata"}},
             "pain": {"it": {0: "mi sembra di capire che Lei non stia bene, mi spiace", 1: ""}},
-            "appointment_forgotten": {"it": {0: "vedremo di spostare il suo appuntamento", 1: ", ci attiveremo inoltre per cambiare l'orario del suo appuntamento"}},
-            "appointment_create": {"it": {0: "vedremo di organizzare un appuntamento", 1: ", ci attiveremo inoltre per organizzare un appuntamento"}},
-            "appointment_reschedule": {"it": {0: "cercheremo di cambiare l'orario del suo appuntamento", 1: ", ci attiveremo inoltre per cambiare l'orario del suo appuntamento"}},
-            "ask_quotation": {"it": {0: "comunicherò la richiesta", 1: ",  la sua richiesta"}},
+            "appointment_forgotten": {"it": {0: "vedremo di spostare il suo appuntamento", 1: ", e ci attiveremo per cambiare l'orario del suo appuntamento"}},
+            "appointment_create": {"it": {0: "vedremo di organizzare un appuntamento", 1: ", e ci attiveremo per organizzare un appuntamento"}},
+            "appointment_reschedule": {"it": {0: "cercheremo di cambiare l'orario del suo appuntamento", 1: ", e ci attiveremo per cambiare l'orario del suo appuntamento"}},
+            "ask_quotation": {"it": {0: "comunicherò la richiesta", 1: ", comunicherò immediatamente la sua richiesta"}},
             "opening_time": {"it": {0: "", 1: ""}},
             "your_name": {"it": {0: "le posso dire che non mi chiamo né Siri né Alexa", 1: ""}},
-            "reservation": {"it": {0: ". Voleva effettuare una prenotazione", 1: "e voleva effettuare una prenotazione"}},
+            "reservation": {"it": {0: "", 1: ""}},
             "how_are_you": {"it": {0: "per un'entità dotata di linguaggio ma non di pensiero direi che sto bene", 1: ""}},
             "my_name": {"it": {0: "spero di non aver sbagliato il suo nome, nel caso le chiedo di ripetermelo la prossima volta", 1: "e grazie per avermi comunicato il suo nome, se fosse errato le chiedo di ridirmelo la prossima volta"}}
         }
@@ -87,27 +72,27 @@ class Dictionary:
              }
         return d[language]
 
-    def past_adverb_list(self, language: str):
-        d = {"it": ["scorso", "passatp", "scorsa", "passata"],
-             "en": ["past", "last", "ago"],
-             "fr": ["dernière"],
-             "es": ["pasado"]
+    def past_adverb_indicator(self, language: str):
+        d = {"it": {"scorso", "passatp", "scorsa", "passata"},
+             "en": {"past", "last", "ago"},
+             "fr": {"dernière"},
+             "es": {"pasado"}
              }
         return d[language]
 
-    def this_week_adverb_list(self, language: str):
-        d = {"it": ["prossimo", "questo"],
-             "en": ["this"],
-             "fr": ["prochain", "ce", "qui_vient"],
-             "es": ["este", "que_viene"]
+    def this_week_indicator(self, language: str):
+        d = {"it": {"prossimo", "questo"},
+             "en": {"this"},
+             "fr": {"prochain", "ce", "qui_vient"},
+             "es": {"este", "que_viene"}
              }
         return d[language]
 
-    def next_week_adverb_list(self, language: str):
-        d = {"it": ["settimana_prossima"],
-             "en": ["next", "next_week"],
-             "fr": ["de_la_semaine_prochaine"],
-             "es": ["próximo", "la_semana_que_viene", "semana_próxima"]
+    def next_week_indicator(self, language: str):
+        d = {"it": {"settimana_prossima"},
+             "en": {"next", "next_week"},
+             "fr": {"de_la_semaine_prochaine"},
+             "es": {"próximo", "la_semana_que_viene", "semana_próxima"}
              }
         return d[language]
 
@@ -236,7 +221,9 @@ class Dictionary:
                                 "vigilia di natale": "24 dicembre",
                                 "natale": "25 dicembre",
                                 "santo stefano": "26 dicembre",
-                                "capodanno": "31 dicembre"}),
+                                "capodanno": "31 dicembre",
+                                "il prima possibile": "adesso",
+                                "tra poco": "tra 5 minuti"}),
              "en": OrderedDict({
                                 "and a half": "30",
                                 "a.m.": "AM",
@@ -256,7 +243,8 @@ class Dictionary:
                                 "new years eve": "31 december",
                                 "new years": "31 december",
                                 "new year's eve": "31 december",
-                                "new year's": "31 december"
+                                "new year's": "31 december",
+                                "as soon as possible": "now"
              }),
              "fr": OrderedDict({"de la semaine prochaine": "de_la_semaine_prochaine",
                                 "minuit": "à 23:59",
@@ -269,7 +257,8 @@ class Dictionary:
                                 "saint stephen": "26 décembre",
                                 "nouvel an": "31 décembre"
                                 }),
-             "es": OrderedDict({"la semana que viene": "la_semana_que_viene",
+             "es": OrderedDict({
+                                "la semana que viene": "la_semana_que_viene",
                                 "que viene": "que_viene",
                                 "semana próxima": "semana_próxima",
                                 "de la mañana": "de_la_mañana",
@@ -310,6 +299,11 @@ class Dictionary:
         return d[language]
 
     def day_setters_substitute(self, language: str):
+        """
+        NB LEAVE REPETITIONS LIKE "tomorrow": "tomorrow" there. The analysis is done only if keys are found.
+        :param language:
+        :return:
+        """
         d = {"it": OrderedDict({"altroieri": "2 giorni fa", "altro ieri": "2 giorni fa", "l'altro ieri": "2 giorni fa",
                                 "ieri": "ieri", "oggi": "oggi",
                                 "dopo domani": "tra 2 giorni", "dopodomani": "tra 2 giorni",
@@ -334,22 +328,6 @@ class Dictionary:
 
         return d[language]
 
-    def time_setters_substitute(self, language: str):
-        d = {"it": OrderedDict({"tra poco": "tra 10 minuti",
-                                "il prima possibile": "tra 5 minuti"
-                                }),
-             "en": OrderedDict({"as soon as possible": "in 5 minutes"
-                                }),
-             "fr": OrderedDict({"dès que possible": "dans 5 minutes",
-                                "maintenant": "dans 5 minutes"
-                                }),
-             "es": OrderedDict({"ahora": "en 5 minutos",
-                                "tan pronto como sea posible": "en 5 minutos"
-                                })
-             }
-
-        return d[language]
-
     def future_indicator(self, language: str):
         d = {"it": {"tra"},
              "en": {"in"},
@@ -367,12 +345,11 @@ class Dictionary:
 
         return d[language]
 
-    def date_indicator(self, language: str):
+    def day_indicator(self, language: str):
         d = {"it": {"giorni", "giorno"},
              "en": {"day", "days"},
              "fr": {"jour", "jours"},
              "es": {"día", "días"}}
-
         return d[language]
 
     def time_indicator(self, language: str):
@@ -432,7 +409,7 @@ class Dictionary:
                                                           timezone_str=timezone_str),
                     "immediatamente": lambda: Dictionary.just_now(time_range=exact_time_timerange,
                                                                   timezone_str=timezone_str),
-                    "il prima possibile": lambda: Dictionary.just_now(time_range=exact_time_timerange,
+                    "prima possibile": lambda: Dictionary.just_now(time_range=exact_time_timerange,
                                                                       timezone_str=timezone_str),
                     "subito": lambda: Dictionary.just_now(time_range=exact_time_timerange,
                                                           timezone_str=timezone_str),
