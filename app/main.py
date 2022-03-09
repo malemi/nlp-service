@@ -31,8 +31,12 @@ logger.addHandler(ch)
 secret_key = config(option='API_KEY', cast=str)
 host = config(option='HOST', cast=str)
 port = config(option='PORT', cast=str)
+name_file_prefix = config(option='NAME_FILE_PREFIX', cast=str)
+intent_training_data = config(option='INTENT_TRAINING_DATA', cast=str)
 
-extractor = Extractor(logger_level=logger_level)
+extractor = Extractor(logger_level=logger_level,
+                      name_file_prefix=name_file_prefix,
+                      intent_training_data=intent_training_data)
 
 app = FastAPI()
 
@@ -77,7 +81,7 @@ class NlpRequest(BaseModel):
     extract_time_timerange: int = Field(30, description="When we extract time, the assigned time range (eg 'at five thirty' => (5,30,30) ie 5:30-6:00)")
     produce_calendar_links: bool = Field(False, description="Produce GOOGLE_CALENDAR_LINK, MS365_CALENDAR_LINK, OUTLOOK_CALENDAR_LINK")
     timezone_str: str = Field(description="Time zone.")
-    sector: str = Field(description="Sector of the business receiving the call (for INTENT extraction)")
+    sector: str = Field("__any__", description="Sector of the business receiving the call (for INTENT extraction)")
 
 
 
@@ -86,7 +90,8 @@ def read_root():
     return {"service": "on"}
 
 
-@app.get("/extract/")  # post because it changes variables
+@app.get("/extract/")
+@app.get("/extract")
 def extract_entities(request: NlpRequest = Body(...,
                                                 example={"text": "Mi chiamo Anna voglio prenotare un tavolo per due \
                                                                   persone domani alle 7 di sera",

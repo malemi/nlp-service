@@ -7,21 +7,59 @@ import logging
 
 
 class Dictionary:
-    # def __init__(self):
-    #     self.day = (9, 0, 0)  # from 9am, but time_range=0 bc we don't accept this time -too broad
-    #     self.morning = (9, 0, 4*60)  # dalle 09:00 alle 13:00 (+4 ore)
-    #     self.lunch = (12, 30, 2.5*60)
-    #     self.afternoon = (15, 0, 4*60)
-    #     self.evening = (19, 30, 4*60)
-    #     self.night = (21, 0, 3*60)
-    #     self.exact_time_timerange = 30  # "Alle 5 e mezza" => (17, 30, 30)
 
-    # Set all attributes
-    # for k, v in locals().items():
-    #     if k == "self":
-    #         continue
-    #     self.__dict__[k] = v
-    #     logging.debug("Session. Parameter {k}: {v}".format(k=k, v=self.__dict__[k]))
+    def intent_integration_message(self):
+        """
+        What to say, and where to put it
+
+        "Ha chiamato Anna {{INTENT_INTEGRATION_MESSAGE=}}"
+
+        Where if "urgency" and "reschedule_appointment": "vuole modificare l'appuntamento il prima possibile"
+        because urgency has position 1 and appointment_reschedule 0
+
+        :return:
+        """
+        d = {
+            "urgency": {"it": {0: ". Ha mostrato una certa urgenza", 1: "il prima possibile"}},
+            "callback": {"it": {0: ". Ha chiesto di richiamare", 1: "e ha chiesto di richiamare"}},
+            "pain": {"it": {0: ". Sembra che abbia dolore", 1: "e sembra aver dolore"}},
+            "appointment_forgotten": {"it": {0: ". Sembra aver dimenticato l'orario dell'appuntamento", 1: "e sembra aver dimenticato l'orario dell'appuntamento"}},
+            "appointment_create": {"it": {0: ". Vorrebbe avere un appuntamento", 1: "e ha chiesto se era possibile avere un appuntamento"}},
+            "appointment_reschedule": {"it": {0: ". Vorrebbe cambiare l'orario del suo appuntamento", 1: "e vorrebbe cambiare l'orario del suo appuntamento"}},
+            "ask_quotation": {"it": {0: ". Vorrebbe un preventivo", 1: "ed voleva un preventivo"}},
+            "opening_time": {"it": {0: ". Voleva sapere gli orari di apertura, che ho comunicato", 1: "e voleva sapere gli orari di apertura, che ho comunicato"}},
+            "your_name": {"it": {0: ". Ha chiesto il mio nome, che ho comunicato", 1: "e ha chiesto il mio nome, che ho comunicato"}},
+            "reservation": {"it": {0: ". Voleva effettuare una prenotazione", 1: "e voleva effettuare una prenotazione"}},
+            "how_are_you": {"it": {0: ". Sembra avermi chiesto come stavo", 1: "e mi ha chiesto, molto gentilmente, come stavo"}},
+            "my_name": {"it": {0: ". Mi ha gentilmente comunicato il suo nome", 1: "e mi ha cortesemente comunicato il suo nome"}}
+        }
+        return d
+
+    def intent_answer(self):
+        """
+        At the end of the conversation:
+
+        "Thanks Anna {{INTENT_ANSWER=}}."
+
+        Where if reschedule_appointment "la ricontattermo il prima possibile per spostare il suo appuntamento".
+
+        :return:
+        """
+        d = {
+            "urgency": {"it": {0: ". Cercheremo di fare il prima possibile", 1: "il prima possibile"}},
+            "callback": {"it": {0: "la farò richiamare con piacere", 1: ", inoltre comunicherò che vuole essere richiamata"}},
+            "pain": {"it": {0: "mi sembra di capire che Lei non stia bene, mi spiace", 1: ""}},
+            "appointment_forgotten": {"it": {0: "vedremo di spostare il suo appuntamento", 1: ", e ci attiveremo per cambiare l'orario del suo appuntamento"}},
+            "appointment_create": {"it": {0: "vedremo di organizzare un appuntamento", 1: ", e ci attiveremo per organizzare un appuntamento"}},
+            "appointment_reschedule": {"it": {0: "cercheremo di cambiare l'orario del suo appuntamento", 1: ", e ci attiveremo per cambiare l'orario del suo appuntamento"}},
+            "ask_quotation": {"it": {0: "comunicherò la richiesta", 1: ", comunicherò immediatamente la sua richiesta"}},
+            "opening_time": {"it": {0: "", 1: ""}},
+            "your_name": {"it": {0: "le posso dire che non mi chiamo né Siri né Alexa", 1: ""}},
+            "reservation": {"it": {0: "", 1: ""}},
+            "how_are_you": {"it": {0: "per un'entità dotata di linguaggio ma non di pensiero direi che sto bene", 1: ""}},
+            "my_name": {"it": {0: "spero di non aver sbagliato il suo nome, nel caso le chiedo di ripetermelo la prossima volta", 1: "e grazie per avermi comunicato il suo nome, se fosse errato le chiedo di ridirmelo la prossima volta"}}
+        }
+        return d
 
     def week_days(self, language: str):
 
@@ -34,27 +72,27 @@ class Dictionary:
              }
         return d[language]
 
-    def past_adverb_list(self, language: str):
-        d = {"it": ["scorso", "passatp", "scorsa", "passata"],
-             "en": ["past", "last", "ago"],
-             "fr": ["dernière"],
-             "es": ["pasado"]
+    def past_adverb_indicator(self, language: str):
+        d = {"it": {"scorso", "passatp", "scorsa", "passata"},
+             "en": {"past", "last", "ago"},
+             "fr": {"dernière"},
+             "es": {"pasado"}
              }
         return d[language]
 
-    def this_week_adverb_list(self, language: str):
-        d = {"it": ["prossimo", "questo"],
-             "en": ["this"],
-             "fr": ["prochain", "ce", "qui_vient"],
-             "es": ["este", "que_viene"]
+    def this_week_indicator(self, language: str):
+        d = {"it": {"prossimo", "questo"},
+             "en": {"this"},
+             "fr": {"prochain", "ce", "qui_vient"},
+             "es": {"este", "que_viene"}
              }
         return d[language]
 
-    def next_week_adverb_list(self, language: str):
-        d = {"it": ["settimana_prossima"],
-             "en": ["next", "next_week"],
-             "fr": ["de_la_semaine_prochaine"],
-             "es": ["próximo", "la_semana_que_viene", "semana_próxima"]
+    def next_week_indicator(self, language: str):
+        d = {"it": {"settimana_prossima"},
+             "en": {"next", "next_week"},
+             "fr": {"de_la_semaine_prochaine"},
+             "es": {"próximo", "la_semana_que_viene", "semana_próxima"}
              }
         return d[language]
 
@@ -68,9 +106,86 @@ class Dictionary:
              }
         return d[language]
 
-    def first_name_string_replace(self, language: str):
+    def phrasal_expression_replace(self, language: str):
+        """
+        Various expressions should be taken together, like "sono con", or "mi puoi", "mi dici" should be taken as a single word.
+        # TODO Dovrebbe essere casomai con regex, ogni volta che c'è una preposizione o pronome mi/ti etc si unisce. AL momento viene fatto guardando le frasi di training.
+        # TODO O per lo meno certe parole (preposizioni, "non") vanno considerate solo nei bigrammi.
+        :param language:
+        :return:
+        """
 
-        d = {"it": {},
+        d = {"it": {
+                    " col ": "con ",
+                    " colla ": "con ",
+                    " coi ": " con ",
+                    " della ": " di ",
+                    " dei ": " di ",
+                    " degli ": " di ",
+                    " del ": " di ",
+                    " al ": " a ",
+                    "  sono con  ": "  sono_con  ",
+                    " sono da  ": " sono_da ",
+                    " sono a ": " sono_a ",
+                    " sono verso ": " sono_verso ",
+                    " sono di ": " sono_di ",
+                    " sono in ": " sono_in ",
+                    " sono su ": " sono_su ",
+                    " sono la dottoressa ": " sono_la_dottoressa ",
+                    " sono il dottor ": " sono_il_dottor ",
+                    " sono la signora ": " sono_la_signora ",
+                    " sono il signor ": " sono_il_signor ",
+                    " mi sono ": " mi_sono ",
+                    " mi puoi ": " mi_puoi ",
+                    " mi dai ": " mi_dai ",
+                    " mi dite ": " mi_dite ",
+                    " mi fai ": " mi_fai ",
+                    " mi potete ": " mi_potete ",
+                    " mi ricontatta ": " mi_ricontatta ",
+                    " mi ricontattate ": " mi_ricontattate ",
+                    " mi contattate ": " mi_contattate ",
+                    " mi fa ": " mi_fa ",
+                    " mi da ": " mi_da ",
+                    " mi richiami ": " mi_richiami ",
+                    " Mi chiami ": " Mi_chiami ",
+                    " mi richiamate ": " mi_richiamate ",
+                    " mi ricontatti ": " mi_ricontatti ",
+                    " mi può ": " mi_può ",
+                    " parlare con ": " parlare_con ",
+                    " parlare col ": " parlare_col ",
+                    " mi vuole ": " mi_vuole ",
+                    " mi chiamate ": " mi_chiamate ",
+                    " mi chiama ": " mi_chiama ",
+                    " mi chiamo ": " mi_chiamo ",
+                    " mio nome è ": " mio_nome_è ",
+                    " mio nome é ": " mio_nome_è ",
+                    " ci aggiorniamo ": " ci_aggiorniamo ",
+                    " mio numero ": " mio_numero ",
+                    " due chiacchiere con ": " due_chiacchiere_con ",
+                    " mi volete ": " mi_volete ",
+                    " non mi avete ": " non_mi_avete ",
+                    " non mi chiamo ": " non_mi_chiamo ",
+                    " non mi_chiamo ": " non_mi_chiamo ",
+                    " non_mi chiamo ": " non_mi_chiamo ",
+                    " non avete ": " non_avete ",
+                    " ditemi voi ": " ditemi_voi ",
+                    " ti devo ": " ti_devo ",
+                    " mi scriva ": " mi_scriva ",
+                    " mi scrive ": " mi_scrive ",
+                    " non mi ricordo ": " non_mi_ricordo ",
+                    " non_mi ricordo ": " non_mi_ricordo ",
+                    " non mi_ricordo ": " non_mi_ricordo ",
+                    " mi ricordo ": " mi_ricordo ",
+                    " non mi ricordavo ": " non_mi_ricordavo ",
+                    " non ricordo ": " non_ricordo ",
+                    " non so ": " non_so ",
+                    " non sono ": " non_sono ",
+                    " non posso ": " non_posso ",
+                    " non voglio ": " non_voglio ",
+                    " non possiamo ": " non_possiamo ",
+                    " rinviare a ": " rinviare_a ",
+                    " non riesco ": " non_riesco"
+                    },
              "en": {"this is": "this_is"},
              "fr": {"au téléphone": "au_téléphone", "à l appareil": "à_l_appareil", "m appelle": "m_appelle", "c est": "c_est"},
              "es": {}
@@ -106,7 +221,9 @@ class Dictionary:
                                 "vigilia di natale": "24 dicembre",
                                 "natale": "25 dicembre",
                                 "santo stefano": "26 dicembre",
-                                "capodanno": "31 dicembre"}),
+                                "capodanno": "31 dicembre",
+                                "il prima possibile": "adesso",
+                                "tra poco": "tra 5 minuti"}),
              "en": OrderedDict({
                                 "and a half": "30",
                                 "a.m.": "AM",
@@ -126,7 +243,8 @@ class Dictionary:
                                 "new years eve": "31 december",
                                 "new years": "31 december",
                                 "new year's eve": "31 december",
-                                "new year's": "31 december"
+                                "new year's": "31 december",
+                                "as soon as possible": "now"
              }),
              "fr": OrderedDict({"de la semaine prochaine": "de_la_semaine_prochaine",
                                 "minuit": "à 23:59",
@@ -139,7 +257,8 @@ class Dictionary:
                                 "saint stephen": "26 décembre",
                                 "nouvel an": "31 décembre"
                                 }),
-             "es": OrderedDict({"la semana que viene": "la_semana_que_viene",
+             "es": OrderedDict({
+                                "la semana que viene": "la_semana_que_viene",
                                 "que viene": "que_viene",
                                 "semana próxima": "semana_próxima",
                                 "de la mañana": "de_la_mañana",
@@ -180,6 +299,11 @@ class Dictionary:
         return d[language]
 
     def day_setters_substitute(self, language: str):
+        """
+        NB LEAVE REPETITIONS LIKE "tomorrow": "tomorrow" there. The analysis is done only if keys are found.
+        :param language:
+        :return:
+        """
         d = {"it": OrderedDict({"altroieri": "2 giorni fa", "altro ieri": "2 giorni fa", "l'altro ieri": "2 giorni fa",
                                 "ieri": "ieri", "oggi": "oggi",
                                 "dopo domani": "tra 2 giorni", "dopodomani": "tra 2 giorni",
@@ -204,22 +328,6 @@ class Dictionary:
 
         return d[language]
 
-    def time_setters_substitute(self, language: str):
-        d = {"it": OrderedDict({"tra poco": "tra 10 minuti",
-                                "il prima possibile": "tra 5 minuti"
-                                }),
-             "en": OrderedDict({"as soon as possible": "in 5 minutes"
-                                }),
-             "fr": OrderedDict({"dès que possible": "dans 5 minutes",
-                                "maintenant": "dans 5 minutes"
-                                }),
-             "es": OrderedDict({"ahora": "en 5 minutos",
-                                "tan pronto como sea posible": "en 5 minutos"
-                                })
-             }
-
-        return d[language]
-
     def future_indicator(self, language: str):
         d = {"it": {"tra"},
              "en": {"in"},
@@ -237,12 +345,11 @@ class Dictionary:
 
         return d[language]
 
-    def date_indicator(self, language: str):
+    def day_indicator(self, language: str):
         d = {"it": {"giorni", "giorno"},
              "en": {"day", "days"},
              "fr": {"jour", "jours"},
              "es": {"día", "días"}}
-
         return d[language]
 
     def time_indicator(self, language: str):
@@ -253,8 +360,19 @@ class Dictionary:
 
         return d[language]
 
+    #TODO
+    def preposition(self, language: str):
+        d = {"it": {"di", "a", "da", "in", "con", "su", "per", "tra", "fra"},
+             "en": {"for", "from"},
+             "fr": {"dw"},
+             "es": {"de"}
+             }
+
+        return d[language]
+
     def day_time_separator(self, language: str):
         """
+        If composed by more than 1 word (eg Spanish "a las"), it must be
         If composed by more than 1 word (eg Spanish "a las"), it must be
         put as "a-las" and "a las": "a-las" added time_string_replace.
         :param language:
@@ -291,7 +409,7 @@ class Dictionary:
                                                           timezone_str=timezone_str),
                     "immediatamente": lambda: Dictionary.just_now(time_range=exact_time_timerange,
                                                                   timezone_str=timezone_str),
-                    "il prima possibile": lambda: Dictionary.just_now(time_range=exact_time_timerange,
+                    "prima possibile": lambda: Dictionary.just_now(time_range=exact_time_timerange,
                                                                       timezone_str=timezone_str),
                     "subito": lambda: Dictionary.just_now(time_range=exact_time_timerange,
                                                           timezone_str=timezone_str),
@@ -353,17 +471,17 @@ class Dictionary:
 
         return d[language]
 
-        # FIRST_NAME
+    # FIRST_NAME
     def first_name_indicators(self, language: str) -> Dict:
         """
         Eg: "This is Alemi Mario" => this_is can have a number +2 index later
         :param language:
         :return:
         """
-        d = {"it": {"chiamo": 2, "nome": 3, "sono": 2, "parla": 2},
-             "en": {"name": 2, "speaking": -2, "this_is": 2},
-             "fr": {"c_est": 3, "nom": 3, "au_téléphone": -3, "suis": 2, "m_appelle": 2, "mappelle": 2, "appelle": 2, "à_l_appareil": -3},
-             "es": {"llamo": 2, "nombre": 2, "soy": 2, "habla": 2}
+        d = {"it": {"mi_chiamo": 2, "mio_nome_è": 2, "sono": 2, "sono_la_dottoressa": 2, "sono_il_dottor": 2, "sono_la_signora": 2, "sono_il_signor": 2},
+             "en": {"name": 3, "speaking": -2, "this_is": 1},
+             "fr": {"c_est": 2, "nom": 2, "au_téléphone": -2, "suis": 1, "m_appelle": 1, "mappelle": 1, "appelle": 1, "à_l_appareil": -1},
+             "es": {"llamo": 2, "nombre": 2, "soy": 1, "habla": 1}
              }
 
         return d[language]
@@ -378,7 +496,7 @@ class Dictionary:
         return d[language]
 
     def excluded_words(self, language: str):
-        d = {"it": {"l", "il", "lo", "la", "i", "gli", "le", "un", "uno", "una", "del", "della", "dei", "delle", "a", "buongiorno", "buonasera", "grazie"},
+        d = {"it": {"l", "il", "lo", "la", "i", "gli", "le", "un", "uno", "una", "buongiorno", "buonasera", "grazie"},
              "en": {"a", "the", "certain"},
              "fr": {"le", "un", "une"},
              "es": {"el", "la", "un"}
