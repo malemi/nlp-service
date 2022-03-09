@@ -625,11 +625,11 @@ class Extractor:
         # self.logger.debug(f"query: {q}")
         q = q.lower()
         # for the replacement, better be sure there is only a single space as separator
-        q = ' '.join(q.replace('-', ' ').replace(';', ' ').replace(',', ' ').replace(':', ' ').replace('.', ' ').replace("’", " ").replace("'", " ").split()).lower()
+        q = ' ' + ' '.join(q.replace('-', ' ').replace(';', ' ').replace(',', ' ').replace(':', ' ').replace('.', ' ').replace("’", " ").replace("'", " ").split()).lower() + ' '
         for k, v in self.dictionary.phrasal_expression_replace(language).items():
-            q = q.replace(k, v)
+                q = q.replace(k, v)
         tokens = [t for t in q.split() if t not in self.dictionary.excluded_words(language=language)]
-        self.logger.debug(f"tokens: {tokens}")
+        self.logger.debug(f"Cleaned tokens: {tokens}")
         tokens, n_indexes, numbers = tokens2numbers(tokens, language)
 
         return tokens, n_indexes, numbers
@@ -656,9 +656,10 @@ class Extractor:
                 result = names[0]
             else:
                 names = [w for w in tokens if w in self.first_names_lang[language]]
-                print(f"NAMES: {names}")
+                self.logger.debug(f"Found these names (not filtered yet): {names}")
                 for indicator, name_position in self.dictionary.first_name_indicators(language).items():
                     if token2index.get(indicator) is not None:
+                        self.logger.debug(f"Found indicator: {indicator}")
                         distance_name_indicator = {}
                         for name in names:
                             if name_position > 0 and token2index.get(name) > token2index.get(indicator):
