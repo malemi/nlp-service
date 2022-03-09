@@ -46,18 +46,18 @@ class Dictionary:
         :return:
         """
         d = {
-            "urgency": {"it": {0: ". Cercheremo di fare il prima possibile", 1: "il prima possibile"}},
-            "callback": {"it": {0: "la farò richiamare con piacere", 1: ", inoltre comunicherò che vuole essere richiamata"}},
-            "pain": {"it": {0: "mi sembra di capire che Lei non stia bene, mi spiace", 1: ""}},
-            "appointment_forgotten": {"it": {0: "vedremo di spostare il suo appuntamento", 1: ", e ci attiveremo per cambiare l'orario del suo appuntamento"}},
-            "appointment_create": {"it": {0: "vedremo di organizzare un appuntamento", 1: ", e ci attiveremo per organizzare un appuntamento"}},
-            "appointment_reschedule": {"it": {0: "cercheremo di cambiare l'orario del suo appuntamento", 1: ", e ci attiveremo per cambiare l'orario del suo appuntamento"}},
-            "ask_quotation": {"it": {0: "comunicherò la richiesta", 1: ", comunicherò immediatamente la sua richiesta"}},
+            "urgency": {"it": {0: ", cercheremo di fare il prima possibile", 1: "il prima possibile."}},
+            "callback": {"it": {0: ", la farò richiamare con piacere", 1: ", inoltre comunicherò che vuole essere richiamata. "}},
+            "pain": {"it": {0: ". Mi sembra di capire che Lei non stia bene, mi spiace. "., 1: ""}},
+            "appointment_forgotten": {"it": {0: ", vedremo di spostare il suo appuntamento", 1: ", inoltre ci attiveremo per cambiare l'orario del suo appuntamento."}},
+            "appointment_create": {"it": {0: ", vedremo di organizzare un appuntamento", 1: ", inoltre ci attiveremo per organizzare un appuntamento."}},
+            "appointment_reschedule": {"it": {0: ", cercheremo di cambiare l'orario del suo appuntamento", 1: ", e ci attiveremo per cambiare l'orario del suo appuntamento."}},
+            "ask_quotation": {"it": {0: ", comunicherò la richiesta", 1: ", comunicherò immediatamente la sua richiesta."}},
             "opening_time": {"it": {0: "", 1: ""}},
-            "your_name": {"it": {0: "le posso dire che non mi chiamo né Siri né Alexa", 1: ""}},
+            "your_name": {"it": {0: ", posso dirle che non mi chiamo né Siri né Alexa.", 1: ""}},
             "reservation": {"it": {0: "", 1: ""}},
-            "how_are_you": {"it": {0: "per un'entità dotata di linguaggio ma non di pensiero direi che sto bene", 1: ""}},
-            "my_name": {"it": {0: "spero di non aver sbagliato il suo nome, nel caso le chiedo di ripetermelo la prossima volta", 1: "e grazie per avermi comunicato il suo nome, se fosse errato le chiedo di ridirmelo la prossima volta"}}
+            "how_are_you": {"it": {0: ", per un'entità dotata di linguaggio ma non di pensiero direi che sto bene.", 1: ""}},
+            "my_name": {"it": {0: ", spero di non aver sbagliato il suo nome, nel caso le chiedo di ripetermelo la prossima volta", 1: ", e grazie per avermi comunicato il suo nome, se fosse errato le chiedo di ridirmelo la prossima volta."}}
         }
         return d
 
