@@ -27,8 +27,8 @@ class Dictionary:
             "appointment_create": {"it": {0: ". Vorrebbe avere un appuntamento", 1: "e ha chiesto se era possibile avere un appuntamento"}},
             "appointment_reschedule": {"it": {0: ". Vorrebbe cambiare l'orario del suo appuntamento", 1: "e vorrebbe cambiare l'orario del suo appuntamento"}},
             "ask_quotation": {"it": {0: ". Vorrebbe un preventivo", 1: "ed voleva un preventivo"}},
-            "opening_time": {"it": {0: ". Voleva sapere gli orari di apertura, che ho comunicato", 1: "e voleva sapere gli orari di apertura, che ho comunicato"}},
-            "your_name": {"it": {0: ". Ha chiesto il mio nome, che ho comunicato", 1: "e ha chiesto il mio nome, che ho comunicato"}},
+            "opening_time": {"it": {0: ". Voleva sapere gli orari di apertura", 1: "e voleva sapere gli orari di apertura"}},
+            "your_name": {"it": {0: ". Ha chiesto il mio nome, ", 1: "e ha chiesto il mio nome"}},
             "reservation": {"it": {0: ". Voleva effettuare una prenotazione", 1: "e voleva effettuare una prenotazione"}},
             "how_are_you": {"it": {0: ". Sembra avermi chiesto come stavo", 1: "e mi ha chiesto, molto gentilmente, come stavo"}},
             "my_name": {"it": {0: ". Mi ha gentilmente comunicato il suo nome", 1: "e mi ha cortesemente comunicato il suo nome"}}
@@ -54,9 +54,9 @@ class Dictionary:
             "appointment_reschedule": {"it": {0: ", cercheremo di cambiare l'orario del suo appuntamento", 1: ", e ci attiveremo per cambiare l'orario del suo appuntamento."}},
             "ask_quotation": {"it": {0: ", comunicherò la richiesta", 1: ", comunicherò immediatamente la sua richiesta."}},
             "opening_time": {"it": {0: "", 1: ""}},
-            "your_name": {"it": {0: ", posso dirle che non mi chiamo né Siri né Alexa.", 1: ""}},
+            "your_name": {"it": {0: ", se ho ben capito ha chiesto il mio nome, giusto? posso dirle che non mi chiamo né Siri né Alexa.", 1: ". Mi sembra che mi abbia chiesto come mi chiamo, che dirle? Siri o Alexa credo siano troppo banali... scelga lei! "}},
             "reservation": {"it": {0: "", 1: ""}},
-            "how_are_you": {"it": {0: ", per un'entità dotata di linguaggio ma non di pensiero direi che sto bene.", 1: ""}},
+            "how_are_you": {"it": {0: ", mi sembra mi abbia chiesto come sto, o sbaglio? Comunque, devo dirle che, essendo io un'entità dotata di linguaggio ma non di pensiero, alla fine sto sempre bene.", 1: ". Non so ho capito bene, mi sembra che lei mi abbia chiesto come sto. Non saprei come risponderle, perché non ho autocoscienza. Ma forse proprio per questo dovrei dirle che sto bene."}},
             "my_name": {"it": {0: ", spero di non aver sbagliato il suo nome, nel caso le chiedo di ripetermelo la prossima volta", 1: ", e grazie per avermi comunicato il suo nome, se fosse errato le chiedo di ridirmelo la prossima volta."}}
         }
         return d
