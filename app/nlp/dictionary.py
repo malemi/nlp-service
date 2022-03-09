@@ -48,7 +48,7 @@ class Dictionary:
         d = {
             "urgency": {"it": {0: ", cercheremo di fare il prima possibile", 1: "il prima possibile."}},
             "callback": {"it": {0: ", la farò richiamare con piacere", 1: ", inoltre comunicherò che vuole essere richiamata. "}},
-            "pain": {"it": {0: ". Mi sembra di capire che Lei non stia bene, mi spiace. "., 1: ""}},
+            "pain": {"it": {0: ". Mi sembra di capire che Lei non stia bene, mi spiace. ", 1: ""}},
             "appointment_forgotten": {"it": {0: ", vedremo di spostare il suo appuntamento", 1: ", inoltre ci attiveremo per cambiare l'orario del suo appuntamento."}},
             "appointment_create": {"it": {0: ", vedremo di organizzare un appuntamento", 1: ", inoltre ci attiveremo per organizzare un appuntamento."}},
             "appointment_reschedule": {"it": {0: ", cercheremo di cambiare l'orario del suo appuntamento", 1: ", e ci attiveremo per cambiare l'orario del suo appuntamento."}},
