@@ -121,6 +121,7 @@ class Extractor:
         self.intents = set()
         self.all_cardinalities_dict = {}
         self.max_ngrams = 4
+        self.min_ngrams = 2
         self.min_q_length_for_monograms = 5
         for l in ['it']:  # self.language_accepted:
             for intent, sector_sentence_list in training_data.get(l, {}).items():
@@ -553,9 +554,9 @@ class Extractor:
             for ngram in ngrams:
                 if self.all_cardinalities_dict.get(ngram) is None:
                     continue
-                if len(n_ngrams[1]) > self.min_q_length_for_monograms:
-                    if self.all_cardinalities_dict.get(ngram) == 1:
-                        continue
+                # Bigrams are much safer... exclude monograms
+                if self.all_cardinalities_dict.get(ngram) < self.min_ngrams:
+                    continue
                 if sector != self.__any_sector:
                     if self.probabilities_language_sector_ngram_intent.get(language, {}).get(sector, {}).get(ngram) is not None:
                         for intent, p in self.probabilities_language_sector_ngram_intent[language][sector][ngram].items():
@@ -600,7 +601,7 @@ class Extractor:
                 probabilities[intent] = max(intent_prob_dict[intent])
         self.logger.debug(f"Probabilities: {probabilities}")
         # intent_list = list({k: v for k, v in sorted(probabilities.items(), key=lambda item: item[1], reverse=True) if v > 0.3}.keys())[:2]
-        intent_list = {k: v for k, v in sorted(probabilities.items(), key=lambda item: item[1], reverse=True) if v > 0.1}
+        intent_list = {k: v for k, v in sorted(probabilities.items(), key=lambda item: item[1], reverse=True) if v > 0.3}
 
         result = {}
         if extract_name:
@@ -617,8 +618,10 @@ class Extractor:
             result["INTENT_ANSWER"] = self.dictionary.intent_answer().get(result["INTENT_1"], {}).get(language, {}).get(0, "")
             if len(intent_tail) > 0:
                 result["INTENT_2"] = intent_tail[0]
-                result["INTENT_INTEGRATION_MESSAGE"] += " " + self.dictionary.intent_integration_message().get(result["INTENT_2"], {}).get(language, {}).get(1, "")
-                result["INTENT_ANSWER"] += " " + self.dictionary.intent_answer().get(result["INTENT_2"], {}).get(language, {}).get(1, "")
+                # If it
+                if not (result["INTENT_1"][:11] == "appointment" and result["INTENT_2"][:11] == "appointment"):
+                    result["INTENT_INTEGRATION_MESSAGE"] += " " + self.dictionary.intent_integration_message().get(result["INTENT_2"], {}).get(language, {}).get(1, "")
+                    result["INTENT_ANSWER"] += " " + self.dictionary.intent_answer().get(result["INTENT_2"], {}).get(language, {}).get(1, "")
             return result
 
     def _clean_phrase(self, q: str, language: str):

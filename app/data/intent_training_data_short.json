@@ -21,6 +21,10 @@
         "urgency": [
             [
                 "__training__",
+                "appena_riesci"
+            ],
+            [
+                "__training__",
                 "più_presto_possibile"
             ],
             [
@@ -237,7 +241,7 @@
             ],
             [
                 "__health__",
-                "potete chiamare questo numero iii iii iii"
+                "potete chiamare questo numero_iii"
             ],
             [
                 "__firm__",
@@ -305,19 +309,23 @@
             ],
             [
                 "__health__",
-                "Se mi può chiamare al iii iii iii iii"
+                "Se mi può chiamare_a_iii"
             ],
             [
                 "__health__",
-                "parlare con xxx"
+                "parlare_con"
             ],
             [
                 "__health__",
-                "di parlare con xxx se qualcuno mi_può contattare al iii iii iii"
+                "mi_può_contattare"
             ],
             [
                 "__health__",
-                "resto in attesa di un riscontro"
+                "di_parlare_con"
+            ],
+            [
+                "__health__",
+                "resto in attesa_di_riscontro"
             ],
             [
                 "__health__",
@@ -329,7 +337,7 @@
             ],
             [
                 "__training__",
-                "il mio recapito cellulare è iii iii iii iii"
+                "il mio recapito cellulare_iii"
             ],
             [
                 "__health__",
@@ -341,7 +349,7 @@
             ],
             [
                 "__health__",
-                " essere contattata al numero iii iii iii"
+                " essere contattata al numero_iii"
             ],
             [
                 "__health__",
@@ -349,7 +357,7 @@
             ],
             [
                 "__firm__",
-                "chiamateci allo iii iii iii o iii"
+                "chiamateci_a_iii"
             ],
             [
                 "__health__",
@@ -373,7 +381,11 @@
             ],
             [
                 "__health__",
-                "il mio numero è iii iii iii iii"
+                "mio_numero_iii"
+            ],
+            [
+                "__training__",
+                "mio_numero_è_iii"
             ],
             [
                 "__health__",
@@ -393,7 +405,7 @@
             ],
             [
                 "__firm__",
-                "il mio numero di telefono è iii iii iii iii"
+                "il mio numero di telefono è iii"
             ],
             [
                 "__firm__",
@@ -769,7 +781,7 @@
             ],
             [
                 "__health__",
-                "il mio numero di cellulare è iii iii iii iii Attendo risposta"
+                "il mio numero di cellulare è iii iii iii iii Attendo_risposta"
             ],
             [
                 "__health__",
@@ -777,23 +789,23 @@
             ],
             [
                 "__health__",
-                "mi puoi richiamare appena possibile"
+                "mi_puoi_richiamare"
             ],
             [
                 "__health__",
-                "se mi potete richiamare"
+                "mi_potete_richiamare"
             ],
             [
                 "__health__",
-                "se mi potete confermare mi_fa una cortesia"
+                "mi_potete_confermare"
             ],
             [
                 "__health__",
-                " dimmi quando"
+                " dimmi_quando"
             ],
             [
                 "__health__",
-                "Chiamami appena riesci"
+                "Chiamami"
             ],
             [
                 "__health__",
@@ -963,11 +975,11 @@
         "pain": [
             [
                 "__health__",
-                "ho un male persistente ai "
+                "ho_male"
             ],
             [
                 "__health__",
-                "fa_male cane che"
+                "male_cane"
             ],
             [
                 "__health__",
@@ -975,7 +987,7 @@
             ],
             [
                 "__health__",
-                "gli fa_male xxx gli fa male tutto xxx ha dolore dappertutto"
+                "gli_fa_male"
             ],
             [
                 "__health__",
@@ -1003,11 +1015,11 @@
             ],
             [
                 "__health__",
-                "ho_male xxx per_calmare il dolore"
+                "ho_male"
             ],
             [
                 "__health__",
-                "adesso il dolore mi_è tornato molto più di prima molto più forte"
+                "dolore_mi_è tornato"
             ],
             [
                 "__health__",
@@ -1019,11 +1031,11 @@
             ],
             [
                 "__health__",
-                "con un dolore forte xxx  sta dando un dolore lancinante xxx è da stanotte che sta_male"
+                "con_dolore_forte"
             ],
             [
                 "__health__",
-                "che ha_male xxx ma un dolore che non sa dove stare xxx non gli_passa il dolore"
+                "ha_male"
             ],
             [
                 "__health__",
@@ -1117,7 +1129,7 @@
             ],
             [
                 "__health__",
-                " sapere di preciso l'orario dell'appuntamento"
+                "sapere di preciso l'orario dell'appuntamento"
             ],
             [
                 "__health__",
@@ -1201,6 +1213,14 @@
             ]
         ],
         "appointment_create": [
+            [
+                "__health__",
+                "consulto_da"
+            ],
+            [
+                "__health__",
+                "consulto_con"
+            ],
             [
                 "__health__",
                 "fare_appuntamento_con"
