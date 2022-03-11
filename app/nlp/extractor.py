@@ -55,8 +55,13 @@ class Extractor:
     def __init__(self,
                  name_file_prefix: str,
                  intent_training_data: str,
+                 allowed_intents: dict,
                  logger_level=logging.INFO,
-                 round_to_minutes: int = 5):
+                 round_to_minutes: int = 5,
+                 min_ngrams: int = 2,
+                 max_ngrams: int = 4,
+                 probability_threshold: float = 0.5
+                 ):
 
         self.logger = logging.getLogger('Extractor')
         self.logger.setLevel(logger_level)
@@ -97,7 +102,7 @@ class Extractor:
         # Build n-grams up to...
         # In the dataset, add sentences for training, no matter the business sector
         self.__training_sector = '__training__'
-        self.__any_sector = '__any__'
+        self.__any_sector = '__private__'
 
         self.identifier = LanguageIdentifier.from_modelstring(model, norm_probs=True)
         # From https://github.com/philipperemy/name-dataset
@@ -120,8 +125,10 @@ class Extractor:
         self.sectors = set()  # set in _preprocess_intent_ngrams
         self.intents = set()
         self.all_cardinalities_dict = {}
-        self.max_ngrams = 4
-        self.min_ngrams = 2
+        self.min_ngrams = min_ngrams
+        self.max_ngrams = max_ngrams
+        self.probability_threshold = probability_threshold
+        self.allowed_intents = allowed_intents
         self.min_q_length_for_monograms = 5
         for l in ['it']:  # self.language_accepted:
             for intent, sector_sentence_list in training_data.get(l, {}).items():
@@ -446,6 +453,9 @@ class Extractor:
                     cardinality = self.all_cardinalities_dict[ngram]
                     if ngrams_cardinality_intent_count[cardinality][intent] == 0:
                         probability[sector].setdefault(ngram, {})[intent] = 0
+                    elif ngram_count.get(ngram, 0) <= 1 and cardinality <= 1:
+                        self.logger.debug(f"{ngram} ({cardinality}) has count {ngram_count.get(ngram)} => P = 0.")
+                        probability[sector].setdefault(ngram, {})[intent] = 0
                     else:
                         p_ngram_i = ngram_intent_count[ngram][intent] / ngrams_cardinality_intent_count[cardinality][intent]
                         p_ngram = ngram_count[ngram] / ngrams_cardinality_count[cardinality]
@@ -554,7 +564,7 @@ class Extractor:
             for ngram in ngrams:
                 if self.all_cardinalities_dict.get(ngram) is None:
                     continue
-                # Bigrams are much safer... exclude monograms
+                # Only big(n) grams
                 if self.all_cardinalities_dict.get(ngram) < self.min_ngrams:
                     continue
                 if sector != self.__any_sector:
@@ -599,10 +609,9 @@ class Extractor:
                 # TODO Così se fosse calcolata bene  (  P(I | n, s)   )
                 # probabilities[intent] = 1.0 - Extractor.complementary_conjunction(intent_prob_dict[intent])
                 probabilities[intent] = max(intent_prob_dict[intent])
-        self.logger.debug(f"Probabilities: {probabilities}")
+        self.logger.debug(f"Probabilities: {probabilities}, threshold: {self.probability_threshold}")
         # intent_list = list({k: v for k, v in sorted(probabilities.items(), key=lambda item: item[1], reverse=True) if v > 0.3}.keys())[:2]
-        intent_list = {k: v for k, v in sorted(probabilities.items(), key=lambda item: item[1], reverse=True) if v > 0.3}
-
+        intent_list = {k: v for k, v in sorted(probabilities.items(), key=lambda item: item[1], reverse=True) if v > self.probability_threshold and k in self.allowed_intents[sector]}
         result = {}
         if extract_name:
             name_result = self.extract_first_name(q=q, language=language, use_indicator=True)

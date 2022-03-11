@@ -1,3 +1,5 @@
+import json
+
 from fastapi import FastAPI, Body, Security, HTTPException, Depends
 from pydantic import BaseModel, Field
 from nlp.extractor import Extractor
@@ -33,10 +35,18 @@ host = config(option='HOST', cast=str)
 port = config(option='PORT', cast=str)
 name_file_prefix = config(option='NAME_FILE_PREFIX', cast=str)
 intent_training_data = config(option='INTENT_TRAINING_DATA', cast=str)
+max_ngrams = config(option='MAX_NGRAMS', cast=int)
+min_ngrams = config(option='MIN_NGRAMS', cast=int)
+probability_threshold = config(option='PROBABILITY_THRESHOLD', cast=float)
+allowed_intents = json.loads(config(option='ALLOWED_INTENTS', cast=str))
 
 extractor = Extractor(logger_level=logger_level,
                       name_file_prefix=name_file_prefix,
-                      intent_training_data=intent_training_data)
+                      intent_training_data=intent_training_data,
+                      min_ngrams=min_ngrams,
+                      max_ngrams=max_ngrams,
+                      probability_threshold=probability_threshold,
+                      allowed_intents=allowed_intents)
 
 app = FastAPI()
 
