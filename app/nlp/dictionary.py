@@ -57,7 +57,7 @@ class Dictionary:
             "your_name": {"it": {0: ", se ho ben capito ha chiesto il mio nome, giusto? posso dirle che non mi chiamo né Siri né Alexa.", 1: ". Mi sembra anche che mi abbia chiesto come mi chiamo, che dirle? Siri o Alexa credo siano troppo banali... scelga lei! "}},
             "reservation": {"it": {0: ", la farò ricontattare per la sua prenotazione", 1: ", inoltre la farò ricontattare per la prenotazione."}},
             "how_are_you": {"it": {0: ", mi sembra mi abbia chiesto come sto, o sbaglio? Comunque, devo dirle che, come tutte le entità dotate di linguaggio ma non di pensiero, penso di star bene. Poi penso che se non so pensare, non posso neanche pensare di star bene. Insomma, è una domanda molto difficile.", 1: ". Un ultima cosa, so ho capito bene, mi sembra che lei mi abbia chiesto come sto. Non saprei come risponderle, perché non ho autocoscienza né pensiero. E se non penso, non sono, e quindi posso che dirle che sono felice, tanto quanto che sono infelice, tanto la verità è che io non sono."}},
-            "my_name": {"it": {0: ", spero di non aver sbagliato il suo nome, nel caso la prossima volta me lo ridica chiaramente usando la locuzione, mi chiamo, grazie mille", 1: ", e grazie per avermi comunicato il suo nome, se fosse errato la prossima volta me lo ridica."}}
+            "my_name": {"it": {0: ", spero di non aver sbagliato il suo nome, nel caso la prossima volta me lo ridica", 1: ", e grazie per avermi comunicato il suo nome, se fosse errato la prossima volta me lo ridica."}}
         }
         return d
 
@@ -116,6 +116,7 @@ class Dictionary:
         """
 
         d = {"it": {
+                    " nel ": " in ",
                     " col ": "con ",
                     " colla ": "con ",
                     " coi ": " con ",
@@ -129,7 +130,7 @@ class Dictionary:
                     " alle ": " a ",
                     " agli ": " a ",
                     " dal ": " da ",
-                    " sono con  ": " sono_con  ",
+                    " sono con ": " sono_con ",
                     " sono da  ": " sono_da ",
                     " sono a ": " sono_a ",
                     " sono verso ": " sono_verso ",

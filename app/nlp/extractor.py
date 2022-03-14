@@ -453,9 +453,10 @@ class Extractor:
                     cardinality = self.all_cardinalities_dict[ngram]
                     if ngrams_cardinality_intent_count[cardinality][intent] == 0:
                         probability[sector].setdefault(ngram, {})[intent] = 0
-                    elif ngram_count.get(ngram, 0) <= 1 and cardinality <= 1:
-                        self.logger.debug(f"{ngram} ({cardinality}) has count {ngram_count.get(ngram)} => P = 0.")
-                        probability[sector].setdefault(ngram, {})[intent] = 0
+                    # ACTIVATE TO CHECK IF THERE ARE MEANINGLESS MONOGRAMS (e.g. if we left a conjunction alone somewhere)
+                    # elif ngram_count.get(ngram, 0) <= 1 and cardinality <= 1:
+                    #     self.logger.debug(f"{ngram} ({cardinality}) has count {ngram_count.get(ngram)} => P = 0.")
+                    #     probability[sector].setdefault(ngram, {})[intent] = 0
                     else:
                         p_ngram_i = ngram_intent_count[ngram][intent] / ngrams_cardinality_intent_count[cardinality][intent]
                         p_ngram = ngram_count[ngram] / ngrams_cardinality_count[cardinality]
@@ -639,7 +640,7 @@ class Extractor:
         # for the replacement, better be sure there is only a single space as separator
         q = ' ' + ' '.join(q.replace('-', ' ').replace(';', ' ').replace(',', ' ').replace(':', ' ').replace('.', ' ').replace("’", " ").replace("'", " ").split()).lower() + ' '
         for k, v in self.dictionary.phrasal_expression_replace(language).items():
-                q = q.replace(k, v)
+            q = q.replace(k, v)
         tokens = [t for t in q.split() if t not in self.dictionary.excluded_words(language=language)]
         self.logger.debug(f"Cleaned tokens: {tokens}")
         tokens, n_indexes, numbers = tokens2numbers(tokens, language)
