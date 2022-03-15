@@ -638,7 +638,7 @@ class Extractor:
         # self.logger.debug(f"query: {q}")
         q = q.lower()
         # for the replacement, better be sure there is only a single space as separator
-        q = ' ' + ' '.join(q.replace('-', ' ').replace(';', ' ').replace(',', ' ').replace(':', ' ').replace('.', ' ').replace("’", " ").replace("'", " ").split()).lower() + ' '
+        q = ' ' + ' '.join(q.replace('-', ' ').replace(';', ' ').replace(',', ' ').replace('.', ' ').replace("’", " ").replace("'", " ").split()).lower() + ' '
         for k, v in self.dictionary.phrasal_expression_replace(language).items():
             q = q.replace(k, v)
         tokens = [t for t in q.split() if t not in self.dictionary.excluded_words(language=language)]

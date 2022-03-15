@@ -20,6 +20,10 @@
         ],
         "urgency": [
             [
+                "__health__",
+                "bisogno_urgente"
+            ],
+            [
                 "__training__",
                 "appena_riesci"
             ],
@@ -1065,11 +1069,11 @@
             ],
             [
                 "__firm__",
-                "possibile essere_contattata"
+                "essere_contattata"
             ],
             [
                 "__training__",
-                "possibile essere_contattato"
+                "essere_contattato"
             ],
             [
                 "__firm__",
@@ -1820,11 +1824,11 @@
             ],
             [
                 "__health__",
-                "avevo appuntamento  giorno_iii alle_iii:iii"
+                "avevo_appuntamento  giorno_iii alle_iii:iii"
             ],
             [
                 "__health__",
-                " spostare un appuntamento"
+                " spostare_appuntamento"
             ],
             [
                 "__health__",
@@ -1860,7 +1864,7 @@
             ],
             [
                 "__health__",
-                "appuntamento possibile cambiarlo"
+                "appuntamento cambiarlo"
             ],
             [
                 "__health__",
@@ -1944,27 +1948,27 @@
             ],
             [
                 "__health__",
-                "avevo un appuntamento alle iii:iii"
+                "avevo_appuntamento alle iii:iii"
             ],
             [
                 "__health__",
-                "fissare un nuovo appuntamento "
+                "fissare un nuovo_appuntamento "
             ],
             [
                 "__health__",
-                "non posso venire"
+                "non_posso venire"
             ],
             [
                 "__health__",
-                "rinvio questo appuntamento"
+                "rinvio appuntamento"
             ],
             [
                 "__health__",
-                "spostarmi l'appuntamento"
+                "spostarmi appuntamento"
             ],
             [
                 "__training__",
-                " spostare l'appuntamento"
+                " spostare appuntamento"
             ],
             [
                 "__training__",
@@ -2136,7 +2140,11 @@
             ],
             [
                 "__training__",
-                "sono impossibilitato venire"
+                "impossibilitato venire"
+            ],
+            [
+                "__training__",
+                "impossibilitata venire"
             ],
             [
                 "__training__",
@@ -2308,7 +2316,7 @@
             ],
             [
                 "__training__",
-                "il locale è chiuso o aperto"
+                "è_chiuso aperto"
             ],
             [
                 "__training__",
@@ -2460,7 +2468,7 @@
             ],
             [
                 "__booking__",
-                "è possibile avere un tavolo per quattro per le iii:iii iii:iii"
+                "avere un tavolo per quattro per le iii:iii iii:iii"
             ],
             [
                 "__booking__",
