@@ -22,7 +22,16 @@ if config(option='DEBUG', cast=bool, default=False):
     logger_level = logging.DEBUG
 else:
     logger_level = logging.INFO
+
+
+# Filter out / from logging
+class EndpointFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        return record.getMessage().find("/") == -1
+
+
 logger = logging.getLogger('Main')
+logger.addFilter(EndpointFilter())
 logger.setLevel(logger_level)
 ch = logging.StreamHandler()
 ch.setLevel(logging.DEBUG)
