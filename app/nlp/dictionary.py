@@ -3,7 +3,6 @@ from locale import str
 import arrow
 from collections import OrderedDict
 from typing import Optional, Tuple, List, Dict
-import logging
 
 
 class Dictionary:
@@ -31,7 +30,8 @@ class Dictionary:
             "your_name": {"it": {0: "ha chiamato e mi ha chiesto come mi chiamo (!)", 1: ", inoltre credo abbia chiesto il mio nome"}},
             "reservation": {"it": {0: "mi ha chiesto se poteva effettuare una prenotazione", 1: ", inoltre voleva effettuare una prenotazione"}},
             "how_are_you": {"it": {0: "", 1: ""}},
-            "my_name": {"it": {0: "mi ha gentilmente comunicato il suo nome, che spero aver capito bene", 1: ", inoltre mi ha comunicato il suo nome, spero di averlo capito bene"}}
+            "name_understood": {"it": {0: "mi ha gentilmente comunicato il suo nome, che spero aver capito bene", 1: ", inoltre mi ha comunicato il suo nome, spero di averlo capito bene"}},
+            "name_not_understood": {"it": {0: "mi ha gentilmente comunicato il suo nome, che non ho capito", 1: ", inoltre mi ha comunicato il suo nome, che però non ho capito"}}
         }
         return d
 
@@ -57,7 +57,8 @@ class Dictionary:
             "your_name": {"it": {0: ", se ho ben capito ha chiesto il mio nome, giusto? posso dirle che non mi chiamo né Siri né Alexa.", 1: ". Mi sembra anche che mi abbia chiesto come mi chiamo, che dirle? Siri o Alexa credo siano troppo banali... scelga lei! "}},
             "reservation": {"it": {0: ", la farò ricontattare per la sua prenotazione", 1: ", inoltre la farò ricontattare per la prenotazione."}},
             "how_are_you": {"it": {0: ", mi sembra mi abbia chiesto come sto, o sbaglio? Comunque, devo dirle che, come tutte le entità dotate di linguaggio ma non di pensiero, penso di star bene. Poi penso che se non so pensare, non posso neanche pensare di star bene. Insomma, è una domanda molto difficile.", 1: ". Un ultima cosa, so ho capito bene, mi sembra che lei mi abbia chiesto come sto. Non saprei come risponderle, perché non ho autocoscienza né pensiero. E se non penso, non sono, e quindi posso che dirle che sono felice, tanto quanto che sono infelice, tanto la verità è che io non sono."}},
-            "my_name": {"it": {0: ", spero di non aver sbagliato il suo nome, nel caso la prossima volta me lo ridica", 1: ", e grazie per avermi comunicato il suo nome, se fosse errato la prossima volta me lo ridica."}}
+            "name_understood": {"it": {0: ", spero di non aver sbagliato il suo nome, nel caso la prossima volta me lo ridica", 1: ", e grazie per avermi comunicato il suo nome, se fosse errato la prossima volta me lo ridica."}},
+            "name_not_understood": {"it": {0: ", piacere, non ho capito bene il suo nome proprio, che per motivi di privacy è l'unica informazione che posso registrare", 1: ", e grazie per avermi comunicato il suo nome; non ho capito però il suo nome proprio, che per motivi di privacy è l'unica informazione che posso registrare."}}
         }
         return d
 

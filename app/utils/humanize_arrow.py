@@ -3,23 +3,26 @@ import arrow
 import datetime
 from datetime import timezone
 
-# Last modified 11:50 17.01.2022
+# Last modified 14:40 28.03.2022
 
 
 def humanize_arrow(date: arrow.arrow.Arrow,
-                   language: str = 'it',
-                   round_to_minutes: int = 5,
-                   field: Optional[str] = None):
+                   language: str,
+                   round_to_minutes: int = 1,
+                   field: Optional[str] = None,
+                   absolute_datetime: bool = False):
     """
     If modified: has to be modified also in crm-service (TODO: make a package)
     :param date:
     :param language:
     :param round_to_minutes:
     :param field: "date", "time" or None (both)
+    :param absolute_datetime: don't use "today", "tomorrow" etc
     :return:
     """
     assert field in {"date", "time", None}
     old_date = date
+    language = language.lower()
 
     if round_to_minutes > 0:
         date += arrow.arrow.timedelta(minutes=int(round_to_minutes/2))
@@ -29,7 +32,7 @@ def humanize_arrow(date: arrow.arrow.Arrow,
     now = datetime.datetime.now(timezone.utc).astimezone()
 
     if language[:2] == "it":
-        if abs(now - old_date).total_seconds() < 60:
+        if abs(now - old_date).total_seconds() < 60 and not absolute_datetime:
             if field is None or field == "time":
                 return "adesso"
             else:
@@ -44,7 +47,7 @@ def humanize_arrow(date: arrow.arrow.Arrow,
         else:
             at_hour = f"ore {date.hour} "
 
-        if date.datetime.date() == arrow.now().datetime.date():
+        if date.datetime.date() == arrow.now().datetime.date()  and not absolute_datetime:
             if field == 'date':
                 day = "oggi"
             else:
@@ -61,7 +64,7 @@ def humanize_arrow(date: arrow.arrow.Arrow,
         elif field == "date":
             return day
     elif language[:2] == "en":
-        if abs(now - old_date).total_seconds() < 60:
+        if abs(now - old_date).total_seconds() < 60 and not absolute_datetime:
             if field is None or field == "time":
                 return "now"
             else:
@@ -72,7 +75,7 @@ def humanize_arrow(date: arrow.arrow.Arrow,
         else:
             and_min = f"{date.minute}"
 
-        if date.datetime.date() == arrow.now().datetime.date():
+        if date.datetime.date() == arrow.now().datetime.date() and not absolute_datetime:
             day = " today "
         else:
             day = f"{date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)}"
@@ -84,14 +87,14 @@ def humanize_arrow(date: arrow.arrow.Arrow,
             return day
 
     elif language[:2] == "fr":
-        if abs(now - old_date).total_seconds() < 60:
+        if abs(now - old_date).total_seconds() < 60 and not absolute_datetime:
             if field is None or field == "time":
                 return "maintenant"
             else:
                 return "aujourd'hui"
         and_min = date.minute
 
-        if date.datetime.date() == arrow.now().datetime.date():
+        if date.datetime.date() == arrow.now().datetime.date() and not absolute_datetime:
             day = " aujourd'hui "
         else:
             day = f"{date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)}"
@@ -102,7 +105,7 @@ def humanize_arrow(date: arrow.arrow.Arrow,
         elif field == "date":
             return day
     elif language[:2] == "es":
-        if abs(now - old_date).total_seconds() < 60:
+        if abs(now - old_date).total_seconds() < 60 and not absolute_datetime:
             if field is None or field == "time":
                 return "ahora"
             else:
@@ -118,7 +121,7 @@ def humanize_arrow(date: arrow.arrow.Arrow,
         else:
             at_hour = f"{date.hour} "
 
-        if date.datetime.date() == arrow.now().datetime.date():
+        if date.datetime.date() == arrow.now().datetime.date() and not absolute_datetime:
             if field == 'date':
                 day = "hoy"
             else:
@@ -135,11 +138,11 @@ def humanize_arrow(date: arrow.arrow.Arrow,
         elif field == "date":
             return day
     else:
-        return f"{date.hour} {date.minute}, {date.day} {date.month} {date.year}"
+        return f"{date.hour}:{date.minute}, {date.day}/{date.month}/{date.year}"
 
 
 def relativize_date(date: arrow.arrow.Arrow,
-                    language: str = 'it'):
+                    language: str):
     """
 
     :param date:
@@ -150,7 +153,10 @@ def relativize_date(date: arrow.arrow.Arrow,
     try:
         r = date.humanize(locale=language)
     except ValueError:  # Italian has problems with weeks (arrow 15.6 should have solved it)
-        r = date.humanize(locale=language, granularity=["day"])
+        try:
+            r = date.humanize(locale=language, granularity=["day"])
+        except ValueError:  # unknown locale
+            r = date.humanize()
     return r
 
 

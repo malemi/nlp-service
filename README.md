@@ -1,9 +1,8 @@
 #TODO
 
+* problemi quando si mettono n-grammi lunghi (cfr se_avevate_tempo_per, ha p>1)
 * estrazione numeri telefono (Paola)
 * estrazione mail
-* 
-
 
 # Scope
 
@@ -81,7 +80,7 @@ PORT=7999
 HOST=localhost
 KEY=simple_key
 # Check:
-curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/"
+curl -X GET  "http://${HOST}:${PORT}/"
 ```
 
 Name Long Text:

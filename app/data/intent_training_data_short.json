@@ -20,6 +20,14 @@
         ],
         "urgency": [
             [
+                "__training__",
+                "appena_puoi"
+            ],
+            [
+                "__firm__",
+                "appena_può"
+            ],
+            [
                 "__health__",
                 "bisogno_urgente"
             ],
@@ -219,6 +227,58 @@
             ]
         ],
         "callback": [
+            [
+                "__health__",
+                "numero_è iii_iii_iii"
+            ],
+            [
+                "__health__",
+                "potete_richiamare"
+            ],
+            [
+                "__training__",
+                "se_mi_può richiamare"
+            ],
+            [
+                "__health__",
+                "se_può richiamare"
+            ],
+            [
+                "__health__",
+                "se_può richiamare"
+            ],
+            [
+                "__training__",
+                "mi_può richiamare"
+            ],
+            [
+                "__training__",
+                "mi_può_richiamare"
+            ],
+            [
+                "__training__",
+                "richiamami"
+            ],
+            [
+                "__training__",
+                "mi_chiami questo_numero"
+            ],
+            [
+                "__firm__",
+                "mi_chiami"
+            ],
+            [
+                "__firm__",
+                "mi_può chiamare"
+            ],
+            [
+                "__training__",
+                "mi_può richiamare"
+            ],
+            [
+                "__firm__",
+                "mi_puoi richiamare"
+            ],
             [
                 "__training__",
                 "mi_faccia_squillo"
@@ -629,7 +689,7 @@
             ],
             [
                 "__health__",
-                "essere contattata iii_iii"
+                "essere_contattata iii_iii"
             ],
             [
                 "__health__",
@@ -645,27 +705,31 @@
             ],
             [
                 "__firm__",
-                "bisogno parlarle"
+                "parlarle"
             ],
             [
                 "__training__",
-                "bisogno parlarle"
+                "bisogno_parlarle"
             ],
             [
                 "__training__",
-                "bisogno parlare"
+                "bisogno_di_parlare"
             ],
             [
                 "__training__",
-                "bisogno parlare"
+                "bisogno_di_parlarle"
             ],
             [
                 "__training__",
-                "necessità parlarle"
+                "bisogno_di_parlare"
             ],
             [
                 "__training__",
-                "necessità parlare"
+                "necessità_di_parlarle"
+            ],
+            [
+                "__training__",
+                "necessità_di_parlare"
             ],
             [
                 "__training__",
@@ -1486,6 +1550,78 @@
         "appointment_create": [
             [
                 "__health__",
+                "richiesta_appuntamento"
+            ],
+            [
+                "__training__",
+                "prenotare_pulizia_di_denti"
+            ],
+            [
+                "__health__",
+                "prenotare_visita"
+            ],
+            [
+                "__health__",
+                "chiedevo_appuntamento"
+            ],
+            [
+                "__health__",
+                "prendere_appuntamento"
+            ],
+            [
+                "__training__",
+                "se_avevate_tempo_per appuntamento"
+            ],
+            [
+                "__training__",
+                "se_avevate_tempo_per visita"
+            ],
+            [
+                "__health__",
+                "se_avevate_tempo_per pulizia_di_denti"
+            ],
+            [
+                "__health__",
+                "bisogno_intervento"
+            ],
+            [
+                "__training__",
+                "bisogno_di_intervento"
+            ],
+            [
+                "__firm__",
+                "prendere_appuntamento"
+            ],
+            [
+                "__firm__",
+                "Volevo_prendere_appuntamento"
+            ],
+            [
+                "__health__",
+                "bisogno_appuntamento"
+            ],
+            [
+                "__training__",
+                "bisogno_di_appuntamento"
+            ],
+            [
+                "__training__",
+                "prenotare per_esame"
+            ],
+            [
+                "__training__",
+                "prenotare_esame"
+            ],
+            [
+                "__health__",
+                "fare_esame"
+            ],
+            [
+                "__health__",
+                "vorrei_prenotare"
+            ],
+            [
+                "__health__",
                 "consulto_da"
             ],
             [
@@ -1502,7 +1638,15 @@
             ],
             [
                 "__health__",
-                "bisogno consulto"
+                "bisogno_di_consulto"
+            ],
+            [
+                "__training__",
+                "bisogno_consulto"
+            ],
+            [
+                "__training__",
+                "bisogno_appuntamento"
             ],
             [
                 "__training__",
@@ -1514,7 +1658,7 @@
             ],
             [
                 "__health__",
-                " prendere un appuntamento per"
+                " prendere_appuntamento"
             ],
             [
                 "__health__",
@@ -1550,11 +1694,11 @@
             ],
             [
                 "__health__",
-                "mi_serviva un appuntamento per "
+                "mi_serviva un appuntamento"
             ],
             [
                 "__health__",
-                " prenotare una visita con "
+                " prenotare una visita "
             ],
             [
                 "__health__",
@@ -1570,7 +1714,7 @@
             ],
             [
                 "__firm__",
-                " fissare un appuntamento con"
+                " fissare un appuntamento"
             ],
             [
                 "__health__",
@@ -1662,19 +1806,19 @@
             ],
             [
                 "__health__",
-                " di_appuntamento"
+                "appuntamento"
             ],
             [
                 "__health__",
-                "per_appuntamento"
+                "appuntamento"
             ],
             [
                 "__health__",
-                " prendere_appuntamento"
+                "prendere_appuntamento"
             ],
             [
                 "__health__",
-                " prendere_appuntamento"
+                "prendere_appuntamento"
             ],
             [
                 "__health__",
@@ -1682,7 +1826,7 @@
             ],
             [
                 "__health__",
-                " prendere_appuntamento per"
+                " prendere_appuntamento"
             ],
             [
                 "__health__",
@@ -1690,7 +1834,7 @@
             ],
             [
                 "__health__",
-                "bisogno appuntamento"
+                "bisogno_appuntamento"
             ],
             [
                 "__health__",
@@ -1722,7 +1866,7 @@
             ],
             [
                 "__health__",
-                "per_appuntamento"
+                "appuntamento"
             ],
             [
                 "__health__",
@@ -1762,7 +1906,7 @@
             ],
             [
                 "__health__",
-                "concordare un appuntamento per "
+                "concordare un appuntamento"
             ],
             [
                 "__health__",
@@ -1816,7 +1960,11 @@
         "appointment_reschedule": [
             [
                 "__health__",
-                " cambiare l'appuntamento"
+                " non_posso appuntamento"
+            ],
+            [
+                "__health__",
+                " cambiare appuntamento"
             ],
             [
                 "__health__",
@@ -1828,11 +1976,47 @@
             ],
             [
                 "__health__",
-                " spostare_appuntamento"
+                "spostare"
             ],
             [
                 "__health__",
-                " spostare appuntamento"
+                "spostare_appuntamento"
+            ],
+            [
+                "__health__",
+                "spostare appuntamento"
+            ],
+            [
+                "__training__",
+                "spostare appuntamento"
+            ],
+            [
+                "__training__",
+                "spostare_appuntamento"
+            ],
+            [
+                "__training__",
+                "spostare_appuntamento"
+            ],
+            [
+                "__training__",
+                "spostare_appuntamento"
+            ],
+            [
+                "__training__",
+                "spostare_appuntamento"
+            ],
+            [
+                "__training__",
+                "spostare_appuntamento"
+            ],
+            [
+                "__training__",
+                "spostare_appuntamento"
+            ],
+            [
+                "__health__",
+                "spostare_appuntamento"
             ],
             [
                 "__health__",
@@ -1844,15 +2028,15 @@
             ],
             [
                 "__health__",
-                "  spostare appuntamento"
+                "spostare appuntamento"
             ],
             [
                 "__health__",
-                "spostare l'appuntamento"
+                "spostare appuntamento"
             ],
             [
                 "__health__",
-                " cambiare appuntamento per"
+                " cambiare appuntamento"
             ],
             [
                 "__health__",
@@ -2158,6 +2342,10 @@
         "ask_quotation": [
             [
                 "__health__",
+                "richiesta costi"
+            ],
+            [
+                "__health__",
                 "preventivo"
             ],
             [
@@ -2338,11 +2526,39 @@
         "your_name": [
             [
                 "__training__",
-                "Qual_è il tuo nome"
+                "Qual_è suo_nome"
             ],
             [
                 "__training__",
-                "Come ti chiami"
+                "Come_si_chiama"
+            ],
+            [
+                "__training__",
+                "ha_nome"
+            ],
+            [
+                "__training__",
+                "dica_suo_nome"
+            ],
+            [
+                "__training__",
+                "Come_si chiama"
+            ],
+            [
+                "__training__",
+                "dica_suo_nome"
+            ],
+            [
+                "__training__",
+                "come_si_chiama"
+            ],
+            [
+                "__training__",
+                "Qual_è tuo_nome"
+            ],
+            [
+                "__training__",
+                "come_ti_chiami"
             ],
             [
                 "__training__",
@@ -2354,34 +2570,78 @@
             ],
             [
                 "__training__",
-                "Come ti chiami"
+                "Come_ti_chiami"
             ],
             [
                 "__training__",
-                "hai un nome"
+                "hai_nome"
             ],
             [
                 "__training__",
-                "dimmi il tuo nome"
+                "dimmi_tuo_nome"
             ],
             [
                 "__training__",
-                "Come ti chiami"
+                "Come_ti_chiami"
             ],
             [
                 "__training__",
-                "hai un nome"
+                "hai_nome"
             ],
             [
                 "__training__",
-                "il tuo nome"
-            ],
-            [
-                "__training__",
-                "il tuo nome"
+                "tuo_nome"
             ]
         ],
         "reservation": [
+            [
+                "__booking__",
+                "prenotare_tavolo per_stasera per_iii"
+            ],
+            [
+                "__training__",
+                "prenotare_tavolo per_stasera per_iii_persone"
+            ],
+            [
+                "__booking__",
+                "prenotare_per iii_persone per_iii:iii"
+            ],
+            [
+                "__training__",
+                "prenotare iii_persone per_iii:iii"
+            ],
+            [
+                "__training__",
+                "prenotare per_iii per_iii:iii"
+            ],
+            [
+                "__booking__",
+                "prenotare_per iii_persone per_iii:iii"
+            ],
+            [
+                "__training__",
+                "riservare tavolo"
+            ],
+            [
+                "__booking__",
+                "Vorrei_riservare tavolo"
+            ],
+            [
+                "__training__",
+                "prenotare tavolo per_iii alle_iii"
+            ],
+            [
+                "__booking__",
+                "Vorrei prenotare tavolo per_iii alle_ore_iii"
+            ],
+            [
+                "__training__",
+                "venire_a pranzo"
+            ],
+            [
+                "__booking__",
+                "venire a_pranzo"
+            ],
             [
                 "__booking__",
                 "prenotare tavolo per_iii domani alle_iii:iii"
@@ -2392,7 +2652,7 @@
             ],
             [
                 "__booking__",
-                " prenotare tavolo per iii_persone per_iii:iii"
+                " prenotare tavolo iii_persone per_iii:iii"
             ],
             [
                 "__booking__",
@@ -2456,7 +2716,7 @@
             ],
             [
                 "__booking__",
-                "tavolo per due"
+                "tavolo_per iii"
             ],
             [
                 "__booking__",
@@ -2468,7 +2728,7 @@
             ],
             [
                 "__booking__",
-                "avere un tavolo per quattro per le iii:iii iii:iii"
+                "avere un tavolo_per iii per_iii:iii iii:iii"
             ],
             [
                 "__booking__",
@@ -2488,7 +2748,7 @@
             ],
             [
                 "__booking__",
-                "Voglio prenotare per xxx al xxx"
+                "Voglio prenotare_per xxx al xxx"
             ],
             [
                 "__training__",
@@ -2500,11 +2760,11 @@
             ],
             [
                 "__training__",
-                "prenotare alle iii:iii"
+                "prenotare a iii:iii"
             ],
             [
                 "__training__",
-                "prenotare alle_iii"
+                "prenotare a_iii"
             ],
             [
                 "__training__",
