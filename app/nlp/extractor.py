@@ -617,8 +617,13 @@ class Extractor:
         if extract_name:
             name_result = self.extract_first_name(q=q, language=language, use_indicator=True)
             if name_result is not None:
-                result["FIRST_NAME"] = name_result["FIRST_NAME"]
-                intent_list = ["my_name"] + [i for i in intent_list if i != "my_name"]
+                if name_result.get("NAME_INDICATOR") is not None:
+                    result["NAME_INDICATOR"] = name_result["NAME_INDICATOR"]
+                if name_result.get("FIRST_NAME") is not None:
+                    result["FIRST_NAME"] = name_result["FIRST_NAME"]
+                    intent_list = ["name_understood"] + [i for i in intent_list if i != "name_understood"]
+                else:
+                    intent_list = ["name_not_understood"] + [i for i in intent_list if i != "name_not_understood"]
 
         if len(intent_list) == 0:
             return None
@@ -648,56 +653,63 @@ class Extractor:
         return tokens, n_indexes, numbers
 
     def extract_first_name(self, q: str, language: str, use_indicator: bool=False) -> Optional[dict]:
-            """
+        """
+        :param q:
+        :param language:
+        :param use_indicator: look for "sono ...", "mi chiamo..."
+        :return:  {"FIRST_NAME": "John"}
+        """
+        # TODO The file must have optional columns with each language pronunciation.
+        #  For instance "Ludimilla" is pronounced "Lugimila", therefore will have:
+        #  name, it
+        #  Ludimilla, Lugimila
+        self.logger.info(f"Called extract_first_name with query '{q}', language: {language}, use_indicator: {use_indicator}")
+        language = language[:2].lower()
+        tokens, n_indexes, numbers = self._clean_phrase(q=q, language=language)
+        token2index = dict((p, i) for i, p in enumerate(tokens))
 
-            :param q:
-            :param language:
-            :param use_indicator: look for "sono ...", "mi chiamo..."
-            :return:  {"FIRST_NAME": "John"}
-            """
-            # TODO The file must have optional columns with each language pronunciation.
-            #  For instance "Ludimilla" is pronounced "Lugimila", therefore will have:
-            #  name, it
-            #  Ludimilla, Lugimila
-            self.logger.info(f"Called extract_first_name with query '{q}', language: {language}, use_indicator: {use_indicator}")
-            language = language[:2].lower()
-            tokens, n_indexes, numbers = self._clean_phrase(q=q, language=language)
-            token2index = dict((p, i) for i, p in enumerate(tokens))
-            result = None
-            if not use_indicator:
-                names = [w for w in tokens if w in self.first_names_all]
-                result = names[0]
+        if not use_indicator:
+            names = [w for w in tokens if w in self.first_names_all]
+            if len(names) > 0:
+                return {"FIRST_NAME": names[0].capitalize()}
             else:
-                names = [w for w in tokens if w in self.first_names_lang[language]]
-                self.logger.debug(f"Found these names (not filtered yet): {names}")
-                for indicator, name_position in self.dictionary.first_name_indicators(language).items():
-                    if token2index.get(indicator) is not None:
-                        self.logger.debug(f"Found indicator: {indicator}")
-                        distance_name_indicator = {}
-                        for name in names:
-                            if name_position > 0 and token2index.get(name) > token2index.get(indicator):
-                                if token2index.get(name) - token2index.get(indicator) <= name_position:
-                                    distance_name_indicator[abs(token2index.get(name) - token2index.get(indicator))] = name
-                                else:
-                                    continue
-                            elif name_position < 0 and token2index.get(name) < token2index.get(indicator):
-                                if token2index.get(indicator) - token2index.get(name) >= name_position:
-                                    distance_name_indicator[abs(token2index.get(name) - token2index.get(indicator))] = name
-                                else:
-                                    continue
+                return None
+        else:
+            names = [w for w in tokens if w in self.first_names_lang[language]]
+            self.logger.debug(f"Found these names (not filtered yet): {names}")
+            first_name = None
+            name_indicator = False
+            for indicator, name_position in self.dictionary.first_name_indicators(language).items():
+                if token2index.get(indicator) is not None:
+                    self.logger.debug(f"Found indicator: {indicator}")
+                    name_indicator = True
+                    distance_name_indicator = {}
+                    for name in names:
+                        if name_position > 0 and token2index.get(name) > token2index.get(indicator):
+                            if token2index.get(name) - token2index.get(indicator) <= name_position:
+                                distance_name_indicator[abs(token2index.get(name) - token2index.get(indicator))] = name
                             else:
                                 continue
-                        try:
-                            result = distance_name_indicator[min(distance_name_indicator.keys())]
-                            break
-                        except ValueError:
-                            # ValueError: min() arg is an empty sequence
-                            result = None
+                        elif name_position < 0 and token2index.get(name) < token2index.get(indicator):
+                            if token2index.get(indicator) - token2index.get(name) >= name_position:
+                                distance_name_indicator[abs(token2index.get(name) - token2index.get(indicator))] = name
+                            else:
+                                continue
+                        else:
+                            continue
+                    try:
+                        first_name = distance_name_indicator[min(distance_name_indicator.keys())]
+                        break
+                    except ValueError:
+                        # ValueError: min() arg is an empty sequence
+                        first_name = None
 
-            if result is None:
-                return None
+            if first_name is None and name_indicator:
+                return {"NAME_INDICATOR": "true"}
+            elif first_name is not None and name_indicator:
+                return {"FIRST_NAME": first_name.capitalize(), "NAME_INDICATOR": "true"}
             else:
-                return {"FIRST_NAME": result.capitalize()}
+                return None
 
     def _substitute_day_setters_dateparser(self, tokens: List,
                                            token2index: dict,
@@ -823,6 +835,8 @@ class Extractor:
                     self.logger.debug(f"Trovato am/pm setter {s}")
                     am_pm = self.dictionary.am_pm(language)[s]
                     tokens = [t for t in tokens if t != s]
+                    tokens, n_indexes, numbers = tokens2numbers(tokens, language)
+                    token2index = dict((p, i) for i, p in enumerate(tokens))
                     self.logger.debug(f"Settato am/pm a {am_pm}, new tokens: {tokens}")
                     break
         # Look for other indications ("alle 4", "pomeriggio"...)
