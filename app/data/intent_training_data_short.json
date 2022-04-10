@@ -18,6 +18,44 @@
                 " __health__= health practise, __firm__= professional firm, __booking__=con booking"
             ]
         ],
+        "vulgarity": [
+            [
+                "__private__",
+                "minchia"
+            ],
+            [
+                "__private__",
+                "troia"
+            ],
+            [
+                "__private__",
+                "porco_dio"
+            ],
+            [
+                "__private__",
+                "stronzo"
+            ],
+            [
+                "__private__",
+                "cazzo"
+            ],
+            [
+                "__private__",
+                "puttana"
+            ],
+            [
+                "__private__",
+                "va_a_cagare"
+            ],
+            [
+                "__private__",
+                "in_culo"
+            ],
+            [
+                "__private__",
+                "nel_culo"
+            ]
+        ],
         "urgency": [
             [
                 "__training__",
@@ -228,6 +266,30 @@
         ],
         "callback": [
             [
+                "__private__",
+                "puoi_chiamarmi"
+            ],
+            [
+                "__private__",
+                "parlare_con_te"
+            ],
+            [
+                "__private__",
+                "chiamami"
+            ],
+            [
+                "__health__",
+                "volevo_informazioni"
+            ],
+            [
+                "__health__",
+                "se_mi_chiamate"
+            ],
+            [
+                "__health__",
+                "potesse_richiamarmi"
+            ],
+            [
                 "__health__",
                 "numero_è iii_iii_iii"
             ],
@@ -433,7 +495,7 @@
             ],
             [
                 "__health__",
-                " essere_contattata al numero_iii"
+                " essere_contattata a_numero_iii"
             ],
             [
                 "__health__",
@@ -525,7 +587,7 @@
             ],
             [
                 "__firm__",
-                "di_chiamarmi alle_iii"
+                "di_chiamarmi a_iii"
             ],
             [
                 "__health__",
@@ -1009,7 +1071,7 @@
             ],
             [
                 "__health__",
-                "il numero_di telefono è_iii_iii "
+                "numero_di_telefono è_iii_iii "
             ],
             [
                 "__health__",
@@ -1125,7 +1187,7 @@
             ],
             [
                 "__firm__",
-                "darmi_colpo telefono"
+                "darmi_colpo di_telefono"
             ],
             [
                 "__firm__",
@@ -1237,6 +1299,14 @@
             ]
         ],
         "pain": [
+            [
+                "__training__",
+                "dolore"
+            ],
+            [
+                "__health__",
+                "ho_male"
+            ],
             [
                 "__health__",
                 "ho_male"
@@ -1384,6 +1454,10 @@
         ],
         "appointment_forgotten": [
             [
+                "__health__",
+                "appuntamento xxx xxx xxx xxx xxx sapere_se sbagliato"
+            ],
+            [
                 "__booking__",
                 "verso_che_ora appuntamento"
             ],
@@ -1472,11 +1546,27 @@
             ],
             [
                 "__training__",
+                "conferma di_mio_appuntamento"
+            ],
+            [
+                "__training__",
+                "conferma di_appuntamento"
+            ],
+            [
+                "__training__",
+                "conferma mio_appuntamento"
+            ],
+            [
+                "__training__",
                 "conferma quando_era"
             ],
             [
                 "__health__",
-                "avere_conferma deve_venire "
+                "conferma appuntamento "
+            ],
+            [
+                "__health__",
+                "conferma deve_venire "
             ],
             [
                 "__health__",
@@ -1536,15 +1626,19 @@
             ],
             [
                 "__training__",
-                "potete confermarmi l'orario"
+                "confermarmi l'orario"
             ],
             [
                 "__training__",
-                "potete confermare l'orario"
+                "conferma orario"
             ],
             [
                 "__training__",
-                "non so più quando era l'appuntamento"
+                "potete_confermare orario"
+            ],
+            [
+                "__training__",
+                "non_so  quando_era appuntamento"
             ]
         ],
         "appointment_create": [
@@ -1960,6 +2054,14 @@
         "appointment_reschedule": [
             [
                 "__health__",
+                "rifissare_appuntamento"
+            ],
+            [
+                "__health__",
+                "annullare appuntamento"
+            ],
+            [
+                "__health__",
                 " non_posso appuntamento"
             ],
             [
@@ -1972,11 +2074,39 @@
             ],
             [
                 "__health__",
-                "avevo_appuntamento  giorno_iii alle_iii:iii"
+                "avevo_appuntamento  giorno_iii iii:iii"
             ],
             [
                 "__health__",
                 "spostare"
+            ],
+            [
+                "__training__",
+                "spostare_appuntamento"
+            ],
+            [
+                "__training__",
+                "spostare_appuntamento"
+            ],
+            [
+                "__training__",
+                "spostare_appuntamento"
+            ],
+            [
+                "__training__",
+                "spostare_appuntamento"
+            ],
+            [
+                "__training__",
+                "spostare_appuntamento"
+            ],
+            [
+                "__health__",
+                "spostare_appuntamento"
+            ],
+            [
+                "__health__",
+                "spostare_appuntamento"
             ],
             [
                 "__health__",
@@ -2060,7 +2190,7 @@
             ],
             [
                 "__health__",
-                "un appuntamento xxx xxx xxx  spostarlo"
+                "appuntamento xxx xxx xxx  spostarlo"
             ],
             [
                 "__health__",
@@ -2084,11 +2214,11 @@
             ],
             [
                 "__health__",
-                "appuntamento il xxx xxx xxx spostarlo"
+                "appuntamento xxx xxx xxx spostarlo"
             ],
             [
                 "__health__",
-                "ho un appuntamento alle iii:iii xxx xxx xxx xxx non riesco_a venire"
+                "appuntamento iii:iii xxx xxx xxx xxx non_riesco a_venire"
             ],
             [
                 "__booking__",
@@ -2104,7 +2234,7 @@
             ],
             [
                 "__health__",
-                " non posso venire"
+                " non_posso venire"
             ],
             [
                 "__training__",
@@ -2132,7 +2262,7 @@
             ],
             [
                 "__health__",
-                "avevo_appuntamento alle iii:iii"
+                "avevo_appuntamento iii:iii"
             ],
             [
                 "__health__",
@@ -2200,7 +2330,7 @@
             ],
             [
                 "__health__",
-                "avevo_appuntamento alle_iii:iii xxx"
+                "avevo_appuntamento a_iii:iii xxx"
             ],
             [
                 "__training__",
@@ -2220,15 +2350,15 @@
             ],
             [
                 "__health__",
-                "avrei_appuntamento_con xxx xxx alle_iii:iii xxx xxx xxx xxx annullare "
+                "avrei_appuntamento_con xxx xxx a_iii:iii xxx xxx xxx xxx annullare "
             ],
             [
                 "__health__",
-                "avevo_appuntamento alle_iii"
+                "avevo_appuntamento a_iii"
             ],
             [
                 "__training__",
-                "avevo_appuntamento alle_iii"
+                "avevo_appuntamento a_iii"
             ],
             [
                 "__health__",
@@ -2236,11 +2366,11 @@
             ],
             [
                 "__health__",
-                "avevamo_appuntamento alle_ore_iii"
+                "avevamo_appuntamento ore_iii"
             ],
             [
                 "__training__",
-                "avevamo_appuntamento alle_ore_iii"
+                "avevamo_appuntamento ore_iii"
             ],
             [
                 "__training__",
@@ -2284,7 +2414,7 @@
             ],
             [
                 "__firm__",
-                "non posso venire"
+                "non_posso venire"
             ],
             [
                 "__health__",
@@ -2292,7 +2422,7 @@
             ],
             [
                 "__health__",
-                "rimandare  xxx xxx xxx xxx non posso essere da voi "
+                "rimandare  xxx xxx xxx xxx non_posso essere da voi "
             ],
             [
                 "__training__",
@@ -2304,7 +2434,7 @@
             ],
             [
                 "__training__",
-                "non posso più venire"
+                "non_posso più venire"
             ],
             [
                 "__training__",
@@ -2312,7 +2442,7 @@
             ],
             [
                 "__training__",
-                "non possiamo vederci"
+                "non_possiamo vederci"
             ],
             [
                 "__training__",
@@ -2412,7 +2542,11 @@
         "opening_time": [
             [
                 "__health__",
-                " gli orari dello studio"
+                " orari di_studio"
+            ],
+            [
+                "__training__",
+                " orari_di studio"
             ],
             [
                 "__booking__",
@@ -2628,11 +2762,11 @@
             ],
             [
                 "__training__",
-                "prenotare tavolo per_iii alle_iii"
+                "prenotare tavolo per_iii a_iii"
             ],
             [
                 "__booking__",
-                "Vorrei prenotare tavolo per_iii alle_ore_iii"
+                "Vorrei prenotare tavolo per_iii a_ore_iii"
             ],
             [
                 "__training__",
@@ -2644,11 +2778,11 @@
             ],
             [
                 "__booking__",
-                "prenotare tavolo per_iii domani alle_iii:iii"
+                "prenotare tavolo per_iii domani a_iii:iii"
             ],
             [
                 "__training__",
-                "prenotare tavolo per_iii domani alle_iii"
+                "prenotare tavolo per_iii domani a_iii"
             ],
             [
                 "__booking__",
@@ -2660,11 +2794,11 @@
             ],
             [
                 "__booking__",
-                " prenotare un tavolo per_iii per_iii"
+                " prenotare tavolo per_iii per_iii"
             ],
             [
                 "__booking__",
-                " prenotare un tavolo stasera alle ore_iii per_iii_persone"
+                " prenotare tavolo stasera ore_iii per_iii_persone"
             ],
             [
                 "__booking__",
@@ -2672,11 +2806,11 @@
             ],
             [
                 "__booking__",
-                " prenotare un tavolo"
+                " prenotare tavolo"
             ],
             [
                 "__booking__",
-                "prenotazione tavolino oggi alle_iii"
+                "prenotazione tavolino oggi a_iii"
             ],
             [
                 "__booking__",
@@ -2688,7 +2822,7 @@
             ],
             [
                 "__training__",
-                "è disponibile un tavolo per_iii per_iii"
+                "disponibile_tavolo per_iii per_iii"
             ],
             [
                 "__booking__",
@@ -2748,7 +2882,7 @@
             ],
             [
                 "__booking__",
-                "Voglio prenotare_per xxx al xxx"
+                "Voglio prenotare_per xxx a_xxx"
             ],
             [
                 "__training__",
@@ -2760,7 +2894,7 @@
             ],
             [
                 "__training__",
-                "prenotare a iii:iii"
+                "prenotare_a iii:iii"
             ],
             [
                 "__training__",
