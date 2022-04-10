@@ -100,7 +100,7 @@ class Dictionary:
     def people_string_replace(self, language: str):
 
         d = {"it": {"quando persone":
-                        "4 persone", "per occupazione": "4 persone", "una persona": "1 persone"},
+                        "4 persone", "per occupazione": "4 persone", "una persona": "1 persone", "siamo in": "siamo_in"},
              "en": {"other people": "4 people", "poor people": "4 people", "or people": "4 people", "before people": "4 people"},
              "fr": {},
              "es": {}
@@ -117,6 +117,8 @@ class Dictionary:
         """
 
         d = {"it": {
+                    " siamo in": " siamo_in ",
+                    " grazie mille ": " grazie ",
                     " nel ": " in ",
                     " col ": "con ",
                     " colla ": "con ",
@@ -494,10 +496,10 @@ class Dictionary:
         return d[language]
 
     def for_n_people_indicators(self, language: str):
-        d = {"it": "per",
-             "en": "for",
-             "fr": "pour",
-             "es": "por"
+        d = {"it": ["per", "siamo_in"],
+             "en": ["for"],
+             "fr": ["pour"],
+             "es": ["por"]
              }
 
         return d[language]
@@ -508,45 +510,6 @@ class Dictionary:
              "fr": {"le", "un", "une"},
              "es": {"el", "la", "un"}
              }
-        return d[language]
-
-    def intent_ngrams(self, language: str):
-        d = {"it": {
-            "urgency": {1: ["urgenza", "urgente"],
-                        2: ["assolutamente_bisogno", "con_urgenza", "prima_possibile"],
-                        3: ["prima_possibile"]
-                        },
-            "callback": {1: ["urgenza", "urgente"],
-                         2: ["assolutamente_bisogno", "con_urgenza", "prima_possibile"],
-                         3: ["il_prima_possibile"]
-                         },
-            "pain": {1: ["dolore", "male"],
-                     2: ["fa_male", "ho_dolore"],
-                     3: [""]
-                     },
-            "appointment_create": {1: ["urgenza", "urgente"],
-                                   2: ["assolutamente_bisogno", "con_urgenza", "prima_possibile"],
-                                   3: ["il_prima_possibile"]
-                                   },
-            "appointment_cancel": {1: ["cancellare", "appuntamento"],
-                                   2: ["assolutamente_bisogno", "con_urgenza", "prima_possibile"],
-                                   3: ["il_prima_possibile"]
-                                   },
-            "appointment_postpone": {1: ["rimandare", "appuntamento"],
-                                     2: ["assolutamente_bisogno", "con_urgenza", "prima_possibile"],
-                                     3: ["il_prima_possibile"]
-                                     },
-
-            "quotation": {1: ["preventivo", "urgente"],
-                          2: ["vorrei_preventivo", "con_urgenza", "prima_possibile"],
-                          3: ["il_prima_possibile"]
-                          },
-            "trouble": {1: ["problema", "urgente"],
-                        2: ["assolutamente_bisogno", "con_urgenza", "prima_possibile"],
-                        3: ["il_prima_possibile"]
-                        }
-        },
-        }
         return d[language]
 
     @staticmethod

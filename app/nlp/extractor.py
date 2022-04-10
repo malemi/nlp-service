@@ -287,21 +287,21 @@ class Extractor:
         tokens = q.split()
         tokens, n_indexes, numbers = tokens2numbers(tokens, language)
         token2index = dict((p, i) for i, p in enumerate(tokens))
-        indicator = self.dictionary.for_n_people_indicators(language=language)
+        indicators = self.dictionary.for_n_people_indicators(language=language)
         if len(n_indexes) > 0:
-            if token2index.get(indicator) is not None:
-                n_people_indexes = [n for n in n_indexes if n > token2index[indicator] and n <= token2index[indicator] + 1]
-                if len(n_people_indexes) > 0:
-                    n_people = tokens[n_people_indexes[0]]
-                    if n_people is not None:
-                        tokens[token2index[indicator]] = ''
-                        tokens[token2index[n_people]] = ''
-                        self.cleaned_q = ' '.join(tokens)
-            else:
-                if not look_for_indicator:
-                    n_people = tokens[n_indexes[0]]
-                else:
-                    return None
+            found_indicator = False
+            for indicator in indicators:
+                if token2index.get(indicator) is not None:
+                    found_indicator = True
+                    n_people_indexes = [n for n in n_indexes if n > token2index[indicator]]  # and n <= token2index[indicator] + 1]
+                    if len(n_people_indexes) > 0:
+                        n_people = tokens[n_people_indexes[0]]
+                        if n_people is not None:
+                            tokens[token2index[indicator]] = ''
+                            tokens[token2index[n_people]] = ''
+                            self.cleaned_q = ' '.join(tokens)
+            if not look_for_indicator and not found_indicator:
+                n_people = tokens[n_indexes[0]]
 
         if n_people is not None:
             return {"NUMBER_OF_PEOPLE": n_people}
@@ -544,7 +544,6 @@ class Extractor:
 
     def extract_intent(self, q: str, language: str, sector: str, extract_name: bool):
         """
-        #TODO Certi settori potrebbero volere solo certi intent e non altri
 
         :param q:
         :param language:
@@ -571,11 +570,11 @@ class Extractor:
                 if sector != self.__any_sector:
                     if self.probabilities_language_sector_ngram_intent.get(language, {}).get(sector, {}).get(ngram) is not None:
                         for intent, p in self.probabilities_language_sector_ngram_intent[language][sector][ngram].items():
-                            self.logger.debug(f"ngram: {ngram}, intent {intent}, p {p}, sector {sector}")
                             if p > 1:
                                 self.logger.warning(f"prob {p} > 1 for ngram: {ngram}, sector {sector}, intent {intent}. Back to 1.0")
                                 p = 1.0
                             if p > 0:
+                                self.logger.debug(f"ngram: {ngram}, intent {intent}, p {p}, sector {sector}")
                                 probabilities_dict.setdefault(intent, []).append(p)
                 else:
                     for sec in self.sectors:
@@ -583,11 +582,11 @@ class Extractor:
                             continue
                         if self.probabilities_language_sector_ngram_intent.get(language, {}).get(sec, {}).get(ngram) is not None:
                             for intent, p in self.probabilities_language_sector_ngram_intent[language][sec][ngram].items():
-                                self.logger.debug(f"ngram: {ngram}, intent {intent}, p {p}, sector {sec}")
                                 if p > 1:
                                     self.logger.warning(f"prob {p} > 1 for ngram: {ngram}, sector {sec}, intent {intent}. Back to 1.0")
                                     p = 1.0
                                 if p > 0:
+                                    self.logger.debug(f"ngram: {ngram}, intent {intent}, p {p}, sector {sec}")
                                     prob_sec_dict.setdefault(sec, {}).setdefault(intent, []).append(p)
         probabilities = {}  # {intent: probability}
 
