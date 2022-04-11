@@ -1454,6 +1454,10 @@
         ],
         "appointment_forgotten": [
             [
+                "__firm__",
+                "conferma xxx xxx xxx appuntamento"
+            ],
+            [
                 "__health__",
                 "appuntamento xxx xxx xxx xxx xxx sapere_se sbagliato"
             ],
@@ -2730,6 +2734,10 @@
         "reservation": [
             [
                 "__booking__",
+                "prenotazione"
+            ],
+            [
+                "__booking__",
                 "prenotare_tavolo per_stasera per_iii"
             ],
             [
@@ -2923,6 +2931,44 @@
             [
                 "__training__",
                 "quando posso venire"
+            ]
+        ],
+        "who_are_you": [
+            [
+                "__training__",
+                "assistente_digitale"
+            ],
+            [
+                "__training__",
+                "assistente_virtuale"
+            ],
+            [
+                "__training__",
+                "tu_chi_sei"
+            ],
+            [
+                "__training__",
+                "chi_cazzo_sei"
+            ],
+            [
+                "__training__",
+                "chi_sei_tu"
+            ],
+            [
+                "__training__",
+                "assistente_cosa"
+            ],
+            [
+                "__training__",
+                "hai_anche_assistente"
+            ],
+            [
+                "__training__",
+                "ti_sei_fatto_assistente"
+            ],
+            [
+                "__training__",
+                "che_assistente_e_assistente"
             ]
         ],
         "how_are_you": [
