@@ -286,27 +286,50 @@ class Extractor:
 
         tokens = q.split()
         tokens, n_indexes, numbers = tokens2numbers(tokens, language)
-        token2index = dict((p, i) for i, p in enumerate(tokens))
-        indicators = self.dictionary.for_n_people_indicators(language=language)
-        if len(n_indexes) > 0:
-            found_indicator = False
-            for indicator in indicators:
-                if token2index.get(indicator) is not None:
-                    found_indicator = True
-                    n_people_indexes = [n for n in n_indexes if n > token2index[indicator]]  # and n <= token2index[indicator] + 1]
-                    if len(n_people_indexes) > 0:
-                        n_people = tokens[n_people_indexes[0]]
-                        if n_people is not None:
-                            tokens[token2index[indicator]] = ''
-                            tokens[token2index[n_people]] = ''
-                            self.cleaned_q = ' '.join(tokens)
-            if not look_for_indicator and not found_indicator:
-                n_people = tokens[n_indexes[0]]
-
-        if n_people is not None:
-            return {"NUMBER_OF_PEOPLE": n_people}
-        else:
+        if len(numbers) == 0:
             return None
+        else:
+            if not look_for_indicator:
+                return {"NUMBER_OF_PEOPLE": numbers[0]}
+            else:
+                def _extract_number(i_tokens: str, i_n_indexes, neighbors: dict):
+                    """
+                        "per 3 persone per le 7":
+
+                        It takes 3 if neighbors is {"per": 1, "persone": -1}
+
+                    """
+                    score_dict = {}  # for the example in the docs will be {1: 2, 5: 1} because 3(index=1) has 2 neighbors
+                    indexes_to_be_deleted = defaultdict(set)
+                    for n in i_n_indexes:
+                        for i, token in enumerate(i_tokens):
+                            if neighbors.get(token) is not None:
+                                if (neighbors[token] > 0) and (abs(n - i) <= neighbors[token]):
+                                    #print(f">>>> {token}, {i}, {n}")
+                                    score_dict[n] = score_dict.get(n, 0) + 1
+                                    indexes_to_be_deleted[n].add(i)
+                                elif (neighbors[token] < 0) and (abs(i -n) <= -neighbors[token]):
+                                    #print(f"<<<< {token}, {i}, {n}")
+                                    score_dict[n] = score_dict.get(n, 0) + 1
+                                    indexes_to_be_deleted[n].add(i)
+
+                    if len(score_dict) == 0:
+                        return None, None
+                    else:
+                        winner_index = max(score_dict, key=score_dict.get)
+                        winner = i_tokens[winner_index]
+                        for index in indexes_to_be_deleted[winner_index]:
+                            i_tokens[index] = ''
+                        i_tokens[winner_index] = ''
+                        return winner, i_tokens
+
+                neighbors = self.dictionary.people_indicators(language=language)
+                number_people, new_tokens = _extract_number(i_tokens=tokens, i_n_indexes=n_indexes, neighbors=neighbors)
+                if number_people is not None:
+                    self.cleaned_q = ' '.join(new_tokens)
+                    return {"NUMBER_OF_PEOPLE": number_people}
+                else:
+                    return None
 
     def _preprocess_intent_ngrams(self, intent_sector_sentence: dict, language: str):
         """
@@ -621,8 +644,6 @@ class Extractor:
                 if name_result.get("FIRST_NAME") is not None:
                     result["FIRST_NAME"] = name_result["FIRST_NAME"]
                     intent_list = ["name_understood"] + [i for i in intent_list if i != "name_understood"]
-                else:
-                    intent_list = ["name_not_understood"] + [i for i in intent_list if i != "name_not_understood"]
 
         if len(intent_list) == 0:
             return None
