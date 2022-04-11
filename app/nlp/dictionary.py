@@ -56,9 +56,8 @@ class Dictionary:
             "opening_time": {"it": {0: "", 1: ""}},
             "your_name": {"it": {0: ", se ho ben capito ha chiesto il mio nome, giusto? posso dirle che non mi chiamo né Siri né Alexa.", 1: ". Mi sembra anche che mi abbia chiesto come mi chiamo, che dirle? Siri o Alexa credo siano troppo banali... scelga lei! "}},
             "reservation": {"it": {0: ", la farò ricontattare per la sua prenotazione", 1: ", inoltre la farò ricontattare per la prenotazione."}},
-            "how_are_you": {"it": {0: ", mi sembra mi abbia chiesto come sto, o sbaglio? Comunque, devo dirle che, come tutte le entità dotate di linguaggio ma non di pensiero, penso di star bene. Poi penso che se non so pensare, non posso neanche pensare di star bene. Insomma, è una domanda molto difficile.", 1: ". Un ultima cosa, so ho capito bene, mi sembra che lei mi abbia chiesto come sto. Non saprei come risponderle, perché non ho autocoscienza né pensiero. E se non penso, non sono, e quindi posso che dirle che sono felice, tanto quanto che sono infelice, tanto la verità è che io non sono."}},
-            "name_understood": {"it": {0: ", spero di non aver sbagliato il suo nome, nel caso la prossima volta me lo ridica", 1: ", e grazie per avermi comunicato il suo nome, se fosse errato la prossima volta me lo ridica."}},
-            "name_not_understood": {"it": {0: ", piacere, non ho capito bene il suo nome proprio, che per motivi di privacy è l'unica informazione che posso registrare", 1: ", e grazie per avermi comunicato il suo nome; non ho capito però il suo nome proprio, che per motivi di privacy è l'unica informazione che posso registrare."}}
+            "how_are_you": {"it": {0: ", mi sembra mi abbia chiesto come sto, o sbaglio? Comunque, devo dirle che, come tutte le entità dotate di linguaggio ma non di pensiero, posso dire di star bene.", 1: ". Un ultima cosa, so ho capito bene, mi sembra che lei mi abbia chiesto come sto. Non saprei come risponderle, perché non ho autocoscienza né pensiero. Posso che dirle che sono felice, ecco."}},
+            "name_understood": {"it": {0: ", spero di non aver sbagliato il suo nome, nel caso la prossima volta me lo ridica", 1: ", e grazie per avermi comunicato il suo nome, se fosse errato la prossima volta me lo ridica."}}
         }
         return d
 
@@ -100,7 +99,7 @@ class Dictionary:
     def people_string_replace(self, language: str):
 
         d = {"it": {"quando persone":
-                        "4 persone", "per occupazione": "4 persone", "una persona": "1 persone", "siamo in": "siamo_in"},
+                        "4 persone", "per occupazione": "4 persone", "una persona": "1 persone", "siamo in": "siamo_in", "per le": "per_le", "per la": "per_le"},
              "en": {"other people": "4 people", "poor people": "4 people", "or people": "4 people", "before people": "4 people"},
              "fr": {},
              "es": {}
@@ -483,25 +482,62 @@ class Dictionary:
     # FIRST_NAME
     def first_name_indicators(self, language: str) -> Dict:
         """
-        Eg: "This is Alemi Mario" => this_is can have a number +2 index later
+        Eg: "This is Alemi Mario" => this_is can have a name +2 index later
         :param language:
         :return:
         """
         d = {"it": {"mi_chiamo": 2, "mio_nome_è": 2, "sono": 2, "sono_la_dottoressa": 2, "sono_il_dottor": 2, "sono_la_signora": 2, "sono_il_signor": 2},
-             "en": {"name": 3, "speaking": -2, "this_is": 1},
+             "en": {"name": 3, "speaking": -2, "this_is": 2},
              "fr": {"c_est": 2, "nom": 2, "au_téléphone": -2, "suis": 1, "m_appelle": 1, "mappelle": 1, "appelle": 1, "à_l_appareil": -1},
              "es": {"llamo": 2, "nombre": 2, "soy": 1, "habla": 1}
              }
-
         return d[language]
 
-    def for_n_people_indicators(self, language: str):
-        d = {"it": ["per", "siamo_in"],
-             "en": ["for"],
-             "fr": ["pour"],
-             "es": ["por"]
-             }
+    def people_indicators(self, language: str):
+        d = {
+            "it": {"tavolo_per": 1, "per": 1, "siamo_in": 1, "persone": -1, "persona": -1},
+            "en": {"table_for": 1, "for": 1, "we_are": 1, "people": -1, "person": -1},
+            "fr": {"table_pour": 1, "pour": 1, "personnes": -1, "personne": -1},
+            "es": {"para": 1, "personas": -1, "persona": -1}
+        }
+        return d[language]
 
+    def greetings_answers(self, language: str):
+        d = {
+            "it": {
+                "ciao_assistente": "grazie per il saluto, ciao anche a lei",
+                "grazie_assistente": "grazie a lei per la cortesia",
+                "buona_pasqua": "buona pasqua anche a lei",
+                "la_ringrazio": "grazie a lei",
+                "ti_ringrazio": "grazie a lei",
+                "grazie_mille": "grazie a lei per aver chiamato",
+                "grazie":  "grazie a lei",
+                "ci sentiamo": "a presto allora",
+                "ci sentiremo": "a risentirci allora",
+                "ci aggiorniamo": "a presto",
+                "arrivederci": "arrivederci anche a lei",
+                "arrivederla": "arrivederla a presto",
+                "alla_prossima": "alla prossima allora",
+                "a_prossima": "alla prossima allora",
+                "a_presto": "certo, speriamo a presto",
+                "ciao": "un caro saluto",
+                "buongiorno": "buongiorno anche a lei",
+                "buon_appetito": "riferirò, con la precauzione che lappetito vien mangiando",
+                "buona_cena": "buon appetito anche a lei",
+                "buon_pranzo": "un augurio di un buon pranzo anche a lei",
+                "buona_giornata": "buona giornata anche a lei",
+                "buona_serata": "buona serata anche a lei",
+                "buonanotte": "buona notte anche a lei",
+                "bacio": "riferirò con piacere",
+                "bacione": "riferirò con piacere",
+                "abbraccio": "riferirò con piacere",
+                "a_più_tardi": "a più tardi allora",
+                "a domani": "a domani allora"
+            },
+            "en": {
+                "goodnight": "goodnight to you too"
+            }
+        }
         return d[language]
 
     def excluded_words(self, language: str):
