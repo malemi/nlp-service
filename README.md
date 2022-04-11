@@ -85,8 +85,19 @@ curl -X GET  "http://${HOST}:${PORT}/"
 
 Name Long Text:
 ```bash
-curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "",  "language": "it", "entity_types": ["INTENT"], "day_start_hour": 12 , "timezone_str": "Europe/Rome", "sector": "__health__"}'
+curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "sono pippo",  "language": "it", "entity_types": ["INTENT"], "day_start_hour": 12 , "timezone_str": "Europe/Rome", "sector": "__health__"}'
 ```
+
+```json
+{"score":"1","result":{"NAME_INDICATOR":"true","FIRST_NAME":"Pippo","INTENT_1":"name_understood","INTENT_INTEGRATION_MESSAGE":"mi ha gentilmente comunicato il suo nome, che spero aver capito bene","INTENT_ANSWER":", spero di non aver sbagliato il suo nome, nel caso la prossima volta me lo ridica"},"text":"Extraction of entities worked"}
+```
+
+Non trova nessun nome ma vede che c'è un indicatore:
+
+```
+curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "sono il dottor alemi",  "language": "it", "entity_types": ["INTENT"], "day_start_hour": 12 , "timezone_str": "Europe/Rome", "sector": "__health__"}'
+
+
 
 Intent:
 ```bash

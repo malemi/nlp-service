@@ -644,20 +644,25 @@ class Extractor:
                 if name_result.get("FIRST_NAME") is not None:
                     result["FIRST_NAME"] = name_result["FIRST_NAME"]
                     intent_list = ["name_understood"] + [i for i in intent_list if i != "name_understood"]
+                # else:
+                #     intent_list = ["name_not_understood"] + [i for i in intent_list if i != "name_not_understood"]
 
-        if len(intent_list) == 0:
+        if len(intent_list) == 0 and result.get("NAME_INDICATOR") is None and result.get("FIRST_NAME") is None:
             return None
         else:
-            result["INTENT_1"], *intent_tail = intent_list
-            result["INTENT_INTEGRATION_MESSAGE"] = self.dictionary.intent_integration_message().get(result["INTENT_1"], {}).get(language, {}).get(0, "")
-            result["INTENT_ANSWER"] = self.dictionary.intent_answer().get(result["INTENT_1"], {}).get(language, {}).get(0, "")
-            if len(intent_tail) > 0:
-                result["INTENT_2"] = intent_tail[0]
-                # If it
-                if not (result["INTENT_1"][:11] == "appointment" and result["INTENT_2"][:11] == "appointment"):
-                    result["INTENT_INTEGRATION_MESSAGE"] += " " + self.dictionary.intent_integration_message().get(result["INTENT_2"], {}).get(language, {}).get(1, "")
-                    result["INTENT_ANSWER"] += " " + self.dictionary.intent_answer().get(result["INTENT_2"], {}).get(language, {}).get(1, "")
-            return result
+            if len(intent_list) == 0:
+                return result
+            else:
+                result["INTENT_1"], *intent_tail = intent_list
+                result["INTENT_INTEGRATION_MESSAGE"] = self.dictionary.intent_integration_message().get(result["INTENT_1"], {}).get(language, {}).get(0, "")
+                result["INTENT_ANSWER"] = self.dictionary.intent_answer().get(result["INTENT_1"], {}).get(language, {}).get(0, "")
+                if len(intent_tail) > 0:
+                    result["INTENT_2"] = intent_tail[0]
+                    # If it
+                    if not (result["INTENT_1"][:11] == "appointment" and result["INTENT_2"][:11] == "appointment"):
+                        result["INTENT_INTEGRATION_MESSAGE"] += " " + self.dictionary.intent_integration_message().get(result["INTENT_2"], {}).get(language, {}).get(1, "")
+                        result["INTENT_ANSWER"] += " " + self.dictionary.intent_answer().get(result["INTENT_2"], {}).get(language, {}).get(1, "")
+                return result
 
     def _clean_phrase(self, q: str, language: str):
         # self.logger.debug(f"query: {q}")
