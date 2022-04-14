@@ -290,7 +290,7 @@ class Extractor:
             return None
         else:
             if not look_for_indicator:
-                return {"NUMBER_OF_PEOPLE": numbers[0]}
+                return {"NUMBER_OF_PEOPLE": str(numbers[0])}
             else:
                 def _extract_number(i_tokens: str, i_n_indexes, neighbors: dict):
                     """
@@ -327,7 +327,7 @@ class Extractor:
                 number_people, new_tokens = _extract_number(i_tokens=tokens, i_n_indexes=n_indexes, neighbors=neighbors)
                 if number_people is not None:
                     self.cleaned_q = ' '.join(new_tokens)
-                    return {"NUMBER_OF_PEOPLE": number_people}
+                    return {"NUMBER_OF_PEOPLE": str(number_people)}
                 else:
                     return None
 
