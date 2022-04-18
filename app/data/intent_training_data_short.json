@@ -375,7 +375,7 @@
             ],
             [
                 "__health__",
-                "potete_chiamare questo numero_iii"
+                "potete_chiamare questo_numero_iii"
             ],
             [
                 "__firm__",
@@ -475,7 +475,7 @@
             ],
             [
                 "__health__",
-                "mi_vuole_richiamare_a questo numero"
+                "mi_vuole_richiamare_a questo_numero"
             ],
             [
                 "__firm__",
@@ -1222,10 +1222,6 @@
                 "fammi_sapere"
             ],
             [
-                "__training__",
-                "ci_sentiamo"
-            ],
-            [
                 "__firm__",
                 "parlare_con"
             ],
@@ -1271,7 +1267,7 @@
             ],
             [
                 "__training__",
-                "chiama quando puoi"
+                "chiama quando_puoi"
             ],
             [
                 "__training__",
@@ -1467,11 +1463,11 @@
             ],
             [
                 "__health__",
-                "quando doveva_venire"
+                "quando_doveva_venire"
             ],
             [
                 "__health__",
-                "quando dovevo_venire"
+                "quando_dovevo_venire"
             ],
             [
                 "__health__",
@@ -1586,23 +1582,23 @@
             ],
             [
                 "__training__",
-                "a_che_ora era l'appuntamento"
+                "a_che_ora_era l'appuntamento"
             ],
             [
                 "__training__",
-                "scordato quando era l'appuntamento"
+                "scordato quando_era l'appuntamento"
             ],
             [
                 "__training__",
-                "scordata quando era l'appuntamento"
+                "scordata quando_era l'appuntamento"
             ],
             [
                 "__training__",
-                "scordato quando  venire"
+                "scordato quando_venire"
             ],
             [
                 "__training__",
-                "scordata quando  venire"
+                "scordata quando_venire"
             ],
             [
                 "__training__",
@@ -1748,11 +1744,11 @@
             ],
             [
                 "__training__",
-                "quando potrei_venire"
+                "quando_potrei_venire"
             ],
             [
                 "__health__",
-                "quando posso_venire"
+                "quando_posso_venire"
             ],
             [
                 "__health__",
@@ -1760,7 +1756,7 @@
             ],
             [
                 "__health__",
-                "quando posso venire"
+                "quando_posso venire"
             ],
             [
                 "__health__",
@@ -2536,7 +2532,7 @@
             ],
             [
                 "__training__",
-                "quando si spende"
+                "quanto_si_spende"
             ],
             [
                 "__training__",
@@ -2622,7 +2618,7 @@
             ],
             [
                 "__training__",
-                "quando siete aperti"
+                "quando_siete aperti"
             ],
             [
                 "__training__",
@@ -2732,6 +2728,58 @@
             ]
         ],
         "reservation": [
+            [
+                "__training__",
+                "volevo_prenotare"
+            ],
+            [
+                "__training__",
+                "volevo_prenotare"
+            ],
+            [
+                "__training__",
+                "volevo_prenotare"
+            ],
+            [
+                "__training__",
+                "volevo_prenotare"
+            ],
+            [
+                "__training__",
+                "volevo_prenotare"
+            ],
+            [
+                "__training__",
+                "volevo_prenotare"
+            ],
+            [
+                "__training__",
+                "volevo_prenotare"
+            ],
+            [
+                "__booking__",
+                "volevo_prenotare"
+            ],
+            [
+                "__booking__",
+                "volevo_prenotare"
+            ],
+            [
+                "__booking__",
+                "prenotare"
+            ],
+            [
+                "__booking__",
+                "volevo_prenotare"
+            ],
+            [
+                "__booking__",
+                "volevo_prenotare"
+            ],
+            [
+                "__booking__",
+                "volevo_fare_prenotazione"
+            ],
             [
                 "__booking__",
                 "prenotazione"
@@ -2858,7 +2906,7 @@
             ],
             [
                 "__booking__",
-                "tavolo_per iii"
+                "tavolo_per_iii"
             ],
             [
                 "__booking__",
@@ -2870,7 +2918,7 @@
             ],
             [
                 "__booking__",
-                "avere un tavolo_per iii per_iii:iii iii:iii"
+                "avere un tavolo_per_iii per_iii:iii iii:iii"
             ],
             [
                 "__booking__",
@@ -2930,7 +2978,7 @@
             ],
             [
                 "__training__",
-                "quando posso venire"
+                "quando_posso venire"
             ]
         ],
         "who_are_you": [
