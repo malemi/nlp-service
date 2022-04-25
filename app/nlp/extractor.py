@@ -1081,7 +1081,10 @@ class Extractor:
         if time_separator_position >= 0:
             time_start_position = time_separator_position + 1
         else:
-            time_start_position = max_date_term_position + 1
+            if extract_date is True:
+                time_start_position = max_date_term_position + 1
+            else:
+                time_start_position = 0
 
         self.logger.debug(f"\n\nTime analysis starts at index: {time_start_position} of {tokens} ({time_separator_position})")
         time_query = ' '.join(tokens[time_start_position:])

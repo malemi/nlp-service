@@ -355,11 +355,11 @@
             ],
             [
                 "__booking__",
-                "posso essere_richiamata"
+                "essere_richiamata"
             ],
             [
                 "__training__",
-                "posso essere_richiamato"
+                "essere_richiamato"
             ],
             [
                 "__health__",
@@ -931,11 +931,11 @@
             ],
             [
                 "__health__",
-                "essere chiamato"
+                "essere_chiamato"
             ],
             [
                 "__training__",
-                "essere chiamata"
+                "essere_chiamata"
             ],
             [
                 "__health__",
@@ -1155,7 +1155,11 @@
             ],
             [
                 "__health__",
-                "di_essere chiamato "
+                "essere_chiamato"
+            ],
+            [
+                "__health__",
+                "essere_chiamata"
             ],
             [
                 "__firm__",
@@ -2054,6 +2058,14 @@
         "appointment_reschedule": [
             [
                 "__health__",
+                "avrei_appuntamento xxx xxx xxx xxx avuto_contrattempo"
+            ],
+            [
+                "__health__",
+                "non_riesco a_venire"
+            ],
+            [
+                "__health__",
                 "rifissare_appuntamento"
             ],
             [
@@ -2206,11 +2218,83 @@
             ],
             [
                 "__training__",
+                "disdire appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire appuntamento"
+            ],
+            [
+                "__firm__",
+                "disdire appuntamento"
+            ],
+            [
+                "__firm__",
+                "disdire appuntamento"
+            ],
+            [
+                "__firm__",
+                "disdire appuntamento"
+            ],
+            [
+                "__firm__",
+                "disdire appuntamento"
+            ],
+            [
+                "__firm__",
+                "disdire appuntamento"
+            ],
+            [
+                "__firm__",
+                "disdire appuntamento"
+            ],
+            [
+                "__firm__",
+                "disdire appuntamento"
+            ],
+            [
+                "__firm__",
+                "disdire appuntamento"
+            ],
+            [
+                "__firm__",
+                "disdire appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire appuntamento"
+            ],
+            [
+                "__firm__",
+                "disdire appuntamento"
+            ],
+            [
+                "__training__",
                 "disdire"
             ],
             [
                 "__health__",
-                "spostare l'appuntamento"
+                "spostare appuntamento"
             ],
             [
                 "__health__",
@@ -2322,7 +2406,7 @@
             ],
             [
                 "__health__",
-                " disdire l'appuntamento"
+                " disdire appuntamento"
             ],
             [
                 "__health__",
@@ -2422,11 +2506,15 @@
             ],
             [
                 "__health__",
-                "rimandare  xxx xxx xxx xxx non_posso essere da voi "
+                "rimandare  xxx xxx xxx xxx non_posso_essere da_voi "
             ],
             [
                 "__training__",
                 "voglio annullare appuntamento"
+            ],
+            [
+                "__training__",
+                "rifissare appuntamento"
             ],
             [
                 "__training__",
@@ -2729,6 +2817,18 @@
         ],
         "reservation": [
             [
+                "__booking__",
+                "stasera a_iii:iii"
+            ],
+            [
+                "__booking__",
+                "stasera per_iii:iii"
+            ],
+            [
+                "__training__",
+                "stasera a_iii:iii"
+            ],
+            [
                 "__training__",
                 "volevo_prenotare"
             ],
@@ -2898,11 +2998,11 @@
             ],
             [
                 "__booking__",
-                " prenotare un tavolo"
+                " prenotare tavolo"
             ],
             [
                 "__booking__",
-                " prenotare un tavolo"
+                " prenotare tavolo"
             ],
             [
                 "__booking__",
@@ -2910,27 +3010,27 @@
             ],
             [
                 "__booking__",
-                "Voglio prenotare un tavolo"
+                "prenotare tavolo"
             ],
             [
                 "__booking__",
-                "Voglio prenotare un tavolo"
+                "prenotare tavolo"
             ],
             [
                 "__booking__",
-                "avere un tavolo_per_iii per_iii:iii iii:iii"
+                "tavolo_per_iii per_iii:iii iii:iii"
             ],
             [
                 "__booking__",
-                "prenotare un tavolo"
+                "prenotare tavolo"
             ],
             [
                 "__booking__",
-                "prenotare un tavolo"
+                "prenotare tavolo"
             ],
             [
                 "__booking__",
-                "Posso prenotare un tavolo"
+                "prenotare tavolo"
             ],
             [
                 "__booking__",

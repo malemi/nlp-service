@@ -3,7 +3,7 @@ import arrow
 import datetime
 from datetime import timezone
 
-# Last modified 14:40 28.03.2022
+# Last modified 19:09 22.04.2022
 
 
 def humanize_arrow(date: arrow.arrow.Arrow,
@@ -40,12 +40,12 @@ def humanize_arrow(date: arrow.arrow.Arrow,
         if date.minute == 0:
             and_min = ''
         else:
-            and_min = f"e {date.minute}"
+            and_min = f":{date.minute:02d}"
 
         if round_to_minutes > 0:
-            at_hour = f"ore {date.hour} "
+            at_hour = f"ore {date.hour}"
         else:
-            at_hour = f"ore {date.hour} "
+            at_hour = f"ore {date.hour}"
 
         if date.datetime.date() == arrow.now().datetime.date()  and not absolute_datetime:
             if field == 'date':
@@ -58,9 +58,9 @@ def humanize_arrow(date: arrow.arrow.Arrow,
             else:
                 day = f"del giorno {date.format('dddd', locale=language)} {date.day} {date.format('MMMM', locale=language)}"
         if field is None:
-            return f"le {at_hour} {and_min}  {day}"
+            return f"le {at_hour}{and_min}  {day}"
         elif field == "time":
-            return f"{at_hour} {and_min}"
+            return f"{at_hour}{and_min}"
         elif field == "date":
             return day
     elif language[:2] == "en":
@@ -73,16 +73,16 @@ def humanize_arrow(date: arrow.arrow.Arrow,
         if date.minute == 0:
             and_min = "o' clock"
         else:
-            and_min = f"{date.minute}"
+            and_min = f":{date.minute:02d}"
 
         if date.datetime.date() == arrow.now().datetime.date() and not absolute_datetime:
             day = " today "
         else:
             day = f"{date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)}"
         if field is None:
-            return f" {day} at {date.hour} {and_min}"
+            return f" {day} at {date.hour}{and_min}"
         elif field == "time":
-            return f"{date.hour} {and_min}"
+            return f"{date.hour}{and_min}"
         elif field == "date":
             return day
 
@@ -114,7 +114,7 @@ def humanize_arrow(date: arrow.arrow.Arrow,
         if date.minute == 0:
             and_min = ''
         else:
-            and_min = f"y {date.minute}"
+            and_min = f":{date.minute:02d}"
 
         if round_to_minutes > 0:
             at_hour = f"{date.hour} "
@@ -132,9 +132,9 @@ def humanize_arrow(date: arrow.arrow.Arrow,
             else:
                 day = f"del día {date.format('dddd', locale=language)} {date.day} {date.format('MMMM', locale=language)}"
         if field is None:
-            return f"las {at_hour} {and_min}  {day}"
+            return f"las {at_hour}{and_min}  {day}"
         elif field == "time":
-            return f"{at_hour} {and_min}"
+            return f"{at_hour}{and_min}"
         elif field == "date":
             return day
     else:
