@@ -1647,6 +1647,18 @@
         ],
         "appointment_create": [
             [
+                "__training__",
+                "volevo_appuntamento"
+            ],
+            [
+                "__training__",
+                "voglio_appuntamento"
+            ],
+            [
+                "__firm__",
+                "vorrei_appuntamento"
+            ],
+            [
                 "__health__",
                 "richiesta_appuntamento"
             ],
@@ -2218,75 +2230,127 @@
             ],
             [
                 "__training__",
-                "disdire appuntamento"
+                "disdire_appuntamento"
             ],
             [
                 "__training__",
-                "disdire appuntamento"
+                "disdire_appuntamento"
             ],
             [
                 "__training__",
-                "disdire appuntamento"
+                "disdire_appuntamento"
             ],
             [
                 "__training__",
-                "disdire appuntamento"
+                "disdire_appuntamento"
             ],
             [
                 "__training__",
-                "disdire appuntamento"
+                "disdire_appuntamento"
             ],
             [
                 "__training__",
-                "disdire appuntamento"
+                "disdire_appuntamento"
             ],
             [
                 "__training__",
-                "disdire appuntamento"
-            ],
-            [
-                "__firm__",
-                "disdire appuntamento"
-            ],
-            [
-                "__firm__",
-                "disdire appuntamento"
-            ],
-            [
-                "__firm__",
-                "disdire appuntamento"
-            ],
-            [
-                "__firm__",
-                "disdire appuntamento"
-            ],
-            [
-                "__firm__",
-                "disdire appuntamento"
-            ],
-            [
-                "__firm__",
-                "disdire appuntamento"
-            ],
-            [
-                "__firm__",
-                "disdire appuntamento"
-            ],
-            [
-                "__firm__",
-                "disdire appuntamento"
-            ],
-            [
-                "__firm__",
-                "disdire appuntamento"
+                "disdire_appuntamento"
             ],
             [
                 "__training__",
-                "disdire appuntamento"
+                "disdire_appuntamento"
             ],
             [
-                "__firm__",
-                "disdire appuntamento"
+                "__training__",
+                "disdire_appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire_appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire_appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire_appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire_appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire_appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire_appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire_appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire_appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire_appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire_appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire_appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire_appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire_appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire_appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire_appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire_appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire_appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire_appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire_appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire_appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire_appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire_appuntamento"
             ],
             [
                 "__training__",
@@ -2406,7 +2470,7 @@
             ],
             [
                 "__health__",
-                " disdire appuntamento"
+                " disdire_appuntamento"
             ],
             [
                 "__health__",

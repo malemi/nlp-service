@@ -116,6 +116,7 @@ class Dictionary:
         """
 
         d = {"it": {
+                    "disdetta ": "disdire ",
                     " siamo in": " siamo_in ",
                     " grazie mille ": " grazie ",
                     " nel ": " in ",
