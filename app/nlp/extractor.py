@@ -122,6 +122,8 @@ class Extractor:
 
         language_intent_sector_sentence = defaultdict(dict)
         self.probabilities_language_sector_ngram_intent = {}
+        # for computing rough similarity
+        self.ngram_tuple_intent = {}
         self.sectors = set()  # set in _preprocess_intent_ngrams
         self.intents = set()
         self.all_cardinalities_dict = {}
@@ -135,7 +137,7 @@ class Extractor:
                 if intent[:3] != 'log':
                     language_intent_sector_sentence[l][intent] = sector_sentence_list
             # print(f"{l}, {language_intent_sector_sentence[l]}")
-            self.probabilities_language_sector_ngram_intent[l] = self._preprocess_intent_ngrams(
+            self.probabilities_language_sector_ngram_intent[l], self.ngram_tuple_intent = self._preprocess_intent_ngrams(
                 intent_sector_sentence=language_intent_sector_sentence[l],
                 language=l)
 
@@ -374,6 +376,9 @@ class Extractor:
         p_s_i = sentences of this sector (or __training__) with this intent / sentences of this sector or __training__ =  sector_intent_count[sector][intent] / sector_sentences[sector]
         p_sector = sentences in this sector / total_sentences = sector_sentences[sector] / total_sentences
 
+        :param intent_sector_sentence: {"callback": ["richiamatemi", "richiamami"....], ....}
+        :param language:
+
         """
         self.logger.debug(f"_preprocess_intent_ngrams called")
 
@@ -398,6 +403,12 @@ class Extractor:
 
         sector_intent_count = dict([(s, defaultdict(int)) for s in self.sectors if s != self.__training_sector])
         sector_sentences_count = defaultdict(int)
+
+        # {('cancellare', 'appuntamento'): 'appointment_reschedule'}
+        # NB We might have a list of intent, but I believe that two intent have the exact same set of monograms,
+        # they can easily be confused without anyone complaining...
+        # TODO Check if so
+        ngram_tuple_intent = {}
 
         for intent in self.intents:
             for sector_sentence_list in intent_sector_sentence[intent]:
@@ -424,6 +435,11 @@ class Extractor:
 
                 n_ngrams, cardinality_dict = self.extract_ngrams(q=sentence,
                                                                  language=language)
+
+                # v0.4.20
+                # print(f"q: {sentence}, n_grams: {n_ngrams}")
+                # print(f"{tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))}\n")
+                ngram_tuple_intent[tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))] = intent
                 self.all_cardinalities_dict.update(cardinality_dict)
                 #print(f">>>>>>  {all_cardinalities_dict}")
                 for cardinality, ngrams in n_ngrams.items():
@@ -490,7 +506,8 @@ class Extractor:
         # self.logger.debug("vvvv  probability for each ngram START")
         # self.logger.debug(probability)
         # self.logger.debug("^^^^  probability for each ngram END")
-        return probability
+        
+        return probability, ngram_tuple_intent
 
     @staticmethod
     def complementary_conjunction(l: list):
@@ -580,7 +597,7 @@ class Extractor:
         # the probability that the intent must be considered.
         # Specifically, as usual
         # P(I | n) = P (n | I) x P(I) / P(n)
-        probabilities_dict = {}  # {intent: [P(intent | ngram1), P(intent | ngram2), ...]}
+        probabilities_dict: Dict[str, List[float]] = {}   # {intent: [P(intent | ngram1), P(intent | ngram2), ...]}
         prob_sec_dict = {}  # in case __any__ is requested
 
         for n, ngrams in n_ngrams.items():
@@ -616,6 +633,10 @@ class Extractor:
         if sector != self.__any_sector:
             self.logger.debug(f"Probabilities list {sector} {probabilities_dict}")
             for intent, pl in probabilities_dict.items():
+                self.logger.debug(f"Looking for identity for {tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))}")
+                if self.ngram_tuple_intent.get(tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))) == intent:
+                    self.logger.debug(f"{tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))} has identity in {intent}, boosting by 0.9")
+                    pl.append(0.9)
                 probabilities[intent] = 1.0 - Extractor.complementary_conjunction(pl)
         else:
             self.logger.debug(f"Probabilities list for any sector (prob_sec_dict): {prob_sec_dict}")
@@ -625,6 +646,13 @@ class Extractor:
                 if sec == self.__training_sector:
                     continue
                 for intent, pl in prob_sec_dict.get(sec, {}).items():
+
+                    self.logger.debug(f"Looking for identity for {tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))}")
+                    if self.ngram_tuple_intent.get(tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))) == intent:
+                        self.logger.debug(f"{tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))} has identity in {intent}, boosting by 0.9")
+                        pl.append(0.9)
+
+
                     used_intents.add(intent)
                     [intent_prob_dict.setdefault(intent, []).append(p) for p in pl]
             #print(f"@@@@@@@@@   {intent_prob_dict}")

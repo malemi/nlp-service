@@ -25,6 +25,10 @@
             ],
             [
                 "__private__",
+                "minchia_secca"
+            ],
+            [
+                "__private__",
                 "troia"
             ],
             [
@@ -2758,7 +2762,7 @@
             ],
             [
                 "__health__",
-                " gli orari"
+                "orari"
             ],
             [
                 "__health__",
@@ -2782,7 +2786,7 @@
             ],
             [
                 "__training__",
-                "siete aperti adesso"
+                "siete_aperti adesso"
             ],
             [
                 "__training__",
@@ -2806,7 +2810,7 @@
             ],
             [
                 "__training__",
-                " orari"
+                "orari"
             ]
         ],
         "your_name": [
