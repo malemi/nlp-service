@@ -742,8 +742,20 @@
                 "mi_fa_Telefonare"
             ],
             [
+                "__training__",
+                "mi_potete_contattare"
+            ],
+            [
                 "__health__",
                 "mi_potete_ricontattare"
+            ],
+            [
+                "__training__",
+                "fare_ricontattare_a_iii_iii"
+            ],
+            [
+                "__training__",
+                "farmi_ricontattare_a_iii_iii"
             ],
             [
                 "__firm__",
