@@ -2082,7 +2082,15 @@
             ],
             [
                 "__health__",
-                "rifissare_appuntamento"
+                "rifissare_xxx_appuntamento"
+            ],
+            [
+                "__health__",
+                "annullare_xxx_appuntamento"
+            ],
+            [
+                "__health__",
+                "rifissare appuntamento"
             ],
             [
                 "__health__",
@@ -2235,6 +2243,18 @@
             [
                 "__training__",
                 "disdire_appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire_xxx_appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire_xxx_appuntamento"
+            ],
+            [
+                "__training__",
+                "disdire_xxx_appuntamento"
             ],
             [
                 "__training__",
@@ -3103,6 +3123,22 @@
             [
                 "__booking__",
                 " prenoto"
+            ],
+            [
+                "__booking__",
+                "Voglio prenotare"
+            ],
+            [
+                "__booking__",
+                "Voglio fare prenotare"
+            ],
+            [
+                "__booking__",
+                "vorrei prenotare"
+            ],
+            [
+                "__booking__",
+                "vorrei fare prenotazione"
             ],
             [
                 "__booking__",
