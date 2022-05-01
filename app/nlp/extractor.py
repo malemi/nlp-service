@@ -436,12 +436,10 @@ class Extractor:
                 n_ngrams, cardinality_dict = self.extract_ngrams(q=sentence,
                                                                  language=language)
 
-                # v0.4.20
-                # print(f"q: {sentence}, n_grams: {n_ngrams}")
-                # print(f"{tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))}\n")
+                # Identity: produce a dict with key=monograms tuple, value=intent so we can look for it when the q arrives
                 ngram_tuple_intent[tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))] = intent
                 self.all_cardinalities_dict.update(cardinality_dict)
-                #print(f">>>>>>  {all_cardinalities_dict}")
+
                 for cardinality, ngrams in n_ngrams.items():
                     for ngram in ngrams:
                         # if ngram == 'nome':
@@ -547,15 +545,10 @@ class Extractor:
 
         "mi_chiamo ada"
 
-        :param q: "1 2 3 4 5"
+        :param q: "conferma quando_era"
         :param language: language for excluding certain words
-        :return:  {
-                    1: ['1', '2', '3', '4', '5', '6'],
-                    2: ['1_2', '2_3', '3_4', '4_5'],
-                    3: ['1_2_3', '2_3_4', '3_4_5'],
-                    4: ['1_2_3_4', '2_3_4_5'],
-                    5: ['1_2_3_4_5']
-                   }
+        :return:  {1: ['conferma'], 2: ['quando_era'], 3: ['conferma_quando_era', 'conferma_xxx_era']},
+                  {'conferma': 1, 'quando_era': 2, 'conferma_quando_era': 3, 'conferma_xxx_era': 3}
         """
         language = language[:2].lower()
         ngrams = []
@@ -575,11 +568,18 @@ class Extractor:
                         seed += "_" + tokens[i+l]
                     ngrams.append(seed)
 
+        # produce 3-grams with wildcard in the middle, i.e. "pippo loves pluto" => pippo_xxx_pluto
+        ngrams_copy = ngrams.copy()
+        for ngram in ngrams_copy:
+            if ngram.count('_') == 2:
+                monos = ngram.split("_")
+                ngrams.append(monos[0] + "_xxx_" + monos[2])
+
         for ngram in ngrams:
             cardinality = ngram.count('_') + 1
             n_ngrams.setdefault(cardinality, []).append(ngram)
             cardinality_dict[ngram] = cardinality
-
+        # print(f"{q} {n_ngrams}, {cardinality_dict}")
         return n_ngrams, cardinality_dict
 
     def extract_intent(self, q: str, language: str, sector: str, extract_name: bool):
