@@ -116,6 +116,7 @@ class Dictionary:
         """
 
         d = {"it": {
+                    "1 prenotazione": "prenotazione",
                     "disdetta ": "disdire ",
                     " siamo in": " siamo_in ",
                     " grazie mille ": " grazie ",
@@ -203,7 +204,9 @@ class Dictionary:
 
     def time_string_replace(self, language: str):
 
-        d = {"it": OrderedDict({"settimana prossima": "settimana_prossima",
+        d = {"it": OrderedDict({"una prenotazione": "prenotazione",
+                                "una persona": "persona",
+                                "settimana prossima": "settimana_prossima",
                                 "domattina": "domani mattina",
                                 "stasera": "oggi sera",
                                 "questa sera": "oggi sera",
