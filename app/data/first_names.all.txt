@@ -13404,7 +13404,6 @@ astryd
 astrīda
 astto
 astyn
-asua
 asucena
 asuka
 asukulu
@@ -142364,7 +142363,6 @@ stéphanette
 stéphanie
 stígur
 su'dd
-sua
 suaad
 suad
 suada

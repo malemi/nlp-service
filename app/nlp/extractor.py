@@ -132,6 +132,8 @@ class Extractor:
         self.probability_threshold = probability_threshold
         self.allowed_intents = allowed_intents
         self.min_q_length_for_monograms = 5
+        # Each intent starts with intents_sentences_baseline in the counting of sentences
+        self.intents_sentences_baseline = 0
         for l in ['it']:  # self.language_accepted:
             for intent, sector_sentence_list in training_data.get(l, {}).items():
                 if intent[:3] != 'log':
@@ -466,7 +468,8 @@ class Extractor:
 
         for intent in self.intents:
             #         P (I) = intent_sentences[intent] / total_sentences
-            p_i = intent_sentences[intent] / total_sentences
+
+            p_i = (intent_sentences[intent] + self.intents_sentences_baseline) / (total_sentences + self.intents_sentences_baseline)
             self.logger.debug(f"P({intent}) with no text analysis: = {p_i}")
             for sector in self.sectors:
                 if sector == self.__training_sector:

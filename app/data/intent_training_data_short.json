@@ -270,6 +270,10 @@
         ],
         "callback": [
             [
+                "__health__",
+                "potete_chiamarmi a_questo_numero"
+            ],
+            [
                 "__private__",
                 "puoi_chiamarmi"
             ],
@@ -2086,6 +2090,10 @@
         "appointment_reschedule": [
             [
                 "__health__",
+                "desidero_cambiare appuntamento"
+            ],
+            [
+                "__health__",
                 "avrei_appuntamento xxx xxx xxx xxx avuto_contrattempo"
             ],
             [
@@ -3195,6 +3203,40 @@
             [
                 "__training__",
                 "quando_posso venire"
+            ]
+        ],
+        "takeaway": [
+            [
+                "__training__",
+                "fate asporto"
+            ],
+            [
+                "__training__",
+                "prenotare take away"
+            ],
+            [
+                "__training__",
+                "ordinare portare_via"
+            ],
+            [
+                "__training__",
+                "prenotare_pizza"
+            ],
+            [
+                "__training__",
+                "prenotare_xxx_pizze"
+            ],
+            [
+                "__training__",
+                "ordinare_pizza"
+            ],
+            [
+                "__training__",
+                "ordinare_xxx_pizze"
+            ],
+            [
+                "__training__",
+                "prenotare takeaway"
             ]
         ],
         "who_are_you": [

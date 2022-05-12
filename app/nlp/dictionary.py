@@ -29,6 +29,7 @@ class Dictionary:
             "opening_time": {"it": {0: "ha chiamato per sapere gli orari di apertura", 1: ", inoltre mi ha chiesto quali sono gli orari di apertura"}},
             "your_name": {"it": {0: "ha chiamato e mi ha chiesto come mi chiamo (!)", 1: ", inoltre credo abbia chiesto il mio nome"}},
             "reservation": {"it": {0: "mi ha chiesto se poteva effettuare una prenotazione", 1: ", inoltre voleva effettuare una prenotazione"}},
+            "takeaway": {"it": {0: "mi ha chiesto informazioni sull'asporto", 1: ", inoltre ha chiesto informazioni sull'asporto"}},
             "how_are_you": {"it": {0: "", 1: ""}},
             "name_understood": {"it": {0: "mi ha gentilmente comunicato il suo nome, che spero aver capito bene", 1: ", inoltre mi ha comunicato il suo nome, spero di averlo capito bene"}},
             "name_not_understood": {"it": {0: "mi ha gentilmente comunicato il suo nome, che non ho capito", 1: ", inoltre mi ha comunicato il suo nome, che però non ho capito"}}
@@ -47,8 +48,8 @@ class Dictionary:
         """
         d = {
             "urgency": {"it": {0: ", cercheremo di fare il prima possibile", 1: "il prima possibile."}},
-            "callback": {"it": {0: ", la farò richiamare con piacere", 1: ", inoltre comunicherò che vuole essere richiamata. "}},
-            "pain": {"it": {0: ", mi sembra di capire che Lei non stia bene, mi spiace. ", 1: ""}},
+            "callback": {"it": {0: ", riferirò che vuol essere richiamata,", 1: ", inoltre comunicherò che vuole essere richiamata. "}},
+            "pain": {"it": {0: ", mi sembra di capire che abbia problemi di saluti, riferirò. ", 1: "comunicherò che, se ho ben capito, ci problemi di salute."}},
             "appointment_forgotten": {"it": {0: ", vedremo di spostare il suo appuntamento", 1: ", inoltre ci attiveremo per cambiare l'orario del suo appuntamento."}},
             "appointment_create": {"it": {0: ", vedremo di organizzare un appuntamento", 1: ", inoltre ci attiveremo per organizzare un appuntamento."}},
             "appointment_reschedule": {"it": {0: ", cercheremo di cambiare l'orario del suo appuntamento", 1: ", inoltre ci attiveremo per cambiare l'orario del suo appuntamento."}},
@@ -56,8 +57,9 @@ class Dictionary:
             "opening_time": {"it": {0: "", 1: ""}},
             "your_name": {"it": {0: ", se ho ben capito ha chiesto il mio nome, giusto? posso dirle che non mi chiamo né Siri né Alexa.", 1: ". Mi sembra anche che mi abbia chiesto come mi chiamo, che dirle? Siri o Alexa credo siano troppo banali... scelga lei! "}},
             "reservation": {"it": {0: ", la farò ricontattare per la sua prenotazione", 1: ", inoltre la farò ricontattare per la prenotazione."}},
+            "takeaway": {"it": {0: ", la farò ricontattare per l'asporto", 1: ", inoltre la farò ricontattare per l'asporto."}},
             "how_are_you": {"it": {0: ", mi sembra mi abbia chiesto come sto, o sbaglio? Comunque, devo dirle che, come tutte le entità dotate di linguaggio ma non di pensiero, posso dire di star bene.", 1: ". Un ultima cosa, so ho capito bene, mi sembra che lei mi abbia chiesto come sto. Non saprei come risponderle, perché non ho autocoscienza né pensiero. Posso che dirle che sono felice, ecco."}},
-            "name_understood": {"it": {0: ", spero di non aver sbagliato il suo nome, nel caso la prossima volta me lo ridica", 1: ", e grazie per avermi comunicato il suo nome, se fosse errato la prossima volta me lo ridica."}}
+            "name_understood": {"it": {0: ", spero di non aver sbagliato il suo nome, nel caso la prossima volta me lo ridica dicendo, mi chiamo, e poi il nome corretto", 1: ", e grazie per avermi comunicato il suo nome, se fosse errato la prossima volta me lo ridica dicendo, mi chiamo, e poi il nome corretto"}}
         }
         return d
 
