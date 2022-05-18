@@ -102,7 +102,7 @@ class Extractor:
         # Build n-grams up to...
         # In the dataset, add sentences for training, no matter the business sector
         self.__training_sector = '__training__'
-        self.__any_sector = '__private__'
+        self.__any_sector = 'private'
 
         self.identifier = LanguageIdentifier.from_modelstring(model, norm_probs=True)
         # From https://github.com/philipperemy/name-dataset
