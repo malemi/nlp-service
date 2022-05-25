@@ -242,6 +242,7 @@ class Extractor:
                                                evening=evening,
                                                night=night,
                                                exact_time_timerange=exact_time_timerange,
+                                               produce_calendar_links=produce_calendar_links,
                                                am_pm=am_pm
                                                )
             if extraction is not None:
@@ -1188,7 +1189,7 @@ class Extractor:
                 result_final_datetime_utc = extracted_datetime_arrow.to('utc').format('YYYY-MM-DDTHH:mm:ss.000') + 'Z'
                 # Add: &details=DESCRIPTION&location=LOCATION&text=TITLE
                 if produce_calendar_links:
-                    result_google_calendar_link = f"https://calendar.google.com/calendar/render?action=TEMPLATE&dates={extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z%2F{extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z"
+                    result_google_calendar_link = f"https://calendar.google.com/calendar/render?action=TEMPLATE&dates={extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z%2F{extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z&text=BUSY&details="
                     microsoft_params = f"enddt={extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('YYYY-MM-DD')}T{extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('HH')}%3A{extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('mm')}%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt={extracted_datetime_arrow.to('utc').format('YYYY-MM-DD')}T{extracted_datetime_arrow.to('utc').format('HH')}%3A{extracted_datetime_arrow.to('utc').format('mm')}%3A00%2B00%3A00"
                     # Add: &body=DESCRIPTION&location=LOCATION&subject=TITLE
                     result_outlook_calendar_link = f"https://outlook.office.com/calendar/0/deeplink/compose?{microsoft_params}"
@@ -1241,12 +1242,11 @@ class Extractor:
                     result_to_time = extracted_time_arrow.shift(minutes=time_range).replace(microsecond=0).format("HH:mm")
                     # Add: &details=DESCRIPTION&location=LOCATION&text=TITLE
                     if produce_calendar_links:
-                        result_google_calendar_link = f"https://calendar.google.com/calendar/render?action=TEMPLATE&dates={extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z%2F{extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z"
+                        result_google_calendar_link = f"https://calendar.google.com/calendar/render?action=TEMPLATE&dates={extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z%2F{extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z&text=BUSY&details="
                         microsoft_params = f"enddt={extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('YYYY-MM-DD')}T{extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('HH')}%3A{extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('mm')}%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt={extracted_datetime_arrow.to('utc').format('YYYY-MM-DD')}T{extracted_datetime_arrow.to('utc').format('HH')}%3A{extracted_datetime_arrow.to('utc').format('mm')}%3A00%2B00%3A00"
                         # Add: &body=DESCRIPTION&location=LOCATION&subject=TITLE
                         result_outlook_calendar_link = f"https://outlook.office.com/calendar/0/deeplink/compose?{microsoft_params}"
                         result_ms365_calendar_link = f"https://outlook.office.com/calendar/0/deeplink/compose?{microsoft_params}"
-
             else:
                 return None
 

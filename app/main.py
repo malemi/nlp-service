@@ -99,7 +99,7 @@ class NlpRequest(BaseModel):
     am_pm: str = Field("", description="Should the time be considered forcefully AM, PM or guess it (empty)",
                        example="AM")
     extract_time_timerange: int = Field(30, description="When we extract time, the assigned time range (eg 'at five thirty' => (5,30,30) ie 5:30-6:00)")
-    produce_calendar_links: bool = Field(False, description="Produce GOOGLE_CALENDAR_LINK, MS365_CALENDAR_LINK, OUTLOOK_CALENDAR_LINK")
+    produce_calendar_links: bool = Field(True, description="Produce GOOGLE_CALENDAR_LINK, MS365_CALENDAR_LINK, OUTLOOK_CALENDAR_LINK")
     timezone_str: str = Field(description="Time zone.")
     sector: str = Field("__any__", description="Sector of the business receiving the call (for INTENT extraction)")
 
@@ -158,6 +158,7 @@ def extract_entities(request: NlpRequest = Body(...,
                                         day_start_hour=request.day_start_hour,
                                         day_start_minutes=request.day_start_minutes,
                                         day_timerange=request.day_timerange,
+                                        produce_calendar_links=request.produce_calendar_links,
                                         sector=request.sector
                                         )
 

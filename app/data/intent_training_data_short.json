@@ -268,7 +268,111 @@
                 "quando_possibile"
             ]
         ],
+        "talk_to_someone": [
+            [
+                "firm",
+                "parlarle"
+            ],
+            [
+                "__training__",
+                "bisogno_parlarle"
+            ],
+            [
+                "__training__",
+                "bisogno_di_parlare"
+            ],
+            [
+                "__training__",
+                "bisogno_di_parlarle"
+            ],
+            [
+                "__training__",
+                "bisogno_di_parlare"
+            ],
+            [
+                "__training__",
+                "necessità_di_parlarle"
+            ],
+            [
+                "__training__",
+                "necessità_di_parlare"
+            ],
+            [
+                "health",
+                "di_parlare_con"
+            ],
+            [
+                "firm",
+                "voglio_parlare_con"
+            ],
+            [
+                "health",
+                "ditemi_voi"
+            ],
+            [
+                "health",
+                "ti_devo_parlare"
+            ],
+            [
+                "__training__",
+                "le_devo_parlare"
+            ],
+            [
+                "__training__",
+                "devo_parlare_con"
+            ],
+            [
+                "health",
+                "di_parlarti"
+            ],
+            [
+                "health",
+                "di_parlarti"
+            ]
+        ],
+        "info_request": [
+            [
+                "health",
+                "sapere_se"
+            ],
+            [
+                "firm",
+                "sapere_se"
+            ],
+            [
+                "firm",
+                "sapere_da_voi"
+            ],
+            [
+                "health",
+                "mi_fate_sapere"
+            ],
+            [
+                "firm",
+                "mi_fa_sapere"
+            ],
+            [
+                "health",
+                " mi_fa_sapere"
+            ],
+            [
+                "health",
+                " fammi_sapere"
+            ],
+            [
+                "health",
+                "volevo_informazioni"
+            ]
+        ],
         "callback": [
+            [
+                "training",
+                "richiamare_quando_possibile"
+            ],
+            [
+                "training",
+                "richiamare_appena_possibile"
+            ],
             [
                 "health",
                 "potete_chiamarmi a_questo_numero"
@@ -284,10 +388,6 @@
             [
                 "private",
                 "chiamami"
-            ],
-            [
-                "health",
-                "volevo_informazioni"
             ],
             [
                 "health",
@@ -379,23 +479,11 @@
             ],
             [
                 "health",
-                "sapere_se"
-            ],
-            [
-                "health",
                 "potete_chiamare questo_numero_iii"
             ],
             [
                 "firm",
                 "mi_richiamate"
-            ],
-            [
-                "firm",
-                "sapere_se"
-            ],
-            [
-                "firm",
-                "sapere_da_voi"
             ],
             [
                 "firm",
@@ -408,10 +496,6 @@
             [
                 "firm",
                 "parlarne_con"
-            ],
-            [
-                "health",
-                "mi_fate_sapere"
             ],
             [
                 "health",
@@ -646,10 +730,6 @@
                 " mio_numero_è_iii_iii"
             ],
             [
-                "firm",
-                "mi_fa_sapere"
-            ],
-            [
                 "health",
                 "parlare_momento_con"
             ],
@@ -718,14 +798,6 @@
                 "potete_chiamarmi"
             ],
             [
-                "health",
-                " mi_fa_sapere"
-            ],
-            [
-                "health",
-                " fammi_sapere"
-            ],
-            [
                 "firm",
                 "necessità_di_parlare_con"
             ],
@@ -743,7 +815,7 @@
             ],
             [
                 "firm",
-                "mi_fa_Telefonare"
+                "mi_fa_telefonare"
             ],
             [
                 "__training__",
@@ -782,38 +854,6 @@
                 "potessi_contattarmi"
             ],
             [
-                "firm",
-                "fare_due_chiacchiere_con"
-            ],
-            [
-                "firm",
-                "parlarle"
-            ],
-            [
-                "__training__",
-                "bisogno_parlarle"
-            ],
-            [
-                "__training__",
-                "bisogno_di_parlare"
-            ],
-            [
-                "__training__",
-                "bisogno_di_parlarle"
-            ],
-            [
-                "__training__",
-                "bisogno_di_parlare"
-            ],
-            [
-                "__training__",
-                "necessità_di_parlarle"
-            ],
-            [
-                "__training__",
-                "necessità_di_parlare"
-            ],
-            [
                 "__training__",
                 "mi_richiama"
             ],
@@ -836,22 +876,6 @@
             [
                 "health",
                 "mi_chiami"
-            ],
-            [
-                "health",
-                "di_parlare_con"
-            ],
-            [
-                "firm",
-                "mi_faccia_sapere"
-            ],
-            [
-                "firm",
-                "voglio_parlare_con"
-            ],
-            [
-                "firm",
-                "Aspetto_sue_comunicazioni"
             ],
             [
                 "health",
@@ -959,14 +983,6 @@
             ],
             [
                 "health",
-                "Aspetto vostre informazioni"
-            ],
-            [
-                "health",
-                "ditemi_voi"
-            ],
-            [
-                "health",
                 "mio_numero è_iii_iii"
             ],
             [
@@ -984,18 +1000,6 @@
             [
                 "health",
                 "chiamami"
-            ],
-            [
-                "health",
-                "ti_devo_parlare"
-            ],
-            [
-                "__training__",
-                "le_devo_parlare"
-            ],
-            [
-                "__training__",
-                "devo_parlare_con"
             ],
             [
                 "health",
@@ -1028,10 +1032,6 @@
             [
                 "__training__",
                 "mio_telefono_è_iii_iii"
-            ],
-            [
-                "health",
-                "di_parlarti"
             ],
             [
                 "health",
@@ -1075,10 +1075,6 @@
             ],
             [
                 "health",
-                "fammi_sapere"
-            ],
-            [
-                "health",
                 "richiamarmi al_iii_iii"
             ],
             [
@@ -1100,6 +1096,10 @@
             [
                 "health",
                 "mi_fai_sapere"
+            ],
+            [
+                "health",
+                "fammi_sapere"
             ],
             [
                 "health",
@@ -1226,28 +1226,8 @@
                 "essere_contattato"
             ],
             [
-                "firm",
-                "di_parlarle"
-            ],
-            [
                 "__training__",
                 "richiamare a_iii_iii"
-            ],
-            [
-                "firm",
-                "di_parlare_con"
-            ],
-            [
-                "firm",
-                "parlare con"
-            ],
-            [
-                "firm",
-                "fammi_sapere"
-            ],
-            [
-                "firm",
-                "parlare_con"
             ],
             [
                 "__training__",
@@ -1310,15 +1290,15 @@
                 "chiama_quando_puoi"
             ],
             [
-                "health",
-                "parlare_con_qualcuno"
-            ],
-            [
                 "__training__",
-                "aspetto telefonata"
+                "aspetto_telefonata"
             ]
         ],
         "pain": [
+            [
+                "health",
+                "ho_mal_di_gola"
+            ],
             [
                 "__training__",
                 "dolore"
@@ -2088,6 +2068,22 @@
             ]
         ],
         "appointment_reschedule": [
+            [
+                "health",
+                "appuntamento xxx xxx xxx xxx non_riesco_assolutamente"
+            ],
+            [
+                "health",
+                "non_riesco_a_venire"
+            ],
+            [
+                "health",
+                "cancellare_appuntamento"
+            ],
+            [
+                "health",
+                "non_posso_venire"
+            ],
             [
                 "health",
                 "desidero_cambiare appuntamento"
