@@ -19,6 +19,8 @@ class Dictionary:
         :return:
         """
         d = {
+            "info_request": {"it": {0: "sembra avere bisogno di informazioni", 1: ", inoltre sembra avere bisogno di informazioni"}},
+            "talk_to_someone": {"it": {0: "voleva probabilmente parlare con qualcuno che non fossi io", 1: ", inoltre sembrava aver bisogno parlare con qualcuno che non fossi io"}},
             "urgency": {"it": {0: "", 1: "il prima possibile"}},
             "callback": {"it": {0: "mi ha chiesto se puoi richiamare", 1: "e ha chiesto di richiamare"}},
             "pain": {"it": {0: "ha chiamato, e credo sia importante richiamare", 1: "e sembra aver dolore"}},
@@ -47,9 +49,11 @@ class Dictionary:
         :return:
         """
         d = {
+            "info_request": {"it": {0: ", cercheremo di farle sapere quanto prima", 1: ", e cercheremo di farle sapere quanto prima."}},
+            "talk_to_someone": {"it": {0: ", riferirò la sua richiesta a chi di dovere", 1: ", inoltre riferirò la sua richiesta."}},
             "urgency": {"it": {0: ", cercheremo di fare il prima possibile", 1: "il prima possibile."}},
             "callback": {"it": {0: ", riferirò che vuol essere richiamata,", 1: ", inoltre comunicherò che vuole essere richiamata. "}},
-            "pain": {"it": {0: ", mi sembra di capire che abbia problemi di saluti, riferirò. ", 1: "comunicherò che, se ho ben capito, ci problemi di salute."}},
+            "pain": {"it": {0: ", riferirò del problema ", 1: ", inoltre riferirò del problema."}},
             "appointment_forgotten": {"it": {0: ", vedremo di spostare il suo appuntamento", 1: ", inoltre ci attiveremo per cambiare l'orario del suo appuntamento."}},
             "appointment_create": {"it": {0: ", vedremo di organizzare un appuntamento", 1: ", inoltre ci attiveremo per organizzare un appuntamento."}},
             "appointment_reschedule": {"it": {0: ", cercheremo di cambiare l'orario del suo appuntamento", 1: ", inoltre ci attiveremo per cambiare l'orario del suo appuntamento."}},
