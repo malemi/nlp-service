@@ -85,7 +85,7 @@ curl -X GET  "http://${HOST}:${PORT}/"
 
 Name Long Text:
 ```bash
-curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "sono pippo",  "language": "it", "entity_types": ["INTENT"], "day_start_hour": 12 , "timezone_str": "Europe/Rome", "sector": "__health__"}'
+curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "sono pippo",  "language": "it", "entity_types": ["INTENT"], "day_start_hour": 12 , "timezone_str": "Europe/Rome", "sector": "health"}'
 ```
 
 ```json
@@ -95,13 +95,13 @@ curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "son
 Non trova nessun nome ma vede che c'è un indicatore:
 
 ```
-curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "sono il dottor alemi",  "language": "it", "entity_types": ["INTENT"], "day_start_hour": 12 , "timezone_str": "Europe/Rome", "sector": "__health__"}'
+curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "sono il dottor alemi",  "language": "it", "entity_types": ["INTENT"], "day_start_hour": 12 , "timezone_str": "Europe/Rome", "sector": "health"}'
 
 
 
 Intent:
 ```bash
-curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "Buonasera mi chiamo leoni Loretta sono una vostra cliente sono in attesa di fare un impianto per per 4 molare che devo togliere però mi è saltata via una violazione da parte di quelli che devo togliere e non ho ancora l appuntamento qualcuno seri problemi di cuore all ospedale non vuole chiamare per venire a fare la terza la terza otturazione rosticciana chiedere l intervento il mio numero è 329 31 51 934 Grazie",  "language": "it", "entity_types": ["INTENT"], "day_start_hour": 12 , "timezone_str": "Europe/Rome", "sector": "__health__"}'
+curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "Buonasera mi chiamo leoni Loretta sono una vostra cliente sono in attesa di fare un impianto per per 4 molare che devo togliere però mi è saltata via una violazione da parte di quelli che devo togliere e non ho ancora l appuntamento qualcuno seri problemi di cuore all ospedale non vuole chiamare per venire a fare la terza la terza otturazione rosticciana chiedere l intervento il mio numero è 329 31 51 934 Grazie",  "language": "it", "entity_types": ["INTENT"], "day_start_hour": 12 , "timezone_str": "Europe/Rome", "sector": "health"}'
 ```
 
 ```json
@@ -120,7 +120,7 @@ curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract/" -d '{"text": "Buo
 
 ```bash
 q="Buonasera sono cosetta Ho appena effettuato un ordine on-line però vorrei la consegna a domicilio gentilmente se posso essere richiamata che lascio l'indirizzo 349 56 88 182 Grazie buonasera"
-curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract" -d "{\"text\": \"$q\",  \"language\": \"it\", \"entity_types\": [\"INTENT\"],  \"timezone_str\": \"Europe/Rome\", \"sector\": \"__demo__\"}" | json_pp
+curl -X GET -H "key: ${KEY}" "http://${HOST}:${PORT}/extract" -d "{\"text\": \"$q\",  \"language\": \"it\", \"entity_types\": [\"INTENT\"],  \"timezone_str\": \"Europe/Rome\", \"sector\": \"demo\"}" | json_pp
 ```
 
 ```json
