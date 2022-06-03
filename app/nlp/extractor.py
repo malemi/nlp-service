@@ -595,6 +595,11 @@ class Extractor:
         :return:
         """
         n_ngrams, cardinality_dict = self.extract_ngrams(q=q, language=language)
+        # Clean sector so we can use private and private_onboarding with different
+        # dashboard configurations but same intent probabilities
+        if '_' in sector:
+            sector = sector[:sector.index("_")]
+
         self.logger.debug(f"extract_intent: n_ngrams: {n_ngrams} (for {language}, {sector}).")
         #self.logger.debug(f"cardinality: {cardinality_dict}")
         # When we encounter a positive in the n-grams set this increases
