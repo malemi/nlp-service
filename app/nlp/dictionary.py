@@ -49,21 +49,21 @@ class Dictionary:
         :return:
         """
         d = {
-            "info_request": {"it": {0: ", cercheremo di farle sapere quanto prima", 1: ", e cercheremo di farle sapere quanto prima."}},
-            "talk_to_someone": {"it": {0: ", riferirò la sua richiesta a chi di dovere", 1: ", inoltre riferirò la sua richiesta."}},
-            "urgency": {"it": {0: ", cercheremo di fare il prima possibile", 1: "il prima possibile."}},
-            "callback": {"it": {0: ", riferirò che vuol essere richiamata,", 1: ", inoltre comunicherò che vuole essere richiamata. "}},
-            "pain": {"it": {0: ", riferirò del problema ", 1: ", inoltre riferirò del problema."}},
-            "appointment_forgotten": {"it": {0: ", vedremo di spostare il suo appuntamento", 1: ", inoltre ci attiveremo per cambiare l'orario del suo appuntamento."}},
-            "appointment_create": {"it": {0: ", vedremo di organizzare un appuntamento", 1: ", inoltre ci attiveremo per organizzare un appuntamento."}},
-            "appointment_reschedule": {"it": {0: ", cercheremo di cambiare l'orario del suo appuntamento", 1: ", inoltre ci attiveremo per cambiare l'orario del suo appuntamento."}},
-            "ask_quotation": {"it": {0: ", comunicherò la richiesta", 1: ", inoltre comunicherò immediatamente la sua richiesta."}},
+            "info_request": {"it": {0: "cercheremo di farle sapere quanto prima, ", 1: "e cercheremo di farle sapere quanto prima."}},
+            "talk_to_someone": {"it": {0: ", riferirò la sua richiesta a chi di dovere, ", 1: "inoltre riferirò la sua richiesta."}},
+            "urgency": {"it": {0: ", cercheremo di fare il prima possibile, ", 1: "il prima possibile."}},
+            "callback": {"it": {0: ", riferirò che vuol essere richiamata, ", 1: "inoltre comunicherò che vuole essere richiamata. "}},
+            "pain": {"it": {0: ", riferirò del problema, ", 1: " inoltre riferirò del problema."}},
+            "appointment_forgotten": {"it": {0: ", vedremo di spostare il suo appuntamento, ", 1: "inoltre ci attiveremo per cambiare l'orario del suo appuntamento."}},
+            "appointment_create": {"it": {0: ", vedremo di organizzare un appuntamento, ", 1: " inoltre ci attiveremo per organizzare un appuntamento."}},
+            "appointment_reschedule": {"it": {0: ", cercheremo di cambiare l'orario del suo appuntamento, ", 1: " inoltre ci attiveremo per cambiare l'orario del suo appuntamento."}},
+            "ask_quotation": {"it": {0: ", comunicherò la richiesta, ", 1: " inoltre comunicherò immediatamente la sua richiesta."}},
             "opening_time": {"it": {0: "", 1: ""}},
-            "your_name": {"it": {0: ", se ho ben capito ha chiesto il mio nome, giusto? posso dirle che non mi chiamo né Siri né Alexa.", 1: ". Mi sembra anche che mi abbia chiesto come mi chiamo, che dirle? Siri o Alexa credo siano troppo banali... scelga lei! "}},
-            "reservation": {"it": {0: ", la farò ricontattare per la sua prenotazione", 1: ", inoltre la farò ricontattare per la prenotazione."}},
-            "takeaway": {"it": {0: ", la farò ricontattare per l'asporto", 1: ", inoltre la farò ricontattare per l'asporto."}},
-            "how_are_you": {"it": {0: ", mi sembra mi abbia chiesto come sto, o sbaglio? Comunque, devo dirle che, come tutte le entità dotate di linguaggio ma non di pensiero, posso dire di star bene.", 1: ". Un ultima cosa, so ho capito bene, mi sembra che lei mi abbia chiesto come sto. Non saprei come risponderle, perché non ho autocoscienza né pensiero. Posso che dirle che sono felice, ecco."}},
-            "name_understood": {"it": {0: ", spero di non aver sbagliato il suo nome, nel caso la prossima volta me lo ridica dicendo, mi chiamo, e poi il nome corretto", 1: ", e grazie per avermi comunicato il suo nome, se fosse errato la prossima volta me lo ridica dicendo, mi chiamo, e poi il nome corretto"}}
+            "your_name": {"it": {0: ", se ho ben capito ha chiesto il mio nome, giusto? posso dirle che non mi chiamo né Siri né Alexa.", 1: " Mi sembra anche che mi abbia chiesto come mi chiamo, che dirle? Siri o Alexa credo siano troppo banali... scelga lei! "}},
+            "reservation": {"it": {0: ", la farò ricontattare per la sua prenotazione, ", 1: " inoltre la farò ricontattare per la prenotazione."}},
+            "takeaway": {"it": {0: ", la farò ricontattare per l'asporto, ", 1: " inoltre la farò ricontattare per l'asporto."}},
+            "how_are_you": {"it": {0: ", mi sembra mi abbia chiesto come sto, o sbaglio? Comunque, devo dirle che, come tutte le entità dotate di linguaggio ma non di pensiero, posso dire di star bene.", 1: " Un ultima cosa, so ho capito bene, mi sembra che lei mi abbia chiesto come sto. Non saprei come risponderle, perché non ho autocoscienza né pensiero. Posso che dirle che sono felice, ecco."}},
+            "name_understood": {"it": {0: ", spero di non aver sbagliato il suo nome, nel caso la prossima volta me lo ridica dicendo, mi chiamo, e poi il nome corretto, " , 1: " e grazie per avermi comunicato il suo nome, se fosse errato la prossima volta me lo ridica dicendo, mi chiamo, e poi il nome corretto"}}
         }
         return d
 
