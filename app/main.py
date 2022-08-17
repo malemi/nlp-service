@@ -104,7 +104,6 @@ class NlpRequest(BaseModel):
     sector: str = Field("__any__", description="Sector of the business receiving the call (for INTENT extraction)")
 
 
-
 @app.get("/")
 def read_root():
     return {"service": "on"}
