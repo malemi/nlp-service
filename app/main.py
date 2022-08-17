@@ -1,14 +1,18 @@
 import json
-
-from fastapi import FastAPI, Body, Security, HTTPException, Depends
-from pydantic import BaseModel, Field
-from nlp.extractor import Extractor
 import logging
-from fastapi.security import APIKeyHeader
-from decouple import RepositoryIni, Config
 from os import path
-import uvicorn
 
+import codecs
+import csv
+import io
+import requests
+import uvicorn
+from decouple import RepositoryIni, Config
+from fastapi import FastAPI, Body, Security, HTTPException, Depends
+from fastapi.security import APIKeyHeader
+from pydantic import BaseModel, Field
+
+from nlp.extractor import Extractor
 
 api_key = APIKeyHeader(name="key")
 
@@ -29,6 +33,7 @@ class EndpointFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         return record.getMessage().find("/") == -1
 
+
 logging.getLogger("uvicorn.access").addFilter(EndpointFilter())
 
 logger = logging.getLogger('Main')
@@ -44,11 +49,59 @@ secret_key = config(option='API_KEY', cast=str)
 host = config(option='HOST', cast=str)
 port = config(option='PORT', cast=str)
 name_file_prefix = config(option='NAME_FILE_PREFIX', cast=str)
-intent_training_data = config(option='INTENT_TRAINING_DATA', cast=str)
+use_cached_data = config(option='USE_CACHED_DATA', cast=bool)
+data_dir = config(option='DATA_DIR', cast=str)
+data_training_urls = json.loads(config(option='INTENT_TRAINING_DATA', cast=str))
+intent_messages_url = config(option='INTENT_MESSAGES', cast=str)
+allowed_intents_url = config(option='ALLOWED_INTENTS', cast=str)
 max_ngrams = config(option='MAX_NGRAMS', cast=int)
 min_ngrams = config(option='MIN_NGRAMS', cast=int)
 probability_threshold = config(option='PROBABILITY_THRESHOLD', cast=float)
-allowed_intents = json.loads(config(option='ALLOWED_INTENTS', cast=str))
+
+# {"it": {"intent1": ["sentence1", "sentence2", ...]}, "es": {"intent1": [...]}, "en"..}
+intent_training_data = {}
+# {"info_request": {"it": {0: "cercheremo di farle sapere quanto prima, ", 1: "e cercheremo di farle sapere quanto prima."}},...
+intent_answer = {}
+# {"info_request": {"it": {0: "sembra avere bisogno di informazioni", 1: ", inoltre sembra avere bisogno di informazioni"}},...
+intent_integration_message = {}
+
+if not use_cached_data:
+    # Training data:
+    for language, url in data_training_urls.items():
+        intent_training_data[language] = {}
+        req = requests.get(url)
+        url_content = req.content
+        csv_readr = list(csv.DictReader(io.StringIO(codecs.decode(url_content, 'utf-8'))))
+        for row in csv_readr:
+            intent_training_data[language].setdefault(row["intent"], []).append(row["sentence"])
+
+    with open(file=data_dir + '/cached_intent_training_data.json', mode='w') as f:
+        json.dump(intent_training_data, f)
+
+    # messages:
+    req = requests.get(intent_messages_url)
+    url_content = req.content
+    csv_readr = list(csv.DictReader(io.StringIO(codecs.decode(url_content, 'utf-8'))))
+    for row in csv_readr:
+        intent_answer[row["intent"]] = row["intent_answer"]
+        intent_integration_message[row["intent"]] = row["intent_integration_message"]
+
+    with open(file=data_dir + '/cached_intent_answer.json', mode='w') as f:
+        json.dump(intent_answer, f)
+    with open(file=data_dir + '/cached_intent_integration_message.json', mode='w') as f:
+        json.dump(intent_integration_message, f)
+
+else:
+    print("PIPO")
+    with open(file=data_dir + '/cached_intent_training_data.json', mode='r') as f:
+        intent_training_data = json.load(fp=f)
+    with open(file=data_dir + '/cached_intent_answer.json', mode='r') as f:
+        intent_answer = json.load(fp=f)
+    with open(file=data_dir + '/cached_intent_integration_message.json', mode='r') as f:
+        intent_integration_message = json.load(fp=f)
+
+print(intent_training_data)
+assert False
 
 extractor = Extractor(logger_level=logger_level,
                       name_file_prefix=name_file_prefix,
@@ -169,4 +222,4 @@ def extract_entities(request: NlpRequest = Body(...,
 
 
 if __name__ == "__main__":
-    uvicorn.run(app, host=host, port=int(port))
+    uvicorn.run(app, host=host, port=int(po

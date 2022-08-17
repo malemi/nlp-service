@@ -124,7 +124,7 @@ class Extractor:
         self.probabilities_language_sector_ngram_intent = {}
         # for computing rough similarity
         self.ngram_tuple_intent = {}
-        self.sectors = set()  # set in _preprocess_intent_ngrams
+        self.sectors = {"private", "health", "firm", "booking"}
         self.intents = set()
         self.all_cardinalities_dict = {}
         self.min_ngrams = min_ngrams
@@ -338,26 +338,11 @@ class Extractor:
 
     def _preprocess_intent_ngrams(self, intent_sector_sentence: dict, language: str):
         """
-        P(I | n) = P (n | I) x P(I) / P(n)
-
-        with biz_sector (simplifying, as it should be P(I | n, s) etc ):
-
-        P(I | n) = P (n | I) x P(I | s) / P(n)
-        P(I | s) = P(s | I) x P(I) / P(s)
-
-        the training set has also __training__, i.e. sentences which should be counted
-        for all sectors.
-
-        TODO If a sentence appear in an intent only for a certain sector, it will anyway influence all sectors.
-        TODO Computing P(I | n, s) it should not (to be checked)
-
-        WITHOUT SECTOR:
-
-            * ngram_count = {ngram: count}  // how often each ngram appears
-            * ngrams_cardinality_count = {n: total n-grams for each n}
-            * ngram_intent_count = {ngram: {intent: count}}
-            * intent_sentences = {intent: sentences for this intent}
-            * total_sentences
+        * ngram_count = {ngram: count}  // how often each ngram appears
+        * ngrams_cardinality_count = {n: total n-grams for each n}
+        * ngram_intent_count = {ngram: {intent: count}}
+        * intent_sentences = {intent: sentences for this intent}
+        * total_sentences
 
         P (n | I) = count in this intent / total count for n = ngram_intent_count[ngram][intent] / ngrams_cardinality_count[n]
         P (I) = intent_sentences[intent] / total_sentences
@@ -369,16 +354,6 @@ class Extractor:
                  = ngram_intent_count[ngram][intent] * intent_sentences[intent]  /
                    total_sentences / ngram_count[ngram]
 
-        WITH SECTOR:
-
-            * sector_intent_count = {sector OR __training__ : {intent: count}}
-            * sector_sentences = {sector OR __training__: sentences for this sector}
-
-        P ( I | n) = P (n | I) x  P(s | I) x P(I) / P(s) / P(n)
-
-        p_s_i = sentences of this sector (or __training__) with this intent / sentences of this sector or __training__ =  sector_intent_count[sector][intent] / sector_sentences[sector]
-        p_sector = sentences in this sector / total_sentences = sector_sentences[sector] / total_sentences
-
         :param intent_sector_sentence: {"callback": ["richiamatemi", "richiamami"....], ....}
         :param language:
 
@@ -389,12 +364,6 @@ class Extractor:
         self.logger.debug(f"Found the following INTENTS: {self.intents}")
         if len(self.intents) == 0:
             return None
-
-        for i in self.intents:
-            for line in intent_sector_sentence[i]:
-                self.sectors.add(line[0])
-
-        self.logger.debug(f"Found the following SECTORS: {self.sectors}.")
 
         ngram_count = defaultdict(int)   # {ngram: count}
         ngrams_cardinality_count = defaultdict(int)     # {cardinality: total n-grams for each cardinality}
@@ -408,9 +377,8 @@ class Extractor:
         sector_sentences_count = defaultdict(int)
 
         # {('cancellare', 'appuntamento'): 'appointment_reschedule'}
-        # NB We might have a list of intent, but I believe that two intent have the exact same set of monograms,
-        # they can easily be confused without anyone complaining...
-        # TODO Check if so
+        # NB We might have a list of intent, but I believe that if two intents have the exact same set of monograms, they can easily be confused without anyone complaining...
+
         ngram_tuple_intent = {}
 
         for intent in self.intents:
