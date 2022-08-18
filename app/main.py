@@ -64,8 +64,10 @@ intent_training_data = {}
 intent_answer = {}
 # {"info_request": {"it": {0: "sembra avere bisogno di informazioni", 1: ", inoltre sembra avere bisogno di informazioni"}},...
 intent_integration_message = {}
+allowed_intents = {}
 
 if not use_cached_data:
+    logger.info("Downloading training data.")
     # Training data:
     for language, url in data_training_urls.items():
         intent_training_data[language] = {}
@@ -91,24 +93,36 @@ if not use_cached_data:
     with open(file=data_dir + '/cached_intent_integration_message.json', mode='w') as f:
         json.dump(intent_integration_message, f)
 
+    # allowed intents
+    req = requests.get(allowed_intents_url)
+    url_content = req.content
+    csv_readr = list(csv.DictReader(io.StringIO(codecs.decode(url_content, 'utf-8'))))
+    for row in csv_readr:
+        for sector in row["allowed_sectors"]:
+           allowed_intents.setdefault(row["intent"], []).append(sector)
+
+    with open(file=data_dir + '/cached_allowed_intents.json', mode='w') as f:
+        json.dump(allowed_intents, f)
+
 else:
-    print("PIPO")
+    logger.info("Using cached training data.")
     with open(file=data_dir + '/cached_intent_training_data.json', mode='r') as f:
         intent_training_data = json.load(fp=f)
     with open(file=data_dir + '/cached_intent_answer.json', mode='r') as f:
         intent_answer = json.load(fp=f)
     with open(file=data_dir + '/cached_intent_integration_message.json', mode='r') as f:
         intent_integration_message = json.load(fp=f)
-
-print(intent_training_data)
-assert False
+    with open(file=data_dir + '/cached_allowed_intents.json', mode='r') as f:
+        allowed_intents = json.load(fp=f)
 
 extractor = Extractor(logger_level=logger_level,
                       name_file_prefix=name_file_prefix,
-                      intent_training_data=intent_training_data,
                       min_ngrams=min_ngrams,
                       max_ngrams=max_ngrams,
                       probability_threshold=probability_threshold,
+                      intent_training_data=intent_training_data,
+                      intent_answer=intent_answer,
+                      intent_integration_message=intent_integration_message,
                       allowed_intents=allowed_intents)
 
 app = FastAPI()
@@ -222,4 +236,4 @@ def extract_entities(request: NlpRequest = Body(...,
 
 
 if __name__ == "__main__":
-    uvicorn.run(app, host=host, port=int(po
+    uvicorn.run(app, host=host, port=int(port))
