@@ -1,10 +1,10 @@
 import json
+import math
 import re
 
 import dateparser
 import arrow
 import numpy as np
-import pprint
 from utils.w2n import tokens2numbers
 from utils.humanize_arrow import humanize_arrow
 import logging
@@ -14,7 +14,6 @@ from typing import Optional, Tuple, List, Dict
 from collections import defaultdict
 
 
-# TODO EXTRACT NAME LONG: "sono" deve avere subito dopo il nome, altrimenti si prende "sono con", "sono da"...
 class Extractor:
     """
 
@@ -53,11 +52,12 @@ class Extractor:
 
     """
     def __init__(self,
+                 logger_level,
                  name_file_prefix: str,
-                 intent_training_data: str,
-                 allowed_intents: dict,
-                 logger_level=logging.INFO,
-                 round_to_minutes: int = 5,
+                 intent_training_data: dict,
+                 intent_answer: dict,
+                 intent_integration_message: dict,
+                 allowed_sectors: dict,
                  min_ngrams: int = 2,
                  max_ngrams: int = 4,
                  probability_threshold: float = 0.5
@@ -72,15 +72,15 @@ class Extractor:
         self.logger.addHandler(ch)
         self.logger.debug("Extractor: instantiated.")
 
-        self.round_to_minutes = round_to_minutes
         # Default values:
+        self.round_to_minutes = 5
         self.day = (9, 0, 0)  # from 9am, but time_range=0 bc we don't accept this time -too broad
         self.morning = (9, 0, 4*60)  # dalle 09:00 alle 13:00 (+4 ore)
         self.lunch = (12, 30, 2.5*60)
         self.afternoon = (15, 0, 4*60)
         self.evening = (19, 30, 4*60)
         self.night = (21, 0, 3*60)
-        self.exact_time_timerange = 15  # "Alle 5 e mezza" => (17, 30, 30)
+        self.exact_time_timerange = 15  # "Alle 5 e mezza" => (17, 30, 15)
         self.am_pm = ""
 
         self.dictionary = Dictionary()
@@ -91,18 +91,14 @@ class Extractor:
                                   "PEOPLE_NUMBER",
                                   "INTENT"}
 
-        self.language_accepted = {
-            'it',
-            'en',
-            'fr',
-            'es'
-        }
-
-        # EXTRACTION OF INTENTS
-        # Build n-grams up to...
-        # In the dataset, add sentences for training, no matter the business sector
-        self.__training_sector = '__training__'
-        self.__any_sector = 'private'
+        self.intent_training_data = intent_training_data
+        self.intent_answer = intent_answer
+        self.intent_integration_message = intent_integration_message
+        self.allowed_sectors_per_intent = allowed_sectors
+        self.allowed_intents_per_sector = {}
+        for intent, sectors in self.allowed_sectors_per_intent.items():
+            for sector in sectors:
+                self.allowed_intents_per_sector.setdefault(sector, []).append(intent)
 
         self.identifier = LanguageIdentifier.from_modelstring(model, norm_probs=True)
         # From https://github.com/philipperemy/name-dataset
@@ -112,35 +108,26 @@ class Extractor:
             self.logger.info(f"Imported {len(self.first_names_all)} global names.")
 
         self.first_names_lang = {}
-        for l in self.language_accepted:
+        for l in self.intent_training_data.keys():
             with open(f"{name_file_prefix}.{l}.txt") as f:
                 self.first_names_lang[l] = set([w.lower() for w in f.read().split("\n")])
                 self.logger.info(f"Imported {len(self.first_names_lang[l])} '{l}' names.")
 
-        with open(intent_training_data) as f:
-            training_data = json.load(f)
-
-        language_intent_sector_sentence = defaultdict(dict)
-        self.probabilities_language_sector_ngram_intent = {}
+        # Computed in _preprocess_intent_ngrams: for each ngram, what's the
+        # prob for each intent
+        self.probabilities_language_ngram_intent: Dict[str, Dict[str,Dict[str,float]]] = {}
         # for computing rough similarity
         self.ngram_tuple_intent = {}
-        self.sectors = {"private", "health", "firm", "booking"}
-        self.intents = set()
         self.all_cardinalities_dict = {}
         self.min_ngrams = min_ngrams
         self.max_ngrams = max_ngrams
         self.probability_threshold = probability_threshold
-        self.allowed_intents = allowed_intents
         self.min_q_length_for_monograms = 5
         # Each intent starts with intents_sentences_baseline in the counting of sentences
         self.intents_sentences_baseline = 0
-        for l in ['it']:  # self.language_accepted:
-            for intent, sector_sentence_list in training_data.get(l, {}).items():
-                if intent[:3] != 'log':
-                    language_intent_sector_sentence[l][intent] = sector_sentence_list
-            # print(f"{l}, {language_intent_sector_sentence[l]}")
-            self.probabilities_language_sector_ngram_intent[l], self.ngram_tuple_intent = self._preprocess_intent_ngrams(
-                intent_sector_sentence=language_intent_sector_sentence[l],
+        for l in self.intent_training_data.keys():
+            self.probabilities_language_ngram_intent[l], self.ngram_tuple_intent = self._preprocess_intent_ngrams(
+                intent_sentences=self.intent_training_data[l],
                 language=l)
 
         # Sometimes an extraction can clean the query, eg "Tomorrow for two people" in "PEOPLE_NUMBER"
@@ -166,6 +153,7 @@ class Extractor:
                          timezone_str: Optional[str] = None,
                          produce_calendar_links: bool = False,
                          sector: Optional[str] = None,
+                         needed_intents: Optional[list] = None
                          ) -> dict[str, Optional[dict]]:
         """
         * Set the language
@@ -175,7 +163,7 @@ class Extractor:
         :return:  {"result": {"DATE": ["2014-05-11", "2020-11-01"], "FIRST_NAME": ["John"], "DETECTED_LANGUAGE": ["it"]}, "text": "..."}
         """
         language = language[:2]
-        if language not in self.language_accepted:
+        if language not in self.intent_training_data.keys():
             return {"result": None, "text": f"Language '{language}' not supported"}
 
         result = {}
@@ -213,9 +201,13 @@ class Extractor:
             if extraction is not None:
                 result.update(extraction)
         if "INTENT" in entities_analyze:
+            if sector is not None:
+                allowed_intents = self.allowed_intents_per_sector[sector]
+            else:
+                allowed_intents = None
             extraction = self.extract_intent(q=q,
                                              language=language,
-                                             sector=sector,
+                                             allowed_intents=allowed_intents,
                                              extract_name=True)
             if extraction is not None:
                 result.update(extraction)
@@ -336,7 +328,8 @@ class Extractor:
                 else:
                     return None
 
-    def _preprocess_intent_ngrams(self, intent_sector_sentence: dict, language: str):
+    def _preprocess_intent_ngrams(self, intent_sentences: dict,
+                                  language: str) -> Tuple[Dict[str,Dict[str,float]], Dict[Tuple,str]]:
         """
         * ngram_count = {ngram: count}  // how often each ngram appears
         * ngrams_cardinality_count = {n: total n-grams for each n}
@@ -344,139 +337,103 @@ class Extractor:
         * intent_sentences = {intent: sentences for this intent}
         * total_sentences
 
-        P (n | I) = count in this intent / total count for n = ngram_intent_count[ngram][intent] / ngrams_cardinality_count[n]
+        P (n | I) = count in this intent / sentences is I
+                  = ngram_intent_count[ngram][intent] / len(intent_sentences[intent])
+                  ( / ngrams_cardinality_count[n] era sbagliato)
+
         P (I) = intent_sentences[intent] / total_sentences
-        P (n) = ngram_count[ngram] / ngrams_cardinality_count [n]
+        P (n) = ngram_count[ngram] / total_sentences
 
-        P(I | n) = ngram_intent_count[ngram][intent] / ngrams_cardinality_count[cardinality] *
+        P(I | n) = P(n | I) * P(I) / P(n)
+                 = ngram_intent_count[ngram][intent] / len(intent_sentences[intent]) *
                    intent_sentences[intent]  / total_sentences  *
-                   ngrams_cardinality_count[cardinality] / ngram_count[ngram] =
+                   total_sentences / ngram_count[ngram] =
                  = ngram_intent_count[ngram][intent] * intent_sentences[intent]  /
-                   total_sentences / ngram_count[ngram]
+                   (len(intent_sentences[intent]) * ngram_count[ngram])
 
-        :param intent_sector_sentence: {"callback": ["richiamatemi", "richiamami"....], ....}
+        # TODO Introdurre no_intent con un numero di frasi (eg 10% del totale), che viene fuori
+        # TODO nelle probabilità
+
+        :param intent_sentences: {"callback": ["richiamatemi", "richiamami"....], ....}
         :param language:
-
+        :return {'operatore': {'talk_to_operator': 0.1, 'other_intent: 0.2, ...}, 'word': {...}},
+                {('voglio', 'prenotare'): 'reservation', ...}
         """
-        self.logger.debug(f"_preprocess_intent_ngrams called")
+        self.logger.debug(f"_preprocess_intent_ngrams called for {language}.")
+        self.logger.debug(f"Found the following INTENTS: {intent_sentences.keys()}.")
 
-        self.intents = set(intent_sector_sentence.keys())
-        self.logger.debug(f"Found the following INTENTS: {self.intents}")
-        if len(self.intents) == 0:
-            return None
+        probability: Dict[str, Dict[str, float]] = {}
+        ngram_tuple_intent: Dict[Tuple, str] = {}
 
         ngram_count = defaultdict(int)   # {ngram: count}
         ngrams_cardinality_count = defaultdict(int)     # {cardinality: total n-grams for each cardinality}
         ngrams_cardinality_intent_count = dict([(c, defaultdict(int)) for c in range(1, self.max_ngrams + 1)])  # {cardinality: {intent: count}}
         ngram_intent_count: Dict[str, defaultdict] = {}  # {ngram: {intent: count}}
-        intent_sentences = defaultdict(int)  # {intent: sentences for this intent}
         total_sentences: int = 0
         all_ngrams = set()
 
-        sector_intent_count = dict([(s, defaultdict(int)) for s in self.sectors if s != self.__training_sector])
-        sector_sentences_count = defaultdict(int)
-
-        # {('cancellare', 'appuntamento'): 'appointment_reschedule'}
-        # NB We might have a list of intent, but I believe that if two intents have the exact same set of monograms, they can easily be confused without anyone complaining...
-
-        ngram_tuple_intent = {}
-
-        for intent in self.intents:
-            for sector_sentence_list in intent_sector_sentence[intent]:
-                sector = sector_sentence_list[0]
-                sentence = sector_sentence_list[1]
-                # print(f"intent {intent}, sector {sector}, sentence '{sentence}'")
-                intent_sentences[intent] += 1
-                # If __training__ fill any sector but training
-                if sector != self.__training_sector:
-                    sector_sentences_count[sector] += 1
-                    sector_intent_count[sector][intent] += 1
-                    total_sentences += 1
-                # otherwise fill all sectors. In this way we avoid having 0 counts
-                # for intents with just training.
-                # TODO meglio non aumentare total_sentences ma invece aggiungere un floor a tutti.
-                # TODO Il numero di training non sara` mai uguale per tutti gli intent...
-                else:
-                    for temp_s in self.sectors:
-                        if temp_s != self.__training_sector:
-                            sector_sentences_count[temp_s] += 1
-                            sector_intent_count[temp_s][intent] += 1
-                            # each sentence in __training__ must be counted more times...
-                            total_sentences += 1
+        for intent in intent_sentences.keys():
+            if intent not in self.allowed_sectors_per_intent.keys():
+                self.logger.error(f"Training not allowed intent: {intent}, skipping.")
+                continue
+            for sentence in intent_sentences[intent]:
+                # print(f"intent {intent}, sentence '{sentence}'")
+                total_sentences += 1
 
                 n_ngrams, cardinality_dict = self.extract_ngrams(q=sentence,
                                                                  language=language)
 
-                # Identity: produce a dict with key=monograms tuple, value=intent so we can look for it when the q arrives
+                ### Identity ###
+                # produce a dict with key=monograms tuple, value=intent,
+                # so we can look for it when the q arrives
                 ngram_tuple_intent[tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))] = intent
                 self.all_cardinalities_dict.update(cardinality_dict)
 
                 for cardinality, ngrams in n_ngrams.items():
-                    for ngram in ngrams:
-                        # if ngram == 'nome':
-                        # print(f">>>>>> {cardinality}, {ngram}, {intent}")
-                        all_ngrams.add(ngram)
-                        ngram_count[ngram] += 1
-                        ngrams_cardinality_count[cardinality] += 1
-                        ngram_intent_count.setdefault(ngram, defaultdict(int))[intent] += 1
-                        ngrams_cardinality_intent_count.setdefault(cardinality, defaultdict(int))[intent] += 1
-                        # ngrams_cardinality_intent_count[cardinality][intent] += 1
-        #print(f"?????????   {ngram_intent_count}")
-        # self.logger.debug(f"Total training sentences: {total_sentences}")
-        # self.logger.debug(f"Number of ngrams: {len(all_ngrams)}")
-        # self.logger.debug(f"Count of 'nome': {ngram_count['tuo_nome']}")
-        # for cardinality in range(1, self.max_ngrams + 1):
-        #     self.logger.debug(f"ngrams_cardinality_count[{cardinality}]: {ngrams_cardinality_count[cardinality]}")
-        #     self.logger.debug(f"ngrams_cardinality_intent_count[{cardinality}]['your_name']: {ngrams_cardinality_intent_count[cardinality]['your_name']}")
-        # self.logger.debug(f"ngram_intent_count['tuo_nome']['your_name']: {ngram_intent_count['tuo_nome']['your_name']}")
-        # self.logger.debug(f"sector_intent_count: {sector_intent_count}")
+                    if cardinality <= self.max_ngrams:
+                        for ngram in ngrams:
+                            # if ngram == 'nome':
+                            # print(f">>>>>> {cardinality}, {ngram}, {intent}")
+                            all_ngrams.add(ngram)
+                            ngram_count[ngram] += 1
+                            ngrams_cardinality_count[cardinality] += 1
+                            ngram_intent_count.setdefault(ngram, defaultdict(int))[intent] += 1
+                            ngrams_cardinality_intent_count[cardinality][intent] += 1
+            # self.logger.debug(f"Total training sentences: {total_sentences}")
+            # self.logger.debug(f"Number of ngrams: {len(all_ngrams)}")
+            # self.logger.debug(f"Count of 'nome': {ngram_count['tuo_nome']}")
+            # for cardinality in range(1, self.max_ngrams + 1):
+            #     self.logger.debug(f"ngrams_cardinality_count[{cardinality}]: {ngrams_cardinality_count[cardinality]}")
+            #     self.logger.debug(f"ngrams_cardinality_intent_count[{cardinality}]['your_name']: {ngrams_cardinality_intent_count[cardinality]['your_name']}")
+            # self.logger.debug(f"ngram_intent_count['tuo_nome']['your_name']: {ngram_intent_count['tuo_nome']['your_name']}")
 
-        probability = dict([(s, {}) for s in self.sectors if s != self.__training_sector])
-
-        self.logger.debug(f"Probability structure: {probability}")
-
-        for intent in self.intents:
-            #         P (I) = intent_sentences[intent] / total_sentences
-
-            p_i = (intent_sentences[intent] + self.intents_sentences_baseline) / (total_sentences + self.intents_sentences_baseline)
+        for intent in intent_sentences.keys():
+            if intent not in self.allowed_sectors_per_intent.keys():
+                self.logger.error(f"Training ngrams of not allowed intent: {intent}, skipping.")
+                continue
+            p_i = len(intent_sentences[intent]) / total_sentences
             self.logger.debug(f"P({intent}) with no text analysis: = {p_i}")
-            for sector in self.sectors:
-                if sector == self.__training_sector:
+            for ngram in all_ngrams:
+                if ngram_intent_count[ngram][intent] == 0:
                     continue
-                #         P(s) = sector_sentences[sector] / total_sentences
-                p_sector = sector_sentences_count[sector] / total_sentences
-                # print(f"sector_sentences_count[{sector}]: {sector_sentences_count[sector]}")
-
-                self.logger.debug(f"P(sector): P({sector}) = {p_sector}")
-
-                for ngram in all_ngrams:
-
-                    #         P (ngram | I) = count in this intent / total count for n = ngram_intent_count[ngram][intent] / ngrams_cardinality_count[n]
-                    #         P (ngram) = ngram_count[ngram] / ngrams_cardinality_count [n]
-                    #         P(I | ngram) = ngram_intent_count[ngram][intent] / ngrams_cardinality_count[n] * intent_sentences[intent]  / total_sentences  * ngrams_cardinality_count[n] / ngram_count[ngram] =
-                    #                  = ngram_intent_count[ngram][intent] * intent_sentences[intent]  / total_sentences / ngram_count[ngram]
-                    #         P(s | I) = sector_intent_count[sector][intent] / sector_sentences[sector]
-
-                    # P ( I | ngram, sector) =~ P (ngram | I) x  P(sector | I) x P(I) / P(s) / P(ngram)
-
-                    cardinality = self.all_cardinalities_dict[ngram]
-                    if ngrams_cardinality_intent_count[cardinality][intent] == 0:
-                        probability[sector].setdefault(ngram, {})[intent] = 0
-                    # ACTIVATE TO CHECK IF THERE ARE MEANINGLESS MONOGRAMS (e.g. if we left a conjunction alone somewhere)
-                    # elif ngram_count.get(ngram, 0) <= 1 and cardinality <= 1:
-                    #     self.logger.debug(f"{ngram} ({cardinality}) has count {ngram_count.get(ngram)} => P = 0.")
-                    #     probability[sector].setdefault(ngram, {})[intent] = 0
-                    else:
-                        p_ngram_i = ngram_intent_count[ngram][intent] / ngrams_cardinality_intent_count[cardinality][intent]
-                        p_ngram = ngram_count[ngram] / ngrams_cardinality_count[cardinality]
-                        p_sector_i = sector_intent_count[sector][intent] / sector_sentences_count[sector]
-                        computed_prob = p_ngram_i * p_sector_i * p_i / p_sector / p_ngram
-                        if computed_prob > 0:
-                            probability[sector].setdefault(ngram, {})[intent] = computed_prob
+                # Don't count rare monograms
+                elif ngram_count.get(ngram, 0) <= math.sqrt(len(intent_sentences)):
+                    # self.logger.debug(f"{ngram} ({cardinality}) has count {ngram_count.get(ngram)} => P = 0.")
+                    continue
+                else:
+                    # was ngrams_cardinality_intent_count[cardinality][intent], but was wrong
+                    p_ngram_i = ngram_intent_count[ngram][intent] / len(intent_sentences[intent])
+                    p_ngram = ngram_count[ngram] / total_sentences
+                    computed_prob = p_ngram_i * p_i / p_ngram
+                    if computed_prob > 0:
+                        if computed_prob > 1:
+                            self.logger.error(f"P>1: P({intent}|{ngram}) = {p_ngram_i}*{p_i}/{p_ngram}= {computed_prob}")
+                            computed_prob = 1
+                        probability.setdefault(ngram, {})[intent] = computed_prob
         # self.logger.debug("vvvv  probability for each ngram START")
         # self.logger.debug(probability)
         # self.logger.debug("^^^^  probability for each ngram END")
-        
+
         return probability, ngram_tuple_intent
 
     @staticmethod
@@ -510,7 +467,7 @@ class Extractor:
                     p(ngram) = count(ngram) / count(all ngram with same cardinality)
 
         Sentences can have the biz sector as first word. In this case, if biz_sector,
-        the sector is used as a monogram and not in n>1-grams.
+        the sector is used as a monogram and not in n > 1-grams.
 
         Certain sentences can be input'd with underscore to indicate that uni-grams should
         not be considered, eg:
@@ -525,9 +482,20 @@ class Extractor:
         language = language[:2].lower()
         ngrams = []
         n_ngrams = {}
-        tokens, n_indexes, numbers = self._clean_phrase(q=q, language=language)
-        tokens = [re.sub('[0-9]+', 'iii', t) for t in tokens]  # 123 123 => iii iii
-        tokens = [re.sub('[^ ]+@[^ ]+', '@@@', t) for t in tokens]  # mario@pippo => @@@
+        orig_tokens, n_indexes, numbers = self._clean_phrase(q=q, language=language)
+        # tokens = [re.sub('[0-9]+', 'iii', t) for t in tokens]  # 123 123 => iii iii
+        # tokens = [re.sub('[^ ]+@[^ ]+', '@@@', t) for t in tokens]  # mario@pippo => @@@
+        # tokens = ['DDD' for t in tokens if t in self.dictionary.week_days(language) else t]
+        tokens = []
+        for t in orig_tokens:
+            nt = re.sub('[0-9]+', 'iii', t)
+            nt = re.sub('[^ ]+@[^ ]+', '@@@', nt)
+            if nt in self.dictionary.week_days(language):
+                nt = 'DDD'
+            elif nt in self.dictionary.months(language):
+                nt = 'MMM'
+            tokens.append(nt)
+
         cardinality_dict = {}
 
         for i, t in enumerate(tokens):
@@ -554,22 +522,24 @@ class Extractor:
         # print(f"{q} {n_ngrams}, {cardinality_dict}")
         return n_ngrams, cardinality_dict
 
-    def extract_intent(self, q: str, language: str, sector: str, extract_name: bool):
+    def extract_intent(self, q: str,
+                       language: str,
+                       allowed_intents: Optional[tuple],
+                       extract_name: bool):
         """
 
         :param q:
         :param language:
-        :param sector:
+        :param allowed_intents:
         :return:
         """
-        n_ngrams, cardinality_dict = self.extract_ngrams(q=q, language=language)
-        # Clean sector so we can use private and private_onboarding with different
-        # dashboard configurations but same intent probabilities
-        if '_' in sector:
-            sector = sector[:sector.index("_")]
+        if allowed_intents is None:
+            allowed_intents = set(self.allowed_sectors_per_intent.keys())
 
-        self.logger.debug(f"extract_intent: n_ngrams: {n_ngrams} (for {language}, {sector}).")
-        #self.logger.debug(f"cardinality: {cardinality_dict}")
+        n_ngrams, cardinality_dict = self.extract_ngrams(q=q, language=language)
+
+        self.logger.debug(f"extract_intent: n_ngrams: {n_ngrams} for {language}.")
+        # self.logger.debug(f"cardinality: {cardinality_dict}")
         # When we encounter a positive in the n-grams set this increases
         # the probability that the intent must be considered.
         # Specifically, as usual
@@ -581,65 +551,25 @@ class Extractor:
             for ngram in ngrams:
                 if self.all_cardinalities_dict.get(ngram) is None:
                     continue
-                # Only big(n) grams
                 if self.all_cardinalities_dict.get(ngram) < self.min_ngrams:
                     continue
-                if sector != self.__any_sector:
-                    if self.probabilities_language_sector_ngram_intent.get(language, {}).get(sector, {}).get(ngram) is not None:
-                        for intent, p in self.probabilities_language_sector_ngram_intent[language][sector][ngram].items():
-                            if p > 1:
-                                self.logger.warning(f"prob {p} > 1 for ngram: {ngram}, sector {sector}, intent {intent}. Back to 1.0")
-                                p = 1.0
-                            if p > 0:
-                                self.logger.debug(f"ngram: {ngram}, intent {intent}, p {p}, sector {sector}")
-                                probabilities_dict.setdefault(intent, []).append(p)
-                else:
-                    for sec in self.sectors:
-                        if sec == self.__training_sector:
-                            continue
-                        if self.probabilities_language_sector_ngram_intent.get(language, {}).get(sec, {}).get(ngram) is not None:
-                            for intent, p in self.probabilities_language_sector_ngram_intent[language][sec][ngram].items():
-                                if p > 1:
-                                    self.logger.warning(f"prob {p} > 1 for ngram: {ngram}, sector {sec}, intent {intent}. Back to 1.0")
-                                    p = 1.0
-                                if p > 0:
-                                    self.logger.debug(f"ngram: {ngram}, intent {intent}, p {p}, sector {sec}")
-                                    prob_sec_dict.setdefault(sec, {}).setdefault(intent, []).append(p)
+                if self.probabilities_language_ngram_intent.get(language, {}).get(ngram) is not None:
+                    for intent, p in self.probabilities_language_ngram_intent[language][ngram].items():
+                        if p > 0 and intent in allowed_intents:
+                            self.logger.debug(f"ngram: {ngram}, intent {intent}, p {p}")
+                            probabilities_dict.setdefault(intent, []).append(p)
         probabilities = {}  # {intent: probability}
 
-        if sector != self.__any_sector:
-            self.logger.debug(f"Probabilities list {sector} {probabilities_dict}")
-            for intent, pl in probabilities_dict.items():
-                self.logger.debug(f"Looking for identity for {tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))}")
-                if self.ngram_tuple_intent.get(tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))) == intent:
-                    self.logger.debug(f"{tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))} has identity in {intent}, boosting by 0.9")
-                    pl.append(0.9)
-                probabilities[intent] = 1.0 - Extractor.complementary_conjunction(pl)
-        else:
-            self.logger.debug(f"Probabilities list for any sector (prob_sec_dict): {prob_sec_dict}")
-            used_intents = set()
-            intent_prob_dict = {}
-            for sec in self.sectors:
-                if sec == self.__training_sector:
-                    continue
-                for intent, pl in prob_sec_dict.get(sec, {}).items():
-
-                    self.logger.debug(f"Looking for identity for {tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))}")
-                    if self.ngram_tuple_intent.get(tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))) == intent:
-                        self.logger.debug(f"{tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))} has identity in {intent}, boosting by 0.9")
-                        pl.append(0.9)
-
-
-                    used_intents.add(intent)
-                    [intent_prob_dict.setdefault(intent, []).append(p) for p in pl]
-            #print(f"@@@@@@@@@   {intent_prob_dict}")
-            for intent in used_intents:
-                # TODO Così se fosse calcolata bene  (  P(I | n, s)   )
-                # probabilities[intent] = 1.0 - Extractor.complementary_conjunction(intent_prob_dict[intent])
-                probabilities[intent] = max(intent_prob_dict[intent])
+        # self.logger.debug(f"Probabilities list: {probabilities_dict}")
+        for intent, pl in probabilities_dict.items():
+            # self.logger.debug(f"Looking for identity for {tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))}")
+            if self.ngram_tuple_intent.get(tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))) == intent:
+                # self.logger.debug(f"{tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))} has identity in {intent}, boosting by 0.9")
+                pl.append(0.9)
+            probabilities[intent] = 1.0 - Extractor.complementary_conjunction(pl)
         self.logger.debug(f"Probabilities: {probabilities}, threshold: {self.probability_threshold}")
-        # intent_list = list({k: v for k, v in sorted(probabilities.items(), key=lambda item: item[1], reverse=True) if v > 0.3}.keys())[:2]
-        intent_list = {k: v for k, v in sorted(probabilities.items(), key=lambda item: item[1], reverse=True) if v > self.probability_threshold and k in self.allowed_intents[sector]}
+
+        intent_prob_dict = {k: v for k, v in sorted(probabilities.items(), key=lambda item: item[1], reverse=True) if v > self.probability_threshold}
         result = {}
         if extract_name:
             name_result = self.extract_first_name(q=q, language=language, use_indicator=True)
@@ -648,25 +578,27 @@ class Extractor:
                     result["NAME_INDICATOR"] = name_result["NAME_INDICATOR"]
                 if name_result.get("FIRST_NAME") is not None:
                     result["FIRST_NAME"] = name_result["FIRST_NAME"]
-                    intent_list = ["name_understood"] + [i for i in intent_list if i != "name_understood"]
+                    intent_prob_dict["name_understood"] = 0.9
                 # else:
-                #     intent_list = ["name_not_understood"] + [i for i in intent_list if i != "name_not_understood"]
+                #     intent_prob_dict = ["name_not_understood"] + [i for i in intent_prob_dict if i != "name_not_understood"]
 
-        if len(intent_list) == 0 and result.get("NAME_INDICATOR") is None and result.get("FIRST_NAME") is None:
+        if len(intent_prob_dict) == 0 and result.get("NAME_INDICATOR") is None and result.get("FIRST_NAME") is None:
             return None
         else:
-            if len(intent_list) == 0:
+            if len(intent_prob_dict) == 0:
                 return result
             else:
-                result["INTENT_1"], *intent_tail = intent_list
-                result["INTENT_INTEGRATION_MESSAGE"] = self.dictionary.intent_integration_message().get(result["INTENT_1"], {}).get(language, {}).get(0, "")
-                result["INTENT_ANSWER"] = self.dictionary.intent_answer().get(result["INTENT_1"], {}).get(language, {}).get(0, "")
+                result["INTENT_1"], *intent_tail = intent_prob_dict
+                result["INTENT_INTEGRATION_MESSAGE"] = self.intent_integration_message.get(
+                    result["INTENT_1"], {}).get(language, {}).get("first", "")
+                result["INTENT_ANSWER"] = self.intent_answer.get(result["INTENT_1"], {}).get(language, {}).get("first", "")
                 if len(intent_tail) > 0:
                     result["INTENT_2"] = intent_tail[0]
-                    # If it
-                    if not (result["INTENT_1"][:11] == "appointment" and result["INTENT_2"][:11] == "appointment"):
-                        result["INTENT_INTEGRATION_MESSAGE"] += " " + self.dictionary.intent_integration_message().get(result["INTENT_2"], {}).get(language, {}).get(1, "")
-                        result["INTENT_ANSWER"] += " " + self.dictionary.intent_answer().get(result["INTENT_2"], {}).get(language, {}).get(1, "")
+                    # Better not to have appointment_forgotten and appointment_create together.
+                    # If that's the case, no second integration
+                    if result["INTENT_1"].split("_")[0] != result["INTENT_2"].split("_")[0]:
+                        result["INTENT_INTEGRATION_MESSAGE"] += " " + self.intent_integration_message.get(result["INTENT_2"], {}).get(language, {}).get("second", "")
+                        result["INTENT_ANSWER"] += " " + self.intent_answer.get(result["INTENT_2"], {}).get(language, {}).get("second", "")
                 return result
 
     def _clean_phrase(self, q: str, language: str):

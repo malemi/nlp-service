@@ -53,7 +53,7 @@ use_cached_data = config(option='USE_CACHED_DATA', cast=bool)
 data_dir = config(option='DATA_DIR', cast=str)
 data_training_urls = json.loads(config(option='INTENT_TRAINING_DATA', cast=str))
 intent_messages_url = config(option='INTENT_MESSAGES', cast=str)
-allowed_intents_url = config(option='ALLOWED_INTENTS', cast=str)
+allowed_sectors_url = config(option='ALLOWED_SECTORS', cast=str)
 max_ngrams = config(option='MAX_NGRAMS', cast=int)
 min_ngrams = config(option='MIN_NGRAMS', cast=int)
 probability_threshold = config(option='PROBABILITY_THRESHOLD', cast=float)
@@ -64,7 +64,7 @@ intent_training_data = {}
 intent_answer = {}
 # {"info_request": {"it": {0: "sembra avere bisogno di informazioni", 1: ", inoltre sembra avere bisogno di informazioni"}},...
 intent_integration_message = {}
-allowed_intents = {}
+allowed_sectors = {}
 
 if not use_cached_data:
     logger.info("Downloading training data.")
@@ -75,7 +75,8 @@ if not use_cached_data:
         url_content = req.content
         csv_readr = list(csv.DictReader(io.StringIO(codecs.decode(url_content, 'utf-8'))))
         for row in csv_readr:
-            intent_training_data[language].setdefault(row["intent"], []).append(row["sentence"])
+            if len(row["sentence"]) > 0:
+                intent_training_data[language].setdefault(row["intent"], []).append(row["sentence"])
 
     with open(file=data_dir + '/cached_intent_training_data.json', mode='w') as f:
         json.dump(intent_training_data, f)
@@ -85,8 +86,8 @@ if not use_cached_data:
     url_content = req.content
     csv_readr = list(csv.DictReader(io.StringIO(codecs.decode(url_content, 'utf-8'))))
     for row in csv_readr:
-        intent_answer[row["intent"]] = row["intent_answer"]
-        intent_integration_message[row["intent"]] = row["intent_integration_message"]
+        intent_answer[row["intent"]] = json.loads(row["intent_answer"])
+        intent_integration_message[row["intent"]] = json.loads(row["intent_integration_message"])
 
     with open(file=data_dir + '/cached_intent_answer.json', mode='w') as f:
         json.dump(intent_answer, f)
@@ -94,15 +95,14 @@ if not use_cached_data:
         json.dump(intent_integration_message, f)
 
     # allowed intents
-    req = requests.get(allowed_intents_url)
+    req = requests.get(allowed_sectors_url)
     url_content = req.content
     csv_readr = list(csv.DictReader(io.StringIO(codecs.decode(url_content, 'utf-8'))))
     for row in csv_readr:
-        for sector in row["allowed_sectors"]:
-           allowed_intents.setdefault(row["intent"], []).append(sector)
+        allowed_sectors[row["intent"]] = json.loads(row["allowed_sectors"])
 
-    with open(file=data_dir + '/cached_allowed_intents.json', mode='w') as f:
-        json.dump(allowed_intents, f)
+    with open(file=data_dir + '/cached_allowed_sectors.json', mode='w') as f:
+        json.dump(allowed_sectors, f)
 
 else:
     logger.info("Using cached training data.")
@@ -112,18 +112,19 @@ else:
         intent_answer = json.load(fp=f)
     with open(file=data_dir + '/cached_intent_integration_message.json', mode='r') as f:
         intent_integration_message = json.load(fp=f)
-    with open(file=data_dir + '/cached_allowed_intents.json', mode='r') as f:
-        allowed_intents = json.load(fp=f)
+    with open(file=data_dir + '/cached_allowed_sectors.json', mode='r') as f:
+        allowed_sectors = json.load(fp=f)
 
-extractor = Extractor(logger_level=logger_level,
-                      name_file_prefix=name_file_prefix,
-                      min_ngrams=min_ngrams,
-                      max_ngrams=max_ngrams,
-                      probability_threshold=probability_threshold,
-                      intent_training_data=intent_training_data,
-                      intent_answer=intent_answer,
-                      intent_integration_message=intent_integration_message,
-                      allowed_intents=allowed_intents)
+extractor = Extractor(
+    logger_level=logger_level,
+    name_file_prefix=name_file_prefix,
+    min_ngrams=min_ngrams,
+    max_ngrams=max_ngrams,
+    probability_threshold=probability_threshold,
+    intent_training_data=intent_training_data,
+    intent_answer=intent_answer,
+    intent_integration_message=intent_integration_message,
+    allowed_sectors=allowed_sectors)
 
 app = FastAPI()
 
@@ -168,7 +169,8 @@ class NlpRequest(BaseModel):
     extract_time_timerange: int = Field(30, description="When we extract time, the assigned time range (eg 'at five thirty' => (5,30,30) ie 5:30-6:00)")
     produce_calendar_links: bool = Field(True, description="Produce GOOGLE_CALENDAR_LINK, MS365_CALENDAR_LINK, OUTLOOK_CALENDAR_LINK")
     timezone_str: str = Field(description="Time zone.")
-    sector: str = Field("__any__", description="Sector of the business receiving the call (for INTENT extraction)")
+    sector: str = Field(None, description="Sector of the business receiving the call (for INTENT extraction)")
+    needed_intents: list = Field(None, description="Alternative to sector. Give directly the needed intents.")
 
 
 @app.get("/")
@@ -176,7 +178,6 @@ def read_root():
     return {"service": "on"}
 
 
-@app.get("/extract/")
 @app.get("/extract")
 def extract_entities(request: NlpRequest = Body(...,
                                                 example={"text": "Mi chiamo Anna voglio prenotare un tavolo per due \
@@ -226,6 +227,7 @@ def extract_entities(request: NlpRequest = Body(...,
                                         day_timerange=request.day_timerange,
                                         produce_calendar_links=request.produce_calendar_links,
                                         sector=request.sector
+                                        #needed_intents=requests.sector
                                         )
 
     logger.info(f"nlp result: {result}")
