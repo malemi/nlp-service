@@ -2,8 +2,10 @@ from typing import Optional
 import arrow
 import datetime
 from datetime import timezone
+from nlp.dictionary import Dictionary
+import dateparser
 
-# Last modified 19:09 22.04.2022
+# Last modified 19.08.2022
 
 
 def humanize_arrow(date: arrow.arrow.Arrow,
@@ -160,3 +162,78 @@ def relativize_date(date: arrow.arrow.Arrow,
     return r
 
 
+def google_business_open(periods: dict, language: str, date: Optional[datetime.datetime] = None):
+    """
+    Computes if it's open or closed at given date (now if date=None), and when it will
+    change status after the given date.
+
+    Period is smt like:
+
+    [{'close': {'day': 0, 'time': '1500'}, 'open': {'day': 0, 'time': '1300'}},
+     {'close': {'day': 1, 'time': '0000'}, 'open': {'day': 0, 'time': '1900'}},
+     {'close': {'day': 2, 'time': '0000'}, 'open': {'day': 1, 'time': '1900'}},
+     {'close': {'day': 3, 'time': '0000'}, 'open': {'day': 2, 'time': '1900'}},
+     {'close': {'day': 4, 'time': '0000'}, 'open': {'day': 3, 'time': '1900'}},
+     {'close': {'day': 5, 'time': '0000'}, 'open': {'day': 4, 'time': '1900'}},
+     {'close': {'day': 6, 'time': '0000'}, 'open': {'day': 5, 'time': '1900'}},
+     {'close': {'day': 0, 'time': '0000'}, 'open': {'day': 6, 'time': '1900'}}]
+
+     [{'close': {'day': 1, 'time': '1400'}, 'open': {'day': 1, 'time': '1000'}},
+ {'close': {'day': 1, 'time': '1900'}, 'open': {'day': 1, 'time': '1500'}},
+ {'close': {'day': 2, 'time': '1400'}, 'open': {'day': 2, 'time': '1000'}},
+ {'close': {'day': 2, 'time': '1900'}, 'open': {'day': 2, 'time': '1500'}},
+ {'close': {'day': 3, 'time': '1400'}, 'open': {'day': 3, 'time': '1000'}},
+ {'close': {'day': 3, 'time': '1900'}, 'open': {'day': 3, 'time': '1500'}},
+ {'close': {'day': 4, 'time': '1400'}, 'open': {'day': 4, 'time': '1000'}},
+ {'close': {'day': 4, 'time': '1900'}, 'open': {'day': 4, 'time': '1500'}},
+ {'close': {'day': 5, 'time': '1400'}, 'open': {'day': 5, 'time': '1000'}},
+ {'close': {'day': 5, 'time': '1900'}, 'open': {'day': 5, 'time': '1500'}}]
+
+[{'close': {'day': 1, 'time': '0030'}, 'open': {'day': 0, 'time': '1000'}},
+ {'close': {'day': 2, 'time': '0030'}, 'open': {'day': 1, 'time': '1000'}},
+ {'close': {'day': 3, 'time': '0030'}, 'open': {'day': 2, 'time': '1000'}},
+ {'close': {'day': 4, 'time': '0030'}, 'open': {'day': 3, 'time': '1000'}},
+ {'close': {'day': 5, 'time': '0030'}, 'open': {'day': 4, 'time': '1000'}},
+ {'close': {'day': 6, 'time': '0030'}, 'open': {'day': 5, 'time': '1000'}},
+ {'close': {'day': 0, 'time': '0030'}, 'open': {'day': 6, 'time': '1000'}}]
+
+
+    Birrificio Italiano: ChIJlQACitvGhkcR8CeI7dZrbdA
+    Galleria (chiude dopo 00:00): ChIJjcBseK7GhkcRHlZ7PBALSOU
+    3.0: ChIJawuuYiXpf0cRu8UH0NQwRo8
+    Trippa: ChIJaa0ThCHEhkcRI1IK3ek_ePw
+    gmaps = googlemaps.Client(key='AIzaSyDXW-x1m1W9C-peAj1RES0u-6cjF6MdZmY'
+    google_maps_results = gmaps.place(place_id='ChIJaa0ThCHEhkcRI1IK3ek_ePw', language='it')
+
+    :return bool(is open at date), datetime of next status change
+    """
+    language = language[:2]
+    dictionary = Dictionary()
+    if date is None:
+        date = arrow.now()
+
+    date_day_time = date.format("dHHmm")
+    date_day_of_week = date.format("d")
+
+    opening_times = sorted([int(str(p["open"]["day"])+ p["open"]["time"]) for p in periods])
+    closing_times = sorted([int(str(p["close"]["day"])+ p["close"]["time"]) for p in periods])
+    # is_open at day 0, 00:00:
+    is_open = closing_times[0] < opening_times[0]
+    status_change_time = sorted(opening_times + closing_times)
+
+    before_date = [p for p in status_change_time if p <= int(date_day_time)]
+    after_date = [p for p in status_change_time if p > int(date_day_time)]
+
+    if len(before_date) % 2 == 1:
+        is_open = not is_open
+
+    if len(after_date) > 0:
+        number_of_days_status_change = (int(f"{after_date[0]:05d}"[0]) - int(date_day_of_week)) % 7
+        time_change = f"{after_date[0]:05d}"[1:3] + ":" + f"{after_date[0]:05d}"[3:5]
+    else:
+        number_of_days_status_change = (int(f"{before_date[0]:05d}"[0]) - int(date_day_of_week)) % 7
+        time_change = f"{before_date[0]:05d}"[1:3] + ":" + f"{before_date[0]:05d}"[3:5]
+
+    status_change_datetime = arrow.get(dateparser.parse(f"in {number_of_days_status_change} day at {time_change}"))
+
+    return is_open, status_change_datetime

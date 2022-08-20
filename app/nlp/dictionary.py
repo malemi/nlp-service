@@ -496,6 +496,15 @@ class Dictionary:
              }
         return d[language]
 
+    def translation_dict(self, word: str, language: str):
+        v = {
+            "en": {"today": "today", "tomorrow": "tomorrow", "at": "at", "now": "now"},
+            "it": {"today": "oggi", "tomorrow": "domani", "at": "alle", "now": "ora"},
+            "es": {"today": "hoy", "tomorrow": "mañana", "at": "a las", "now": "ahora"},
+            "fr": {"today": "aujourd'hui", "tomorrow": "demain", "at": "a", "now": "maintenant"},
+        }
+        return v[language].get(word, word)
+
     @staticmethod
     def just_now(time_range: int, timezone_str: str):
         now_ = arrow.now().to(timezone_str)
