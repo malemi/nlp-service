@@ -57,6 +57,7 @@ class Extractor:
                  intent_training_data: dict,
                  intent_answer: dict,
                  intent_integration_message: dict,
+                 google_opening_hours: Optional[dict],
                  allowed_sectors: dict,
                  min_ngrams: int = 2,
                  max_ngrams: int = 4,
@@ -91,6 +92,7 @@ class Extractor:
                                   "PEOPLE_NUMBER",
                                   "INTENT"}
 
+        self.google_opening_hours = google_opening_hours
         self.intent_training_data = intent_training_data
         self.intent_answer = intent_answer
         self.intent_integration_message = intent_integration_message
@@ -115,7 +117,7 @@ class Extractor:
 
         # Computed in _preprocess_intent_ngrams: for each ngram, what's the
         # prob for each intent
-        self.probabilities_language_ngram_intent: Dict[str, Dict[str,Dict[str,float]]] = {}
+        self.probabilities_language_ngram_intent: Dict[str, Dict[str, Dict[str,float]]] = {}
         # for computing rough similarity
         self.ngram_tuple_intent = {}
         self.all_cardinalities_dict = {}

@@ -498,10 +498,10 @@ class Dictionary:
 
     def translation_dict(self, word: str, language: str):
         v = {
-            "en": {"today": "today", "tomorrow": "tomorrow", "at": "at", "now": "now"},
-            "it": {"today": "oggi", "tomorrow": "domani", "at": "alle", "now": "ora"},
-            "es": {"today": "hoy", "tomorrow": "mañana", "at": "a las", "now": "ahora"},
-            "fr": {"today": "aujourd'hui", "tomorrow": "demain", "at": "a", "now": "maintenant"},
+            "en": {"today": "today", "tomorrow": "tomorrow", "at": "at", "now": "now", "from_time": "from", "to_time": "to", "and": "and"},
+            "it": {"today": "oggi", "tomorrow": "domani", "at": "alle", "now": "ora", "from_time": "dalle", "to_time": "alle", "and": "e"},
+            "es": {"today": "hoy", "tomorrow": "mañana", "at": "a las", "now": "ahora", "from_time": "desde las", "to_time": "hasta las", "and": "y"},
+            "fr": {"today": "aujourd'hui", "tomorrow": "demain", "at": "a", "now": "maintenant", "from_time": "depuis", "to_time": "jusq'a", "and": "et"}
         }
         return v[language].get(word, word)
 

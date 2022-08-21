@@ -4,6 +4,7 @@ import datetime
 from datetime import timezone
 from nlp.dictionary import Dictionary
 import dateparser
+from collections import OrderedDict
 
 # Last modified 19.08.2022
 
@@ -43,24 +44,16 @@ def humanize_arrow(date: arrow.arrow.Arrow,
             and_min = ''
         else:
             and_min = f":{date.minute:02d}"
+        at_hour = f"ore {date.hour}"
 
-        if round_to_minutes > 0:
-            at_hour = f"ore {date.hour}"
+        if date.datetime.date() == arrow.now().datetime.date() and not absolute_datetime:
+            day = "oggi"
+        elif date.datetime.date() - arrow.now().datetime.date() == datetime.timedelta(days=1) and not absolute_datetime:
+            day = "domani"
         else:
-            at_hour = f"ore {date.hour}"
-
-        if date.datetime.date() == arrow.now().datetime.date()  and not absolute_datetime:
-            if field == 'date':
-                day = "oggi"
-            else:
-                day = "di oggi"
-        else:
-            if field == 'date':
-                day = f"il giorno {date.format('dddd', locale=language)} {date.day} {date.format('MMMM', locale=language)}"
-            else:
-                day = f"del giorno {date.format('dddd', locale=language)} {date.day} {date.format('MMMM', locale=language)}"
+            day = f"{date.format('dddd', locale=language)} {date.day} {date.format('MMMM', locale=language)}"
         if field is None:
-            return f"le {at_hour}{and_min}  {day}"
+            return f"{day} alle {at_hour}{and_min}"
         elif field == "time":
             return f"{at_hour}{and_min}"
         elif field == "date":
@@ -73,12 +66,14 @@ def humanize_arrow(date: arrow.arrow.Arrow,
                 return "today"
 
         if date.minute == 0:
-            and_min = "o' clock"
+            and_min = "o'clock"
         else:
             and_min = f":{date.minute:02d}"
 
         if date.datetime.date() == arrow.now().datetime.date() and not absolute_datetime:
             day = " today "
+        elif date.datetime.date() - arrow.now().datetime.date() == datetime.timedelta(days=1) and not absolute_datetime:
+            day = " tomorrow "
         else:
             day = f"{date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)}"
         if field is None:
@@ -98,12 +93,14 @@ def humanize_arrow(date: arrow.arrow.Arrow,
 
         if date.datetime.date() == arrow.now().datetime.date() and not absolute_datetime:
             day = " aujourd'hui "
+        elif date.datetime.date() - arrow.now().datetime.date() == datetime.timedelta(days=1) and not absolute_datetime:
+            day = "demain"
         else:
             day = f"{date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)}"
         if field is None:
-            return f"les {date.hour} heur {and_min} du {day}"
+            return f"{day} à {date.hour} heur {and_min}"
         elif field == "time":
-            return f"{date.hour} heur {and_min}"
+            return f"{date.hour} heurs {and_min}"
         elif field == "date":
             return day
     elif language[:2] == "es":
@@ -117,30 +114,30 @@ def humanize_arrow(date: arrow.arrow.Arrow,
             and_min = ''
         else:
             and_min = f":{date.minute:02d}"
-
-        if round_to_minutes > 0:
-            at_hour = f"{date.hour} "
-        else:
-            at_hour = f"{date.hour} "
+        at_hour = f"{date.hour}"
 
         if date.datetime.date() == arrow.now().datetime.date() and not absolute_datetime:
             if field == 'date':
                 day = "hoy"
             else:
                 day = "de hoy"
+        elif date.datetime.date() - arrow.now().datetime.date() == datetime.timedelta(days=1) and not absolute_datetime:
+            day = "mañana"
         else:
-            if field == 'date':
-                day = f"el día {date.format('dddd', locale=language)} {date.day} {date.format('MMMM', locale=language)}"
-            else:
-                day = f"del día {date.format('dddd', locale=language)} {date.day} {date.format('MMMM', locale=language)}"
+            day = f"{date.format('dddd', locale=language)} {date.day} {date.format('MMMM', locale=language)}"
         if field is None:
-            return f"las {at_hour}{and_min}  {day}"
+            return f"{day} a las {at_hour}{and_min}"
         elif field == "time":
             return f"{at_hour}{and_min}"
         elif field == "date":
             return day
     else:
-        return f"{date.hour}:{date.minute}, {date.day}/{date.month}/{date.year}"
+        if field is None:
+            return f"{date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)} {date.format('HH:mm')}"
+        elif field == "time":
+            return f"{date.format('HH:mm')}"
+        elif field == "date":
+            return f"{date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)}"
 
 
 def relativize_date(date: arrow.arrow.Arrow,
@@ -162,7 +159,7 @@ def relativize_date(date: arrow.arrow.Arrow,
     return r
 
 
-def google_business_open(periods: dict, language: str, date: Optional[datetime.datetime] = None):
+def google_business_open(periods: dict, date: Optional[datetime.datetime] = None):
     """
     Computes if it's open or closed at given date (now if date=None), and when it will
     change status after the given date.
@@ -202,13 +199,12 @@ def google_business_open(periods: dict, language: str, date: Optional[datetime.d
     Galleria (chiude dopo 00:00): ChIJjcBseK7GhkcRHlZ7PBALSOU
     3.0: ChIJawuuYiXpf0cRu8UH0NQwRo8
     Trippa: ChIJaa0ThCHEhkcRI1IK3ek_ePw
-    gmaps = googlemaps.Client(key='AIzaSyDXW-x1m1W9C-peAj1RES0u-6cjF6MdZmY'
-    google_maps_results = gmaps.place(place_id='ChIJaa0ThCHEhkcRI1IK3ek_ePw', language='it')
+import googlemaps
+gmaps = googlemaps.Client(key='AIzaSyDXW-x1m1W9C-peAj1RES0u-6cjF6MdZmY')
+google_maps_results = gmaps.place(place_id='ChIJaa0ThCHEhkcRI1IK3ek_ePw', language='it')
 
     :return bool(is open at date), datetime of next status change
     """
-    language = language[:2]
-    dictionary = Dictionary()
     if date is None:
         date = arrow.now()
 
@@ -237,3 +233,33 @@ def google_business_open(periods: dict, language: str, date: Optional[datetime.d
     status_change_datetime = arrow.get(dateparser.parse(f"in {number_of_days_status_change} day at {time_change}"))
 
     return is_open, status_change_datetime
+
+
+def humanize_opening_hours(weekday_text: str, language: str):
+    """
+weekday_text = ['lunedì: 10:00–14:00, 15:00–19:00', 'martedì: 10:00–14:00, 15:00–19:00',
+ 'mercoledì: 10:00–14:00, 15:00–19:00', 'giovedì: 10:00–14:00, 15:00–19:00', 'venerdì: 10:00–14:00, 15:00–19:00', 'sabato: Chiuso', 'domenica: Chiuso']
+
+    :param weekday_text:
+    :param language:
+    :return:
+    """
+    dictionary = Dictionary()
+
+    h = OrderedDict()
+    for d, t in [w.split(':', 1) for w in weekday_text]:
+        h[t] = (h.get(t, '') + ' ' + d + ',').strip()
+
+    opening_hours = ''
+    for times, days in h.items():
+        print(f"Adding days: {days}")
+        opening_hours += days.strip().strip(',') + " "
+        time_list = []
+        for slot in times.split(','):
+            if len(slot.split("–")) > 1:
+                time_list.append(dictionary.translation_dict("from_time", language) + " " + humanize_arrow(arrow.get(dateparser.parse(f"today at {slot.split('–')[0]}")), language=language, field='time') + " " + dictionary.translation_dict("to_time", language) + " " + humanize_arrow(arrow.get(dateparser.parse(f"today at {slot.split('–')[1]}")), language=language, field='time'))
+            else:
+                time_list.append(times)
+        opening_hours += f" {dictionary.translation_dict('and', language)} ".join(time_list).strip() + ". "
+
+    return opening_hours

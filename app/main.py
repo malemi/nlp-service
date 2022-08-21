@@ -150,6 +150,7 @@ class NlpRequest(BaseModel):
                           example="it")
     entity_types: tuple = Field(None, description="Entities to be extracted",
                                 example=("FIRST_NAME", "FIRST_NAME_LONG_TEXT", "URGENCY", "DATETIME", "TIME"))
+    google_opening_hours: dict = Field(None, description="google_maps_results['result']['opening_hours'] (it must contain 'periods' and 'weekday_text')")
     detect_language: bool = Field(False)
     day_start_hour: int = Field(11, description="Anything before day_start_hour:day_start_minutes is evening.")
     day_start_minutes: int = Field(0, description="Anything before day_start_hour:day_start_minutes is evening.")
@@ -226,7 +227,8 @@ def extract_entities(request: NlpRequest = Body(...,
                                         day_start_minutes=request.day_start_minutes,
                                         day_timerange=request.day_timerange,
                                         produce_calendar_links=request.produce_calendar_links,
-                                        sector=request.sector
+                                        sector=request.sector,
+                                        google_opening_hours=request.google_opening_hours
                                         #needed_intents=requests.sector
                                         )
 
