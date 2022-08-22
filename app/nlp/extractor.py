@@ -6,7 +6,7 @@ import dateparser
 import arrow
 import numpy as np
 from utils.w2n import tokens2numbers
-from utils.humanize_arrow import humanize_arrow
+from utils.humanize_arrow import humanize_arrow, humanize_opening_hours
 import logging
 from nlp.dictionary import Dictionary
 from langid.langid import LanguageIdentifier, model
@@ -155,12 +155,10 @@ class Extractor:
                          timezone_str: Optional[str] = None,
                          produce_calendar_links: bool = False,
                          sector: Optional[str] = None,
+                         google_opening_hours: Optional[dict] = None,
                          needed_intents: Optional[list] = None
                          ) -> dict[str, Optional[dict]]:
         """
-        * Set the language
-        * Get all entities, filtered in case entities is not None
-
 
         :return:  {"result": {"DATE": ["2014-05-11", "2020-11-01"], "FIRST_NAME": ["John"], "DETECTED_LANGUAGE": ["it"]}, "text": "..."}
         """
@@ -210,7 +208,8 @@ class Extractor:
             extraction = self.extract_intent(q=q,
                                              language=language,
                                              allowed_intents=allowed_intents,
-                                             extract_name=True)
+                                             extract_name=True,
+                                             google_opening_hours=self.google_opening_hours)
             if extraction is not None:
                 result.update(extraction)
         if "PEOPLE_NUMBER" in entities_analyze:
@@ -527,27 +526,33 @@ class Extractor:
     def extract_intent(self, q: str,
                        language: str,
                        allowed_intents: Optional[tuple],
-                       extract_name: bool):
+                       extract_name: bool,
+                       google_opening_hours: Optional[dict]):
         """
 
         :param q:
         :param language:
         :param allowed_intents:
+        :param extract_name:
+        :param google_opening_hours:
         :return:
         """
+        result = {}
         if allowed_intents is None:
             allowed_intents = set(self.allowed_sectors_per_intent.keys())
+
+        if google_opening_hours is not None:
+            result["HUMANIZED_OPENING_HOURS"] = humanize_opening_hours(google_opening_hours["weekday_text"],
+                                                                       language=language)
 
         n_ngrams, cardinality_dict = self.extract_ngrams(q=q, language=language)
 
         self.logger.debug(f"extract_intent: n_ngrams: {n_ngrams} for {language}.")
-        # self.logger.debug(f"cardinality: {cardinality_dict}")
         # When we encounter a positive in the n-grams set this increases
         # the probability that the intent must be considered.
         # Specifically, as usual
         # P(I | n) = P (n | I) x P(I) / P(n)
         probabilities_dict: Dict[str, List[float]] = {}   # {intent: [P(intent | ngram1), P(intent | ngram2), ...]}
-        prob_sec_dict = {}  # in case __any__ is requested
 
         for n, ngrams in n_ngrams.items():
             for ngram in ngrams:
@@ -572,7 +577,7 @@ class Extractor:
         self.logger.debug(f"Probabilities: {probabilities}, threshold: {self.probability_threshold}")
 
         intent_prob_dict = {k: v for k, v in sorted(probabilities.items(), key=lambda item: item[1], reverse=True) if v > self.probability_threshold}
-        result = {}
+
         if extract_name:
             name_result = self.extract_first_name(q=q, language=language, use_indicator=True)
             if name_result is not None:
@@ -584,23 +589,27 @@ class Extractor:
                 # else:
                 #     intent_prob_dict = ["name_not_understood"] + [i for i in intent_prob_dict if i != "name_not_understood"]
 
-        if len(intent_prob_dict) == 0 and result.get("NAME_INDICATOR") is None and result.get("FIRST_NAME") is None:
+        if len(intent_prob_dict) == 0 and result.get("NAME_INDICATOR") is None and result.get("FIRST_NAME") is None and google_opening_hours is None:
             return None
         else:
             if len(intent_prob_dict) == 0:
                 return result
             else:
                 result["INTENT_1"], *intent_tail = intent_prob_dict
-                result["INTENT_INTEGRATION_MESSAGE"] = self.intent_integration_message.get(
-                    result["INTENT_1"], {}).get(language, {}).get("first", "")
-                result["INTENT_ANSWER"] = self.intent_answer.get(result["INTENT_1"], {}).get(language, {}).get("first", "")
+                result["INTENT_INTEGRATION_MESSAGE"] = self.intent_integration_message.get(result["INTENT_1"], {}).get(language, {}).get("first", "")
+                result["INTENT_ANSWER"] = self.substitute_template_variables(
+                    self.intent_answer.get(result["INTENT_1"], {}).get(language, {}).get("first", ""),
+                    result
+                )
+
                 if len(intent_tail) > 0:
                     result["INTENT_2"] = intent_tail[0]
                     # Better not to have appointment_forgotten and appointment_create together.
                     # If that's the case, no second integration
                     if result["INTENT_1"].split("_")[0] != result["INTENT_2"].split("_")[0]:
                         result["INTENT_INTEGRATION_MESSAGE"] += " " + self.intent_integration_message.get(result["INTENT_2"], {}).get(language, {}).get("second", "")
-                        result["INTENT_ANSWER"] += " " + self.intent_answer.get(result["INTENT_2"], {}).get(language, {}).get("second", "")
+                        result["INTENT_ANSWER"] += " " + self.substitute_template_variables(self.intent_answer.get(result["INTENT_2"], {}).get(language, {}).get("second", ""),
+                        result)
                 return result
 
     def _clean_phrase(self, q: str, language: str):
@@ -876,9 +885,6 @@ class Extractor:
 
         fix_past_future = False  # Try to fix when extracted dates are in the past but should be the future (e.g. "1 january")
 
-        final_datetime: Optional[arrow.arrow] = None
-        humanized_datetime: Optional[str] = None
-        weekday_found: Optional[str] = None
         month_found: Optional[str] = None
         weekday_position: int = -1
         day_setter_adverb_position: int = -1
@@ -1150,7 +1156,7 @@ class Extractor:
                     # Add: &details=DESCRIPTION&location=LOCATION&text=TITLE
                     if produce_calendar_links:
                         result_google_calendar_link = f"https://calendar.google.com/calendar/render?action=TEMPLATE&dates={extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z%2F{extracted_datetime_arrow.to('utc').format('YYYYMMDDTHHmm')}00Z&text=BUSY&details="
-                        microsoft_params = f"enddt={extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('YYYY-MM-DD')}T{extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('HH')}%3A{extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('mm')}%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt={extracted_datetime_arrow.to('utc').format('YYYY-MM-DD')}T{extracted_datetime_arrow.to('utc').format('HH')}%3A{extracted_datetime_arrow.to('utc').format('mm')}%3A00%2B00%3A00"
+                        microsoft_params = f"enddt={extracted_datetime_arrow.shift(minutes=time_range).to('utc').format('YYYY-MM-DD')}T{extracted_datetime_arrow.shift (minutes=time_range).to('utc').format('HH')}%3A{extracted_datetime_arrow.shift (minutes=time_range).to('utc').format('mm')}%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt={extracted_datetime_arrow.to ('utc').format('YYYY-MM-DD')}T{extracted_datetime_arrow.to ('utc').format('HH')}%3A{extracted_datetime_arrow.to ('utc').format('mm')}%3A00%2B00%3A00"
                         # Add: &body=DESCRIPTION&location=LOCATION&subject=TITLE
                         result_outlook_calendar_link = f"https://outlook.office.com/calendar/0/deeplink/compose?{microsoft_params}"
                         result_ms365_calendar_link = f"https://outlook.office.com/calendar/0/deeplink/compose?{microsoft_params}"
@@ -1351,7 +1357,20 @@ class Extractor:
         else:
             return None, None
 
-    # END extract_hours_minutes
+    def substitute_template_variables(self, s: str, values: dict) -> str:
+        """
+        values = {"PIPPO": "Topo"}
+        "They are {{PIPPO=}}, {{TIZIO=Tizio}}, and {{PLUTO=}}" returns "They are Topo, Tizio, and "
 
+        NB The '=' in the template must always be present.
+
+        """
+        if bool(re.search(r"[^=]}}", s)):
+            self.logger.error(f"Found template without '='. It should be {{{{NAME=}}}}")
+        templates = [part.split("=")[0] for part in s.split("{{")[1:]]
+        defaults = [part.split("=")[1].split('}}')[0] for part in s.split("{{")[1:]]
+        for i, v in enumerate(templates):
+            s = s.replace(f"{{{{{v}={defaults[i]}}}}}", values.get(v, defaults[i]))
+        return s
 
 

@@ -498,10 +498,10 @@ class Dictionary:
 
     def translation_dict(self, word: str, language: str):
         v = {
-            "en": {"today": "today", "tomorrow": "tomorrow", "at": "at", "now": "now", "from_time": "from", "to_time": "to", "and": "and"},
-            "it": {"today": "oggi", "tomorrow": "domani", "at": "alle", "now": "ora", "from_time": "dalle", "to_time": "alle", "and": "e"},
-            "es": {"today": "hoy", "tomorrow": "mañana", "at": "a las", "now": "ahora", "from_time": "desde las", "to_time": "hasta las", "and": "y"},
-            "fr": {"today": "aujourd'hui", "tomorrow": "demain", "at": "a", "now": "maintenant", "from_time": "depuis", "to_time": "jusq'a", "and": "et"}
+            "en": {"today": "today", "tomorrow": "tomorrow", "at": "at", "now": "now", "from_time": "from", "to_time": "to", "and": "and", "our_opening_hours_are": "our opening hours are"},
+            "it": {"today": "oggi", "tomorrow": "domani", "at": "alle", "now": "ora", "from_time": "dalle", "to_time": "alle", "and": "e", "our_opening_hours_are": "i nostri orari di apertura sono"},
+            "es": {"today": "hoy", "tomorrow": "mañana", "at": "a las", "now": "ahora", "from_time": "desde las", "to_time": "hasta las", "and": "y", "our_opening_hours_are": "nuestro horario de apertura es"},
+            "fr": {"today": "aujourd'hui", "tomorrow": "demain", "at": "a", "now": "maintenant", "from_time": "depuis", "to_time": "jusq'a", "and": "et", "our_opening_hours_are": "nos heures d'ouverture sont"}
         }
         return v[language].get(word, word)
 

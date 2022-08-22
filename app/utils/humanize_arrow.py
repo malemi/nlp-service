@@ -250,16 +250,18 @@ weekday_text = ['lunedì: 10:00–14:00, 15:00–19:00', 'martedì: 10:00–14:0
     for d, t in [w.split(':', 1) for w in weekday_text]:
         h[t] = (h.get(t, '') + ' ' + d + ',').strip()
 
-    opening_hours = ''
-    for times, days in h.items():
-        print(f"Adding days: {days}")
-        opening_hours += days.strip().strip(',') + " "
-        time_list = []
-        for slot in times.split(','):
-            if len(slot.split("–")) > 1:
-                time_list.append(dictionary.translation_dict("from_time", language) + " " + humanize_arrow(arrow.get(dateparser.parse(f"today at {slot.split('–')[0]}")), language=language, field='time') + " " + dictionary.translation_dict("to_time", language) + " " + humanize_arrow(arrow.get(dateparser.parse(f"today at {slot.split('–')[1]}")), language=language, field='time'))
-            else:
-                time_list.append(times)
-        opening_hours += f" {dictionary.translation_dict('and', language)} ".join(time_list).strip() + ". "
+    if len(h) > 0:
+        opening_hours = dictionary.translation_dict("our_opening_hours_are", language) + " "
+        for times, days in h.items():
+            opening_hours += days.strip().strip(',') + " "
+            time_list = []
+            for slot in times.split(','):
+                if len(slot.split("–")) > 1:
+                    time_list.append(dictionary.translation_dict("from_time", language) + " " + humanize_arrow(arrow.get(dateparser.parse(f"today at {slot.split('–')[0]}")), language=language, field='time') + " " + dictionary.translation_dict("to_time", language) + " " + humanize_arrow(arrow.get(dateparser.parse(f"today at {slot.split('–')[1]}")), language=language, field='time'))
+                else:
+                    time_list.append(times)
+            opening_hours += f" {dictionary.translation_dict('and', language)} ".join(time_list).strip() + ". "
 
-    return opening_hours
+        return opening_hours
+    else:
+        return None
