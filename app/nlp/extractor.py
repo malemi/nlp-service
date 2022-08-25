@@ -57,7 +57,6 @@ class Extractor:
                  intent_training_data: dict,
                  intent_answer: dict,
                  intent_integration_message: dict,
-                 google_opening_hours: Optional[dict],
                  allowed_sectors: dict,
                  min_ngrams: int = 2,
                  max_ngrams: int = 4,
@@ -92,7 +91,6 @@ class Extractor:
                                   "PEOPLE_NUMBER",
                                   "INTENT"}
 
-        self.google_opening_hours = google_opening_hours
         self.intent_training_data = intent_training_data
         self.intent_answer = intent_answer
         self.intent_integration_message = intent_integration_message
@@ -209,7 +207,7 @@ class Extractor:
                                              language=language,
                                              allowed_intents=allowed_intents,
                                              extract_name=True,
-                                             google_opening_hours=self.google_opening_hours)
+                                             google_opening_hours=google_opening_hours)
             if extraction is not None:
                 result.update(extraction)
         if "PEOPLE_NUMBER" in entities_analyze:
@@ -222,7 +220,7 @@ class Extractor:
                 result.update(extraction)
 
         if "DATETIME" in entities_analyze:
-            extraction = self.extract_datetime(q=self.cleaned_q,
+            extraction = self.datetime_result(q=self.cleaned_q,
                                                timezone_str=timezone_str,
                                                language=language,
                                                extract_date=True,
@@ -241,7 +239,7 @@ class Extractor:
             if extraction is not None:
                 result.update(extraction)
         if "TIME" in entities_analyze:
-            extraction = self.extract_datetime(q=self.cleaned_q,
+            extraction = self.datetime_result(q=self.cleaned_q,
                                                timezone_str=timezone_str,
                                                language=language,
                                                extract_date=False,
@@ -747,9 +745,8 @@ class Extractor:
                          evening: Optional[Tuple] = None,
                          night: Optional[Tuple] = None,
                          exact_time_timerange: Optional[int] = None,
-                         am_pm: str = "",
-                         produce_calendar_links: bool = False
-                         ) -> Optional[dict]:
+                         am_pm: str = ""
+                         ) -> Tuple:
         """
         Extract a date, a time and assign a range of validity in minutes.
 
@@ -761,27 +758,7 @@ class Extractor:
 
         """
         self.logger.info(f"Called extract_datetime with query '{q}' ")
-        if day_start_hour is None:
-            day_start_hour = self.day[0]
-        if day_start_minutes is None:
-            day_start_minutes = self.day[1]
-        if day_timerange is None:
-            day_timerange = self.day[2]
         day = (day_start_hour, day_start_minutes, day_timerange)
-        if morning is None:
-            morning = self.morning
-        if lunch is None:
-            lunch = self.lunch
-        if afternoon is None:
-            afternoon = self.afternoon
-        if evening is None:
-            evening = self.evening
-        if night is None:
-            night = self.night
-        if exact_time_timerange is None:
-            exact_time_timerange = self.exact_time_timerange  # "Alle 5 e mezza" => (17, 30, 30)
-        if am_pm is None:
-            am_pm = self.am_pm
 
         extracted_day: Optional[arrow.arrow.Arrow] = None
         extracted_time: Optional[arrow.arrow.Arrow] = None
@@ -897,10 +874,7 @@ class Extractor:
         # Let's see if there are "altroieri", "ieri" etc.
         # If so just set the day.
         if extract_date and extracted_day is None:
-            extracted_day, day_setter_adverb_position = self._substitute_day_setters_dateparser(tokens=tokens,
-                                                                                                token2index=token2index,
-                                                                                                language=language,
-                                                                                                timezone_str=timezone_str)
+            extracted_day, day_setter_adverb_position = self._substitute_day_setters_dateparser(tokens=tokens, token2index=token2index, language=language, timezone_str=timezone_str)
             #?? past_adverb_position.append(day_setter_adverb_position)
             self.logger.debug(f"extracted_day from _substitute_day_setters_dateparser: {extracted_day}")
             fix_past_future = False
@@ -1046,7 +1020,7 @@ class Extractor:
                                                                         afternoon=afternoon,
                                                                         evening=evening,
                                                                         night=night,
-                                                                        exact_time_timerange=exact_time_timerange,
+                                                                        exact_time_timerange= exact_time_timerange,
                                                                         timezone_str=timezone_str,
                                                                         language=language,
                                                                         extracted_day=extracted_day
@@ -1060,6 +1034,77 @@ class Extractor:
         #       extracted_time = 0 return 0
         #       extracted_time = 1 return just the time
         #
+
+        return extracted_day, extracted_time, time_range
+
+    def datetime_result(self,
+                        q: str,
+                        timezone_str: str,
+                        language: str,
+                        extract_date: bool = True,
+                        day_start_minutes: Optional[int] = None,
+                        day_start_hour: Optional[int] = None,
+                        day_timerange: Optional[int] = None,
+                        morning: Optional[Tuple] = None,
+                        lunch: Optional[Tuple] = None,
+                        afternoon: Optional[Tuple] = None,
+                        evening: Optional[Tuple] = None,
+                        night: Optional[Tuple] = None,
+                        exact_time_timerange: Optional[int] = None,
+                        am_pm: str = "",
+                        produce_calendar_links: bool = False
+                        ):
+        """
+
+
+                                    extract_date,
+                                    extracted_day,
+                                    extracted_time,
+                                    day,
+                                    time_range,
+                                    timezone_str,
+                                    language
+
+        """
+        if day_start_hour is None:
+            day_start_hour = self.day[0]
+        if day_start_minutes is None:
+            day_start_minutes = self.day[1]
+        if day_timerange is None:
+            day_timerange = self.day[2]
+        if morning is None:
+            morning = self.morning
+        if lunch is None:
+            lunch = self.lunch
+        if afternoon is None:
+            afternoon = self.afternoon
+        if evening is None:
+            evening = self.evening
+        if night is None:
+            night = self.night
+        if exact_time_timerange is None:
+            exact_time_timerange = self.exact_time_timerange  # "Alle 5 e mezza" => (17, 30, 30)
+        if am_pm is None:
+            am_pm = self.am_pm
+
+        extracted_day, extracted_time, time_range = self.extract_datetime(
+            q=q,
+            timezone_str=timezone_str,
+            language=language,
+            extract_date=extract_date,
+            day_start_minutes=day_start_minutes,
+            day_start_hour=day_start_hour,
+            day_timerange=day_timerange,
+            morning=morning,
+            lunch=lunch,
+            afternoon=afternoon,
+            evening=evening,
+            night=night,
+            exact_time_timerange=exact_time_timerange,
+            am_pm=am_pm,
+        )
+
+        day = (day_start_hour, day_start_minutes, day_timerange)
 
         result_final_datetime_utc = None
         result_final_datetime = None  # final_datetime.replace(microsecond=0).isoformat(),
