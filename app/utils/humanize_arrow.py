@@ -159,12 +159,15 @@ def relativize_date(date: arrow.arrow.Arrow,
     return r
 
 
-def google_business_open(periods: dict, date: Optional[datetime.datetime] = None):
+def google_business_open(periods: dict,
+                         date: Optional[datetime.datetime] = None,
+                         full_day: bool = False,
+                         HHmm_day_start = "0400"):
     """
     Computes if it's open or closed at given date (now if date=None), and when it will
     change status after the given date.
 
-    Period is smt like:
+    periods is smt like:
 
     [{'close': {'day': 0, 'time': '1500'}, 'open': {'day': 0, 'time': '1300'}},
      {'close': {'day': 1, 'time': '0000'}, 'open': {'day': 0, 'time': '1900'}},
@@ -208,11 +211,14 @@ google_maps_results = gmaps.place(place_id='ChIJaa0ThCHEhkcRI1IK3ek_ePw', langua
     if date is None:
         date = arrow.now()
 
-    date_day_time = date.format("dHHmm")
     date_day_of_week = date.format("d")
+    if not full_day:
+        date_day_time = date.format("dHHmm")
+    else:
+        date_day_time = str(date_day_of_week) + HHmm_day_start
 
-    opening_times = sorted([int(str(p["open"]["day"])+ p["open"]["time"]) for p in periods])
-    closing_times = sorted([int(str(p["close"]["day"])+ p["close"]["time"]) for p in periods])
+    opening_times = sorted([int(str(p["open"]["day"]) + p["open"]["time"]) for p in periods])
+    closing_times = sorted([int(str(p["close"]["day"]) + p["close"]["time"]) for p in periods])
     # is_open at day 0, 00:00:
     is_open = closing_times[0] < opening_times[0]
     status_change_time = sorted(opening_times + closing_times)
@@ -230,10 +236,18 @@ google_maps_results = gmaps.place(place_id='ChIJaa0ThCHEhkcRI1IK3ek_ePw', langua
         number_of_days_status_change = (int(f"{before_date[0]:05d}"[0]) - int(date_day_of_week)) % 7
         time_change = f"{before_date[0]:05d}"[1:3] + ":" + f"{before_date[0]:05d}"[3:5]
 
-    status_change_datetime = arrow.get(dateparser.parse(f"in {number_of_days_status_change} day at {time_change}"))
+    status_change_datetime = (date + arrow.parser.timedelta(days=number_of_days_status_change)).replace(minute=int(time_change.split(":")[1]), hour=int(time_change.split(":")[0]))
 
-    return is_open, status_change_datetime
-
+    if full_day is False:
+        return is_open, status_change_datetime
+    else:
+        if is_open:  # if it's open at 4am...
+            return is_open, status_change_datetime
+        else:
+            if status_change_datetime.format("d") == date_day_of_week:
+                return not is_open, status_change_datetime  # this day is open and opens at status
+            else:
+                return is_open, status_change_datetime  # this day is closed but opens at status
 
 def humanize_opening_hours(weekday_text: str, language: str):
     """
