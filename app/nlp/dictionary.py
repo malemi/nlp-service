@@ -498,12 +498,37 @@ class Dictionary:
 
     def translation_dict(self, word: str, language: str):
         v = {
-            "en": {"today": "today", "tomorrow": "tomorrow", "at": "at", "now": "now", "from_time": "from", "to_time": "to", "and": "and", "our_opening_hours_are": "our opening hours are"},
-            "it": {"today": "oggi", "tomorrow": "domani", "at": "alle", "now": "ora", "from_time": "dalle", "to_time": "alle", "and": "e", "our_opening_hours_are": "i nostri orari di apertura sono"},
-            "es": {"today": "hoy", "tomorrow": "mañana", "at": "a las", "now": "ahora", "from_time": "desde las", "to_time": "hasta las", "and": "y", "our_opening_hours_are": "nuestro horario de apertura es"},
-            "fr": {"today": "aujourd'hui", "tomorrow": "demain", "at": "a", "now": "maintenant", "from_time": "depuis", "to_time": "jusq'a", "and": "et", "our_opening_hours_are": "nos heures d'ouverture sont"}
+            "en": {"today": " today ", "tomorrow": " tomorrow ", "at": " at ", "now": " now ", "from_time": " from ", "to_time": " to ",
+                   "and": " and ",
+                   "our_opening_hours_are": " our opening hours are ",
+                   "we_are_open": " we are open ",
+                   "we_are_closed": " we are closed ",
+                   "we_will_open": " we will open ",
+                   "we_will_close": " we will close "
+                   },
+            "it": {"today": " oggi ", "tomorrow": " domani ", "at": " alle ", "now": " ora ", "from_time": " dalle ", "to_time": " alle ",
+                   "and": " e ",
+                   "our_opening_hours_are": " i nostri orari di apertura sono ",
+                   "we_are_open": " siamo aperti ",
+                   "we_are_closed": " siamo chiusi ",
+                   "we_will_open": " apriremo ",
+                   "we_will_close": " chiuderemo "},
+            "es": {"today": " hoy ", "tomorrow": " mañana ", "at": " a las ", "now": " ahora ", "from_time": " desde las ", "to_time": " hasta las ",
+                   "and": " y ",
+                   "our_opening_hours_are": " nuestro horario de apertura es ",
+                   "we_are_open": " estamos abiertos ",
+                   "we_are_closed": " estamos serrados ",
+                   "we_will_open": " vamos abrir ",
+                   "we_will_close": " vamos serrar "},
+            "fr": {"today": " aujourd'hui ", "tomorrow": " demain ", "at": " a ", "now": " maintenant ", "from_time": " depuis ", "to_time": " jusq'a ",
+                   "and": " et ",
+                   "our_opening_hours_are": " nos heures d'ouverture sont ",
+                   "we_are_open": " nous son ouvert ",
+                   "we_are_closed": " nous son fermée ",
+                   "we_will_open": " nous ouvriron ",
+                   "we_will_close": " nous fermeron "}
         }
-        return v[language].get(word, word)
+        return v[language].get(word, word.replace("_", " "))
 
     @staticmethod
     def just_now(time_range: int, timezone_str: str):

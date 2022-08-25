@@ -8,11 +8,12 @@ import io
 import requests
 import uvicorn
 from decouple import RepositoryIni, Config
-from fastapi import FastAPI, Body, Security, HTTPException, Depends
+from fastapi import FastAPI, Body, Query, Security, HTTPException, Depends
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
 
 from nlp.extractor import Extractor
+from utils.humanize_arrow import check_business_open, humanize_opening_hours
 
 api_key = APIKeyHeader(name="key")
 
@@ -167,12 +168,18 @@ class NlpRequest(BaseModel):
                          example=(11, 0, 0))
     am_pm: str = Field("", description="Should the time be considered forcefully AM, PM or guess it (empty)",
                        example="AM")
-    extract_time_timerange: int = Field(30, description="When we extract time, the assigned time range (eg 'at five thirty' => (5,30,30) ie 5:30-6:00)")
+    extract_time_timerange: int = Field(10, description="When we extract time, the assigned time range (eg 'at five thirty' => (5,30,30) ie 5:30-6:00)")
     produce_calendar_links: bool = Field(True, description="Produce GOOGLE_CALENDAR_LINK, MS365_CALENDAR_LINK, OUTLOOK_CALENDAR_LINK")
     timezone_str: str = Field(description="Time zone.")
     sector: str = Field(None, description="Sector of the business receiving the call (for INTENT extraction)")
     needed_intents: list = Field(None, description="Alternative to sector. Give directly the needed intents.")
 
+
+class OpeningRequest(BaseModel):
+    google_opening_hours: dict = Field(None, description="Format is google_maps_results['result']['opening_hours'] (it must contain 'periods' and 'weekday_text')")
+    datetime: str = Field(None, description="datetime string: 2022-12-31T15:55")
+    fullday: bool = Field(False, description="Check if it's open at any time (after 4am) that day")
+    daystart: str = Field("0400", description="If fullday, check after that time")
 
 @app.get("/")
 def read_root():
@@ -181,8 +188,7 @@ def read_root():
 
 @app.get("/extract")
 def extract_entities(request: NlpRequest = Body(...,
-                                                example={"text": "Mi chiamo Anna voglio prenotare un tavolo per due \
-                                                                  persone domani alle 7 di sera",
+                                                example={"text": "Mi chiamo Anna voglio prenotare un tavolo per due persone domani alle 7 di sera",
                                                          "language": "it",
                                                          "entity_types": ["FIRST_NAME", "DATETIME", "TIME", "PEOPLE_NUMBER", "INTENT"],
                                                          "detect_language": False,
@@ -206,7 +212,6 @@ def extract_entities(request: NlpRequest = Body(...,
     "entity_types": ["FIRST_NAME,DATETIME,TIME,PEOPLE_NUMBER"]
 
     """
-
     if not auth.is_valid:
         logger.error(f"Unauthorized token: {auth.key}")
         raise HTTPException(status_code=403, detail="Unauthorized")
@@ -240,13 +245,45 @@ def extract_entities(request: NlpRequest = Body(...,
 
 
 @app.get("/opening")
-def opening():
+def opening(request: OpeningRequest = Body(...,
+                                           example={
+                                               "google_opening_hours": {"periods": [{"close": {"day": 1, "time": "1400"}, "open": {"day": 1, "time": "1000"}},{"close": {"day": 1, "time": "1900"}, "open": {"day": 1, "time": "1500"}}, {"close": {"day": 2, "time": "1400"}, "open": {"day": 2, "time": "1000"}}, {"close": {"day": 2, "time": "1900"}, "open": {"day": 2, "time": "1500"}}, {"close": {"day": 3, "time": "1400"}, "open": {"day": 3, "time": "1000"}}, {"close": {"day": 3, "time": "1900"}, "open": {"day": 3, "time": "1500"}}, {"close": {"day": 4, "time": "1400"}, "open": {"day": 4, "time": "1000"}}, {"close": {"day": 4, "time": "1900"}, "open": {"day": 4, "time": "1500"}}, {"close": {"day": 5, "time": "1400"}, "open": {"day": 5, "time": "1000"}}, {"close": {"day": 5, "time": "1900"}, "open": {"day": 5, "time": "1500"}}], "weekday_text": ["lunedì: 10:00–14:00, 15:00–19:00", "martedì: 10:00–14:00, 15:00–19:00", "mercoledì: 10:00–14:00, 15:00–19:00", "giovedì: 10:00–14:00, 15:00–19:00", "venerdì: 10:00–14:00, 15:00–19:00", "sabato: Chiuso", "domenica: Chiuso"]},
+                                               "datetime": "2022-08-29T15:55",
+                                               "daystart": "0400"}
+                                           ),
+            humanize: bool = Query(True, description="Humanize if closed, change status and opening hours"),
+            language: str = Query(None, description="Language, for humanize."),
+            auth: Token = Depends(is_authorized)):
+
     """
+    "google_opening_hours": {"periods": [{"close": {"day": 1, "time": "0030"}, "open": {"day": 0, "time": "1000"}}, {"close": {"day": 2, "time": "0030"}, "open": {"day": 1, "time": "1000"}}, {"close": {"day": 3, "time": "0030"}, "open": {"day": 2, "time": "1000"}}, {"close": {"day": 4, "time": "0030"}, "open": {"day": 3, "time": "1000"}}, {"close": {"day": 5, "time": "0030"}, "open": {"day": 4, "time": "1000"}}, {"close": {"day": 6, "time": "0030"}, "open": {"day": 5, "time": "1000"}}, {"close": {"day": 0, "time": "0030"}, "open": {"day": 6, "time": "1000"}}], "weekday_text": ["lunedì: 10:00–14:00, 15:00–19:00", "martedì: 10:00–14:00, 15:00–19:00", "mercoledì: 10:00–14:00, 15:00–19:00", "giovedì: 10:00–14:00, 15:00–19:00", "venerdì: 10:00–14:00, 15:00–19:00", "sabato: Chiuso", "domenica: Chiuso"]}
 
     :return:
     """
-    pass
+    if not auth.is_valid:
+        logger.error(f"Unauthorized token: {auth.key}")
+        raise HTTPException(status_code=403, detail="Unauthorized")
+    logger.info(f"request: {request}")
+
+    if humanize and language is None:
+        raise HTTPException(status_code=400, detail="Humanize needs a language")
+
+    result = check_business_open(periods=request.google_opening_hours["periods"],
+                                 language=language,
+                                 humanize=humanize,
+                                 datetime_str=request.datetime,
+                                 hhmm_day_start=request.daystart
+                                 )["result"]
+
+    if humanize:
+        hoh = humanize_opening_hours(weekday_text=request.google_opening_hours["weekday_text"],
+                                                                   language=language)
+        if hoh is not None:
+            result["HUMANIZED_OPENING_HOURS"] = hoh
+
+    return result
 
 
 if __name__ == "__main__":
     uvicorn.run(app, host=host, port=int(port))
+

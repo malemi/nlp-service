@@ -159,43 +159,103 @@ def relativize_date(date: arrow.arrow.Arrow,
     return r
 
 
+def check_business_open(periods: dict,
+                        humanize: bool,
+                        language: Optional[str] = None,
+                        datetime_str: Optional[str] = None,
+                        hhmm_day_start="0400"
+                        ):
+
+    if datetime_str is None:
+        date = arrow.now()
+    else:
+        date = arrow.get(datetime_str)
+    dictionary = Dictionary()
+
+    is_open_datetime, change_status_datetime = google_business_open(
+        periods=periods,
+        date=date,
+        full_day=False,
+        hhmm_day_start=hhmm_day_start
+    )
+
+    is_open_day, change_status_day = google_business_open(
+        periods=periods,
+        date=date,
+        full_day=True,
+        hhmm_day_start=hhmm_day_start
+    )
+
+    if humanize:
+        if change_status_datetime.format("YYYY-MM-DD") == date.format("YYYY-MM-DD"):
+            field = "time"
+            at = dictionary.translation_dict(word="at", language=language)
+        else:
+            field = None
+            at = ""
+
+        if is_open_datetime:
+            humanized_status_datetime = humanize_arrow(date, language=language) + dictionary.translation_dict(word="we_are_open", language=language) + dictionary.translation_dict(word="we_will_close", language=language) + at + humanize_arrow(date=change_status_datetime, language=language, field=field)
+        else:
+            humanized_status_datetime = humanize_arrow(date, language=language) + dictionary.translation_dict(word="we_are_closed", language=language) + dictionary.translation_dict(word="we_will_open", language=language) + at + humanize_arrow(date=change_status_datetime, language=language, field=field)
+
+        if is_open_day:
+            humanized_status_day = humanize_arrow(date, language=language, field="date") + dictionary.translation_dict(word="we_are_open", language=language)
+        else:
+            humanized_status_day = humanize_arrow(date, language=language, field="date") + dictionary.translation_dict(word="we_are_closed", language=language)
+
+        result = {"OPEN_DATETIME": str(is_open_datetime).lower(),
+                  "OPEN_STATUS_CHANGE_DATETIME": change_status_datetime.format("YYYY-MM-DDTHH:mm"),
+                  "OPEN_DAY": str(is_open_day).lower(),
+                  "HUMANIZED_STATUS_DATETIME": humanized_status_datetime,
+                  "HUMANIZED_STATUS_DAY": humanized_status_day
+                  }
+
+    else:
+        result = {"OPEN_DATETIME": str(is_open_datetime).lower(),
+                  "OPEN_STATUS_CHANGE_DATETIME": change_status_datetime.format("YYYY-MM-DDTHH:mm"),
+                  "OPEN_DAY": str(is_open_day).lower()
+                  }
+
+    return {"result": result}
+
 def google_business_open(periods: dict,
-                         date: Optional[datetime.datetime] = None,
+                         date: Optional[arrow.arrow.Arrow] = None,
                          full_day: bool = False,
-                         HHmm_day_start = "0400"):
+                         hhmm_day_start ="0400"):
     """
     Computes if it's open or closed at given date (now if date=None), and when it will
     change status after the given date.
 
     periods is smt like:
 
-    [{'close': {'day': 0, 'time': '1500'}, 'open': {'day': 0, 'time': '1300'}},
-     {'close': {'day': 1, 'time': '0000'}, 'open': {'day': 0, 'time': '1900'}},
-     {'close': {'day': 2, 'time': '0000'}, 'open': {'day': 1, 'time': '1900'}},
-     {'close': {'day': 3, 'time': '0000'}, 'open': {'day': 2, 'time': '1900'}},
-     {'close': {'day': 4, 'time': '0000'}, 'open': {'day': 3, 'time': '1900'}},
-     {'close': {'day': 5, 'time': '0000'}, 'open': {'day': 4, 'time': '1900'}},
-     {'close': {'day': 6, 'time': '0000'}, 'open': {'day': 5, 'time': '1900'}},
-     {'close': {'day': 0, 'time': '0000'}, 'open': {'day': 6, 'time': '1900'}}]
+    [{"close": {"day": 0, "time": "1500"}, "open": {"day": 0, "time": "1300"}},
+     {"close": {"day": 1, "time": "0000"}, "open": {"day": 0, "time": "1900"}},
+     {"close": {"day": 2, "time": "0000"}, "open": {"day": 1, "time": "1900"}},
+     {"close": {"day": 3, "time": "0000"}, "open": {"day": 2, "time": "1900"}},
+     {"close": {"day": 4, "time": "0000"}, "open": {"day": 3, "time": "1900"}},
+     {"close": {"day": 5, "time": "0000"}, "open": {"day": 4, "time": "1900"}},
+     {"close": {"day": 6, "time": "0000"}, "open": {"day": 5, "time": "1900"}},
+     {"close": {"day": 0, "time": "0000"}, "open": {"day": 6, "time": "1900"}}]
 
-     [{'close': {'day': 1, 'time': '1400'}, 'open': {'day': 1, 'time': '1000'}},
- {'close': {'day': 1, 'time': '1900'}, 'open': {'day': 1, 'time': '1500'}},
- {'close': {'day': 2, 'time': '1400'}, 'open': {'day': 2, 'time': '1000'}},
- {'close': {'day': 2, 'time': '1900'}, 'open': {'day': 2, 'time': '1500'}},
- {'close': {'day': 3, 'time': '1400'}, 'open': {'day': 3, 'time': '1000'}},
- {'close': {'day': 3, 'time': '1900'}, 'open': {'day': 3, 'time': '1500'}},
- {'close': {'day': 4, 'time': '1400'}, 'open': {'day': 4, 'time': '1000'}},
- {'close': {'day': 4, 'time': '1900'}, 'open': {'day': 4, 'time': '1500'}},
- {'close': {'day': 5, 'time': '1400'}, 'open': {'day': 5, 'time': '1000'}},
- {'close': {'day': 5, 'time': '1900'}, 'open': {'day': 5, 'time': '1500'}}]
+     [{"close": {"day": 1, "time": "1400"}, "open": {"day": 1, "time": "1000"}},
+ {"close": {"day": 1, "time": "1900"}, "open": {"day": 1, "time": "1500"}},
+ {"close": {"day": 2, "time": "1400"}, "open": {"day": 2, "time": "1000"}},
+ {"close": {"day": 2, "time": "1900"}, "open": {"day": 2, "time": "1500"}},
+ {"close": {"day": 3, "time": "1400"}, "open": {"day": 3, "time": "1000"}},
+ {"close": {"day": 3, "time": "1900"}, "open": {"day": 3, "time": "1500"}},
+ {"close": {"day": 4, "time": "1400"}, "open": {"day": 4, "time": "1000"}},
+ {"close": {"day": 4, "time": "1900"}, "open": {"day": 4, "time": "1500"}},
+ {"close": {"day": 5, "time": "1400"}, "open": {"day": 5, "time": "1000"}},
+ {"close": {"day": 5, "time": "1900"}, "open": {"day": 5, "time": "1500"}}]
 
-[{'close': {'day': 1, 'time': '0030'}, 'open': {'day': 0, 'time': '1000'}},
- {'close': {'day': 2, 'time': '0030'}, 'open': {'day': 1, 'time': '1000'}},
- {'close': {'day': 3, 'time': '0030'}, 'open': {'day': 2, 'time': '1000'}},
- {'close': {'day': 4, 'time': '0030'}, 'open': {'day': 3, 'time': '1000'}},
- {'close': {'day': 5, 'time': '0030'}, 'open': {'day': 4, 'time': '1000'}},
- {'close': {'day': 6, 'time': '0030'}, 'open': {'day': 5, 'time': '1000'}},
- {'close': {'day': 0, 'time': '0030'}, 'open': {'day': 6, 'time': '1000'}}]
+[{"close": {"day": 1, "time": "0030"}, "open": {"day": 0, "time": "1000"}},
+ {"close": {"day": 2, "time": "0030"}, "open": {"day": 1, "time": "1000"}},
+ {"close": {"day": 3, "time": "0030"}, "open": {"day": 2, "time": "1000"}},
+ {"close": {"day": 4, "time": "0030"}, "open": {"day": 3, "time": "1000"}},
+ {"close": {"day": 5, "time": "0030"}, "open": {"day": 4, "time": "1000"}},
+ {"close": {"day": 6, "time": "0030"}, "open": {"day": 5, "time": "1000"}},
+ {"close": {"day": 0, "time": "0030"}, "open": {"day": 6, "time": "1000"}}]
 
 
     Birrificio Italiano: ChIJlQACitvGhkcR8CeI7dZrbdA
@@ -210,12 +270,14 @@ google_maps_results = gmaps.place(place_id='ChIJaa0ThCHEhkcRI1IK3ek_ePw', langua
     """
     if date is None:
         date = arrow.now()
+    else:
+        date = date
 
     date_day_of_week = date.format("d")
     if not full_day:
         date_day_time = date.format("dHHmm")
     else:
-        date_day_time = str(date_day_of_week) + HHmm_day_start
+        date_day_time = str(date_day_of_week) + hhmm_day_start
 
     opening_times = sorted([int(str(p["open"]["day"]) + p["open"]["time"]) for p in periods])
     closing_times = sorted([int(str(p["close"]["day"]) + p["close"]["time"]) for p in periods])
@@ -279,3 +341,4 @@ weekday_text = ['lunedì: 10:00–14:00, 15:00–19:00', 'martedì: 10:00–14:0
         return opening_hours
     else:
         return None
+    
