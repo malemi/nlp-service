@@ -177,16 +177,13 @@ class NlpRequest(BaseModel):
 
 class OpeningRequest(BaseModel):
     google_opening_hours: dict = Field(None, description="Format is google_maps_results['result']['opening_hours'] (it must contain 'periods' and 'weekday_text')")
-    datetime: str = Field(None, description="datetime string: 2022-12-31T15:55")
-    fullday: bool = Field(False, description="Check if it's open at any time (after 4am) that day")
-    daystart: str = Field("0400", description="If fullday, check after that time")
 
 @app.get("/")
 def read_root():
     return {"service": "on"}
 
 
-@app.get("/extract")
+@app.post("/extract")
 def extract_entities(request: NlpRequest = Body(...,
                                                 example={"text": "Mi chiamo Anna voglio prenotare un tavolo per due persone domani alle 7 di sera",
                                                          "language": "it",
@@ -244,22 +241,28 @@ def extract_entities(request: NlpRequest = Body(...,
         return {"score": "0", "text": result["text"]}
 
 
-@app.get("/opening")
+@app.post("/opening")
 def opening(request: OpeningRequest = Body(...,
-                                           example={
-                                               "google_opening_hours": {"periods": [{"close": {"day": 1, "time": "1400"}, "open": {"day": 1, "time": "1000"}},{"close": {"day": 1, "time": "1900"}, "open": {"day": 1, "time": "1500"}}, {"close": {"day": 2, "time": "1400"}, "open": {"day": 2, "time": "1000"}}, {"close": {"day": 2, "time": "1900"}, "open": {"day": 2, "time": "1500"}}, {"close": {"day": 3, "time": "1400"}, "open": {"day": 3, "time": "1000"}}, {"close": {"day": 3, "time": "1900"}, "open": {"day": 3, "time": "1500"}}, {"close": {"day": 4, "time": "1400"}, "open": {"day": 4, "time": "1000"}}, {"close": {"day": 4, "time": "1900"}, "open": {"day": 4, "time": "1500"}}, {"close": {"day": 5, "time": "1400"}, "open": {"day": 5, "time": "1000"}}, {"close": {"day": 5, "time": "1900"}, "open": {"day": 5, "time": "1500"}}], "weekday_text": ["lunedì: 10:00–14:00, 15:00–19:00", "martedì: 10:00–14:00, 15:00–19:00", "mercoledì: 10:00–14:00, 15:00–19:00", "giovedì: 10:00–14:00, 15:00–19:00", "venerdì: 10:00–14:00, 15:00–19:00", "sabato: Chiuso", "domenica: Chiuso"]},
-                                               "datetime": "2022-08-29T15:55",
+                                           example={"google_opening_hours": {"periods": [{"close": {"day": 1, "time": "1400"}, "open": {"day": 1, "time": "1000"}},{"close": {"day": 1, "time": "1900"}, "open": {"day": 1, "time": "1500"}}, {"close": {"day": 2, "time": "1400"}, "open": {"day": 2, "time": "1000"}}, {"close": {"day": 2, "time": "1900"}, "open": {"day": 2, "time": "1500"}}, {"close": {"day": 3, "time": "1400"}, "open": {"day": 3, "time": "1000"}}, {"close": {"day": 3, "time": "1900"}, "open": {"day": 3, "time": "1500"}}, {"close": {"day": 4, "time": "1400"}, "open": {"day": 4, "time": "1000"}}, {"close": {"day": 4, "time": "1900"}, "open": {"day": 4, "time": "1500"}}, {"close": {"day": 5, "time": "1400"}, "open": {"day": 5, "time": "1000"}}, {"close": {"day": 5, "time": "1900"}, "open": {"day": 5, "time": "1500"}}], "weekday_text": ["lunedì: 10:00–14:00, 15:00–19:00", "martedì: 10:00–14:00, 15:00–19:00", "mercoledì: 10:00–14:00, 15:00–19:00", "giovedì: 10:00–14:00, 15:00–19:00", "venerdì: 10:00–14:00, 15:00–19:00", "sabato: Chiuso", "domenica: Chiuso"]},
                                                "daystart": "0400"}
                                            ),
             humanize: bool = Query(True, description="Humanize if closed, change status and opening hours"),
-            language: str = Query(None, description="Language, for humanize."),
+            language: str = Query(None, description="Language, for humanize.", example="it"),
+            datetime: str = Query(None, description="Date and time when we want to know if it's open or closed. None means now.", example="2022-08-29T15:55"),
+            daystart: str = Query("0400", description="Until when 'tomorrow very early' is considered 'today very late'. If a club closes at 2am the humanizer will say 'Tonight at 2am' and not 'Tomorrow at 2am'."),
             auth: Token = Depends(is_authorized)):
 
     """
-    "google_opening_hours": {"periods": [{"close": {"day": 1, "time": "0030"}, "open": {"day": 0, "time": "1000"}}, {"close": {"day": 2, "time": "0030"}, "open": {"day": 1, "time": "1000"}}, {"close": {"day": 3, "time": "0030"}, "open": {"day": 2, "time": "1000"}}, {"close": {"day": 4, "time": "0030"}, "open": {"day": 3, "time": "1000"}}, {"close": {"day": 5, "time": "0030"}, "open": {"day": 4, "time": "1000"}}, {"close": {"day": 6, "time": "0030"}, "open": {"day": 5, "time": "1000"}}, {"close": {"day": 0, "time": "0030"}, "open": {"day": 6, "time": "1000"}}], "weekday_text": ["lunedì: 10:00–14:00, 15:00–19:00", "martedì: 10:00–14:00, 15:00–19:00", "mercoledì: 10:00–14:00, 15:00–19:00", "giovedì: 10:00–14:00, 15:00–19:00", "venerdì: 10:00–14:00, 15:00–19:00", "sabato: Chiuso", "domenica: Chiuso"]}
-
+    Accept the google_opening_hours dictionary, with indication of the language, and produce strings which
+    humanize the opening time
     :return:
     """
+    """
+    eg
+        "google_opening_hours": {"periods": [{"close": {"day": 1, "time": "0030"}, "open": {"day": 0, "time": "1000"}}, {"close": {"day": 2, "time": "0030"}, "open": {"day": 1, "time": "1000"}}, {"close": {"day": 3, "time": "0030"}, "open": {"day": 2, "time": "1000"}}, {"close": {"day": 4, "time": "0030"}, "open": {"day": 3, "time": "1000"}}, {"close": {"day": 5, "time": "0030"}, "open": {"day": 4, "time": "1000"}}, {"close": {"day": 6, "time": "0030"}, "open": {"day": 5, "time": "1000"}}, {"close": {"day": 0, "time": "0030"}, "open": {"day": 6, "time": "1000"}}], "weekday_text": ["lunedì: 10:00–14:00, 15:00–19:00", "martedì: 10:00–14:00, 15:00–19:00", "mercoledì: 10:00–14:00, 15:00–19:00", "giovedì: 10:00–14:00, 15:00–19:00", "venerdì: 10:00–14:00, 15:00–19:00", "sabato: Chiuso", "domenica: Chiuso"]}
+    """
+
+
     if not auth.is_valid:
         logger.error(f"Unauthorized token: {auth.key}")
         raise HTTPException(status_code=403, detail="Unauthorized")
@@ -271,8 +274,8 @@ def opening(request: OpeningRequest = Body(...,
     result = check_business_open(periods=request.google_opening_hours["periods"],
                                  language=language,
                                  humanize=humanize,
-                                 datetime_str=request.datetime,
-                                 hhmm_day_start=request.daystart
+                                 datetime_str=datetime,
+                                 hhmm_day_start=daystart
                                  )["result"]
 
     if humanize:

@@ -195,9 +195,9 @@ def check_business_open(periods: dict,
             at = ""
 
         if is_open_datetime:
-            humanized_status_datetime = humanize_arrow(date, language=language) + dictionary.translation_dict(word="we_are_open", language=language) + dictionary.translation_dict(word="we_will_close", language=language) + at + humanize_arrow(date=change_status_datetime, language=language, field=field)
+            humanized_status_datetime = humanize_arrow(date, language=language) + dictionary.translation_dict(word="we_are_open", language=language) + "," + dictionary.translation_dict(word="we_will_close", language=language) + at + humanize_arrow(date=change_status_datetime, language=language, field=field)
         else:
-            humanized_status_datetime = humanize_arrow(date, language=language) + dictionary.translation_dict(word="we_are_closed", language=language) + dictionary.translation_dict(word="we_will_open", language=language) + at + humanize_arrow(date=change_status_datetime, language=language, field=field)
+            humanized_status_datetime = humanize_arrow(date, language=language) + dictionary.translation_dict(word="we_are_closed", language=language) + "," + dictionary.translation_dict(word="we_will_open", language=language) + at + humanize_arrow(date=change_status_datetime, language=language, field=field)
 
         if is_open_day:
             humanized_status_day = humanize_arrow(date, language=language, field="date") + dictionary.translation_dict(word="we_are_open", language=language)
@@ -341,4 +341,3 @@ weekday_text = ['lunedì: 10:00–14:00, 15:00–19:00', 'martedì: 10:00–14:0
         return opening_hours
     else:
         return None
-    
