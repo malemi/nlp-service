@@ -1,7 +1,7 @@
 import json
 import logging
 from os import path
-from typing import Dict
+from typing import Dict, Optional
 import codecs
 import csv
 import io
@@ -11,6 +11,7 @@ from decouple import RepositoryIni, Config
 from fastapi import FastAPI, Body, Query, Security, HTTPException, Depends
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
+from humps.camel import case
 
 from nlp.extractor import Extractor
 from utils.humanize_arrow import check_business_open, humanize_opening_hours
@@ -135,12 +136,24 @@ def is_authorized(oauth_header: str = Security(api_key)):
     return token
 
 
+class CamelModel(BaseModel):
+    class Config:
+        alias_generator = case
+        allow_population_by_field_name = True
+
+
 class Token(BaseModel):
     key: str
     is_valid: bool
 
 
-class NlpRequest(BaseModel):
+class ResponseDict(CamelModel):
+    result: Optional[Dict]
+    text: str
+    score: str
+
+
+class NlpRequest(CamelModel):
     """
     All "time" tuples are: (start hour, start minutes, range in minutes).
     If range==0 there is no time in output.
@@ -176,7 +189,7 @@ class NlpRequest(BaseModel):
     needed_intents: list = Field(None, description="Alternative to sector. Give directly the needed intents.")
 
 
-class OpeningRequest(BaseModel):
+class OpeningRequest(CamelModel):
     periods: list = Field(None, description="Format is google_maps_results['result']['opening_hours']['periods']")
     weekday_text: list = Field(None, description="Format is google_maps_results['result']['opening_hours']['weekday_text']")
 
@@ -194,7 +207,7 @@ def extract_entities(request: NlpRequest = Body(...,
                                                          "day_start_hour": 11,
                                                          "timezone_str": "CET"
                                                          }),
-                     auth: Token = Depends(is_authorized)):
+                     auth: Token = Depends(is_authorized)) -> ResponseDict:
     """
     Extract entities. Parameters can be inserted, eg day: (11, 0, 0) means that day starts at 11am
     --ie in any sentence like "tomorrow at X", X will be considered PM if < 11:00 (first and second item
@@ -236,9 +249,9 @@ def extract_entities(request: NlpRequest = Body(...,
 
     logger.info(f"nlp result: {result}")
     if result["result"] is not None:
-        return {"score": "1", "result": result["result"], "text": result["text"]}
+        return ResponseDict(score="1", result=result["result"], text=result["text"])
     else:
-        return {"score": "0", "text": result["text"]}
+        return ResponseDict(score="0", text=result["text"])
 
 
 @app.post("/opening")
@@ -249,7 +262,7 @@ def opening(request: OpeningRequest = Body(...,
             language: str = Query(None, description="Language, for humanize.", example="it"),
             datetime: str = Query(None, description="Date and time when we want to know if it's open or closed. None means now.", example="2022-08-29T15:55"),
             daystart: str = Query("0400", description="Until when 'tomorrow very early' is considered 'today very late'. If a club closes at 2am the humanizer will say 'Tonight at 2am' and not 'Tomorrow at 2am'."),
-            auth: Token = Depends(is_authorized)) -> Dict[str, str]:
+            auth: Token = Depends(is_authorized)) -> ResponseDict:
 
     """
     Accept the google_opening_hours dictionary, with indication of the language, and produce strings which
@@ -285,7 +298,10 @@ def opening(request: OpeningRequest = Body(...,
         if hoh is not None:
             result["HUMANIZED_OPENING_HOURS"] = hoh
 
-    return result
+    if len(result) > 0:
+        return ResponseDict(score="1", result=result, text="Humanized worked")
+    else:
+        return ResponseDict(score="0", text="Humanized did not work")
 
 
 if __name__ == "__main__":

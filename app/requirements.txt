@@ -5,4 +5,5 @@ fastapi>=0.85.0
 langid>=1.1.6
 python-decouple>=3.6
 requests>=2.28.1
+humps>=0.2.2
 ipython
