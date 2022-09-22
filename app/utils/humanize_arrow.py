@@ -336,7 +336,7 @@ weekday_text = ['lunedì: 10:00–14:00, 15:00–19:00', 'martedì: 10:00–14:0
                     time_list.append(dictionary.translation_dict("from_time", language) + " " + humanize_arrow(arrow.get(dateparser.parse(f"today at {slot.split('–')[0]}")), language=language, field='time') + " " + dictionary.translation_dict("to_time", language) + " " + humanize_arrow(arrow.get(dateparser.parse(f"today at {slot.split('–')[1]}")), language=language, field='time'))
                 else:
                     time_list.append(times)
-            opening_hours += f" {dictionary.translation_dict('and', language)} ".join(time_list).strip() + ". "
+            opening_hours += f" {dictionary.translation_dict('and', language)} ".join(time_list).strip()
 
         return opening_hours
     else:

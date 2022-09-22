@@ -151,7 +151,8 @@ class NlpRequest(BaseModel):
                           example="it")
     entity_types: tuple = Field(None, description="Entities to be extracted",
                                 example=("FIRST_NAME", "FIRST_NAME_LONG_TEXT", "URGENCY", "DATETIME", "TIME"))
-    google_opening_hours: dict = Field(None, description="If provided, /extract will produce humanized variables with opening hours. Format is google_maps_results['result']['opening_hours'] (it must contain 'periods' and 'weekday_text')")
+    variables: dict = Field(None, description="Variables from the decision table",
+                            example={"HUMANIZED_OPENING_HOURS": "Siamo aperti dal lunedì al venerdì dalle 9 alle 18."})
     detect_language: bool = Field(False)
     day_start_hour: int = Field(11, description="Anything before day_start_hour:day_start_minutes is evening.")
     day_start_minutes: int = Field(0, description="Anything before day_start_hour:day_start_minutes is evening.")
@@ -187,6 +188,7 @@ def read_root():
 def extract_entities(request: NlpRequest = Body(...,
                                                 example={"text": "Mi chiamo Anna voglio prenotare un tavolo per due persone domani alle 7 di sera",
                                                          "language": "it",
+                                                         "variables": {"HUMANIZED_OPENING_HOURS": "I nostri orari sono dalle 9 alle 17, dal lunedì al venerdì."},
                                                          "entity_types": ["FIRST_NAME", "DATETIME", "TIME", "PEOPLE_NUMBER", "INTENT"],
                                                          "detect_language": False,
                                                          "day_start_minutes": 0,
@@ -230,7 +232,7 @@ def extract_entities(request: NlpRequest = Body(...,
                                         day_timerange=request.day_timerange,
                                         produce_calendar_links=request.produce_calendar_links,
                                         sector=request.sector,
-                                        google_opening_hours=request.google_opening_hours
+                                        variables=request.variables
                                         #needed_intents=requests.sector
                                         )
 

@@ -139,6 +139,7 @@ class Extractor:
     def extract_entities(self, q: str,
                          language: str,
                          entity_types: Optional[Tuple] = None,
+                         variables: Optional[dict] = None,
                          detect_language: bool = False,
                          day_start_minutes: Optional[int] = None,
                          day_start_hour: Optional[int] = None,
@@ -153,8 +154,6 @@ class Extractor:
                          timezone_str: Optional[str] = None,
                          produce_calendar_links: bool = False,
                          sector: Optional[str] = None,
-                         google_opening_hours: Optional[dict] = None,
-                         needed_intents: Optional[list] = None
                          ) -> dict[str, Optional[dict]]:
         """
 
@@ -207,7 +206,7 @@ class Extractor:
                                              language=language,
                                              allowed_intents=allowed_intents,
                                              extract_name=True,
-                                             google_opening_hours=google_opening_hours)
+                                             variables=variables)
             if extraction is not None:
                 result.update(extraction)
         if "PEOPLE_NUMBER" in entities_analyze:
@@ -526,23 +525,21 @@ class Extractor:
                        language: str,
                        allowed_intents: Optional[tuple],
                        extract_name: bool,
-                       google_opening_hours: Optional[dict]):
+                       variables: Optional[dict]):
         """
 
         :param q:
         :param language:
         :param allowed_intents:
         :param extract_name:
-        :param google_opening_hours:
+        :param variables: State's variables from the decision table for substitution (eg HUMANIZED_OPENING_HOURS)
         :return:
         """
         result = {}
+        if variables is None:
+            variables = {}
         if allowed_intents is None:
             allowed_intents = set(self.allowed_sectors_per_intent.keys())
-
-        if google_opening_hours is not None:
-            result["HUMANIZED_OPENING_HOURS"] = humanize_opening_hours(google_opening_hours["weekday_text"],
-                                                                       language=language)
 
         n_ngrams, cardinality_dict = self.extract_ngrams(q=q, language=language)
 
@@ -588,7 +585,7 @@ class Extractor:
                 # else:
                 #     intent_prob_dict = ["name_not_understood"] + [i for i in intent_prob_dict if i != "name_not_understood"]
 
-        if len(intent_prob_dict) == 0 and result.get("NAME_INDICATOR") is None and result.get("FIRST_NAME") is None and google_opening_hours is None:
+        if len(intent_prob_dict) == 0 and result.get("NAME_INDICATOR") is None and result.get("FIRST_NAME") is None:
             return None
         else:
             if len(intent_prob_dict) == 0:
@@ -598,17 +595,18 @@ class Extractor:
                 result["INTENT_INTEGRATION_MESSAGE"] = self.intent_integration_message.get(result["INTENT_1"], {}).get(language, {}).get("first", "")
                 result["INTENT_ANSWER"] = self.substitute_template_variables(
                     self.intent_answer.get(result["INTENT_1"], {}).get(language, {}).get("first", ""),
-                    result
+                    variables
                 )
 
                 if len(intent_tail) > 0:
                     result["INTENT_2"] = intent_tail[0]
-                    # Better not to have appointment_forgotten and appointment_create together.
+                    # Better not to have appointment_forgotten and appointment_create together
+                    # or "request_information" and "request_openingtime" or "request_quotation"
                     # If that's the case, no second integration
                     if result["INTENT_1"].split("_")[0] != result["INTENT_2"].split("_")[0]:
                         result["INTENT_INTEGRATION_MESSAGE"] += " " + self.intent_integration_message.get(result["INTENT_2"], {}).get(language, {}).get("second", "")
                         result["INTENT_ANSWER"] += " " + self.substitute_template_variables(self.intent_answer.get(result["INTENT_2"], {}).get(language, {}).get("second", ""),
-                        result)
+                        variables)
                 return result
 
     def _clean_phrase(self, q: str, language: str):
@@ -1412,7 +1410,7 @@ class Extractor:
 
         """
         if bool(re.search(r"[^=]}}", s)):
-            self.logger.error(f"Found template without '='. It should be {{{{NAME=}}}}")
+            self.logger.warning(f"Check all templates in {s} have an '='. It should always be {{{{NAME=}}}}")
         templates = [part.split("=")[0] for part in s.split("{{")[1:]]
         defaults = [part.split("=")[1].split('}}')[0] for part in s.split("{{")[1:]]
         for i, v in enumerate(templates):

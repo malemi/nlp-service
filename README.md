@@ -46,26 +46,13 @@ returns _Mario_ because it's closer to "speaking"
 
 ## Intent
 
-Training data are in a json file (see settings.ini). The structure is:
-```json
-{
-  "language": {
-    "intent":
-    [
-      [
-        "__sector__",
-        "example"
-      ]
-    ]     
-  }
-}
-```
+Training data are momentarily on google docs (see settings template). The algorithm computes the probability that there is an intent given the words and bigrams of the query, and the sector.
 
-The algorithm computes the probability that there is an intent given the words and bigrams of the query, and the sector.
+There are 3 "tables":
 
-If sector=`__training__`, then the example phrase does not influence the probability of an intent given a sector. 
-Therefore if we have an example like "voglio essere richiamato" for a health operator, we can insert this sentence with 
-`intent=callback` and `sector=__health__`, plus we can add "voglio essere richiamata" with the same intent and `sector=__training__`.  
+`language | sentence | intent` (at the moment there are 3 different sheets so we can use google translate)
+`intent | intent_answer | intent_integration_message`: for each intent what the assistant will answer to the caller, and how will integrate the message to the user
+`intent | allowed_sectors`: for each intent, the sectors allowed to "receive" a certain intent
 
 ## Docker:
 ```
@@ -97,9 +84,52 @@ Non trova nessun nome ma vede che c'è un indicatore:
 ```
 curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract" -H 'Content-Type: application/json'  -d '{"text": "sono il dottor alemi",  "language": "it", "entity_types": ["INTENT"], "day_start_hour": 12 , "timezone_str": "Europe/Rome", "sector": "health"}'
 
+### Intent:
+
+Usage of opening:
+
+```
+curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/opening?language=it"  -H 'Content-Type: application/json' -d '{"google_opening_hours": {"periods": [{"close": {"day": 1, "time": "0030"}, "open": {"day": 0, "time": "1000"}}, {"close": {"day": 2, "time": "0030"}, "open": {"day": 1, "time": "1000"}}, {"close": {"day": 3, "time": "0030"}, "open": {"day": 2, "time": "1000"}}, {"close": {"day": 4, "time": "0030"}, "open": {"day": 3, "time": "1000"}}, {"close": {"day": 5, "time": "0030"}, "open": {"day": 4, "time": "1000"}}, {"close": {"day": 6, "time": "0030"}, "open": {"day": 5, "time": "1000"}}, {"close": {"day": 0, "time": "0030"}, "open": {"day": 6, "time": "1000"}}], "weekday_text": ["lunedì: 10:00–14:00, 15:00–19:00", "martedì: 10:00–14:00, 15:00–19:00", "mercoledì: 10:00–14:00, 15:00–19:00", "giovedì: 10:00–14:00, 15:00–19:00", "venerdì: 10:00–14:00, 15:00–19:00", "sabato: Chiuso", "domenica: Chiuso"]}}' | json_pp
+```
+
+Result:
+
+```json
+{
+   "HUMANIZED_OPENING_HOURS" : " i nostri orari di apertura sono  lunedÃ¬, martedÃ¬, mercoledÃ¬, giovedÃ¬, venerdÃ¬ dalle  ore 10  alle  ore 14  e   dalle  ore 15  alle  ore 19. sabato, domenica Chiuso. ",
+   "OPEN_DATETIME" : "false",
+   "HUMANIZED_STATUS_DAY" : "oggi siamo aperti ",
+   "OPEN_STATUS_CHANGE_DATETIME" : "2022-09-22T10:00",
+   "HUMANIZED_STATUS_DATETIME" : "adesso siamo chiusi , apriremo  alle ore 10",
+   "OPEN_DAY" : "true"
+}
+```
+
+The variable `HUMANIZED_OPENING_HOURS` will be eventually sent to `/extract`:
+
+```
+curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract"  -H 'Content-Type: application/json' -d '{"text": "quando siete aperti",  "language": "it", "entity_types": ["INTENT"], "day_start_hour": 12 , "timezone_str": "Europe/Rome", "sector": "health", "variables": {"HUMANIZED_OPENING_HOURS": "i nostri orari di apertura sono  lunedÃ¬, martedÃ¬, mercoledÃ¬, giovedÃ¬, venerdÃ¬ dalle  ore 10  alle  ore 14  e   dalle  ore 15  alle  ore 19. sabato, domenica Chiuso"}}' | json_pp
+```
+
+Result:
+
+```json
+{
+   "score" : "1",
+   "result" : {
+      "INTENT_INTEGRATION_MESSAGE" : "ha chiamato per sapere gli orari di apertura , inoltre sembra voler informazioni sul suo appuntamento",
+      "INTENT_2" : "appointment_forgotten",
+      "INTENT_ANSWER" : ", i nostri orari di apertura sono  lunedì, martedì, mercoledì, giovedì, venerdì dalle  ore 10  alle  ore 14  e   dalle  ore 15  alle  ore 19. sabato, domenica Chiuso  , inoltre riferirò riguardo al suo appuntamento",
+      "INTENT_1" : "opening_time"
+   },
+   "text" : "Extraction of entities worked"
+}
+```
 
 
-Intent:
+
+
+
 ```bash
 curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract"  -H 'Content-Type: application/json' -d '{"text": "Buonasera mi chiamo leoni Loretta sono una vostra cliente sono in attesa di fare un impianto per per 4 molare che devo togliere però mi è saltata via una violazione da parte di quelli che devo togliere e non ho ancora l appuntamento qualcuno seri problemi di cuore all ospedale non vuole chiamare per venire a fare la terza la terza otturazione rosticciana chiedere l intervento il mio numero è 329 31 51 934 Grazie",  "language": "it", "entity_types": ["INTENT"], "day_start_hour": 12 , "timezone_str": "Europe/Rome", "sector": "health"}'
 ```
