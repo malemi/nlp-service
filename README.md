@@ -85,7 +85,7 @@ curl -X GET  "http://${HOST}:${PORT}/"
 
 Name Long Text:
 ```bash
-curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract"  -H 'Content-Type: application/json' -d '{"text": "sono pippo",  "language": "it", "entity_types": ["INTENT"], "day_start_hour": 12 , "timezone_str": "Europe/Rome", "sector": "health"}'
+curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract"  -H 'Content-Type: application/json' -d '{"text": "sono pippo e ho dolore",  "language": "it", "entity_types": ["INTENT"], "day_start_hour": 12 , "timezone_str": "Europe/Rome", "sector": "health"}'
 ```
 
 ```json

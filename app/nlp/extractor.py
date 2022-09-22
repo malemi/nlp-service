@@ -126,7 +126,7 @@ class Extractor:
         # Each intent starts with intents_sentences_baseline in the counting of sentences
         self.intents_sentences_baseline = 0
         for l in self.intent_training_data.keys():
-            self.probabilities_language_ngram_intent[l], self.ngram_tuple_intent = self._preprocess_intent_ngrams(
+            self.probabilities_language_ngram_intent[l], self.ngram_tuple_intent[l] = self._preprocess_intent_ngrams(
                 intent_sentences=self.intent_training_data[l],
                 language=l)
 
@@ -413,11 +413,11 @@ class Extractor:
             p_i = len(intent_sentences[intent]) / total_sentences
             self.logger.debug(f"P({intent}) with no text analysis: = {p_i}")
             for ngram in all_ngrams:
-                if ngram_intent_count[ngram][intent] == 0:
+                if ngram_intent_count[ngram][intent] == 0 or ngram_count.get(ngram, 0) == 0:
                     continue
                 # Don't count rare monograms
-                elif ngram_count.get(ngram, 0) <= math.sqrt(len(intent_sentences)):
-                    # self.logger.debug(f"{ngram} ({cardinality}) has count {ngram_count.get(ngram)} => P = 0.")
+                elif ngram_count[ngram] <= math.sqrt(len(intent_sentences)) and ngram.count("_") == 0:
+                    self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
                     continue
                 else:
                     # was ngrams_cardinality_intent_count[cardinality][intent], but was wrong
@@ -426,7 +426,8 @@ class Extractor:
                     computed_prob = p_ngram_i * p_i / p_ngram
                     if computed_prob > 0:
                         if computed_prob > 1:
-                            self.logger.error(f"P>1: P({intent}|{ngram}) = {p_ngram_i}*{p_i}/{p_ngram}= {computed_prob}")
+                            if computed_prob > 1.000001:
+                                self.logger.error(f"P>1: P({intent}|{ngram}) = {p_ngram_i}*{p_i}/{p_ngram}= {computed_prob}")
                             computed_prob = 1
                         probability.setdefault(ngram, {})[intent] = computed_prob
         # self.logger.debug("vvvv  probability for each ngram START")
@@ -560,15 +561,15 @@ class Extractor:
                     continue
                 if self.probabilities_language_ngram_intent.get(language, {}).get(ngram) is not None:
                     for intent, p in self.probabilities_language_ngram_intent[language][ngram].items():
+                        self.logger.debug(f"ngram: {ngram}, intent {intent}, p {p}")
                         if p > 0 and intent in allowed_intents:
-                            self.logger.debug(f"ngram: {ngram}, intent {intent}, p {p}")
                             probabilities_dict.setdefault(intent, []).append(p)
         probabilities = {}  # {intent: probability}
 
         # self.logger.debug(f"Probabilities list: {probabilities_dict}")
         for intent, pl in probabilities_dict.items():
             # self.logger.debug(f"Looking for identity for {tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))}")
-            if self.ngram_tuple_intent.get(tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))) == intent:
+            if self.ngram_tuple_intent.get(language, {}).get(tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))) == intent:
                 # self.logger.debug(f"{tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))} has identity in {intent}, boosting by 0.9")
                 pl.append(0.9)
             probabilities[intent] = 1.0 - Extractor.complementary_conjunction(pl)
@@ -618,7 +619,7 @@ class Extractor:
         for k, v in self.dictionary.phrasal_expression_replace(language).items():
             q = q.replace(k, v)
         tokens = [t for t in q.split() if t not in self.dictionary.excluded_words(language=language)]
-        self.logger.debug(f"Cleaned tokens: {tokens}")
+        # self.logger.debug(f"Cleaned tokens: {tokens}")
         tokens, n_indexes, numbers = tokens2numbers(tokens, language)
 
         return tokens, n_indexes, numbers
