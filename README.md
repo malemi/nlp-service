@@ -13,8 +13,10 @@ A service which provides NLP related tasks, available through a RESTful API.
 Run for test: 
 ```
 cd app
-uvicorn main:app --reload --port 8999 --log-level debug
+uvicorn main:app --reload --port 7999 --log-level debug
 ```
+
+Documentazione in localhost:7999/docs
 
 In a REPL (ipython), remember to set logging: `logging.getLogger().setLevel(logging.WARNING);`
 
@@ -34,12 +36,12 @@ It can be performed with `"entity_types": ["FIRST_NAME_LONG_TEXT"]` or `"entity_
 `FIRST_NAME_LONG_TEXT` extracts only names "typical" of the language (there are 4 dataset at the moment: it, en, es, fr, see below for the sources), and only if the name is close to an identifier, in the right order, e.g. 
 
 ```
-curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract" -d '{"text": "Hola Carlos, habla Ariana. Llamaba para preguntarte si recibiste mi mensaje",  "language": "es", "entity_types": ["FIRST_NAME_LONG_TEXT"], "day_start_hour": 10, "timezone_str": "Europe/Rome"}' | json_pp
+curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract"  -H 'Content-Type: application/json' -d '{"text": "Hola Carlos, habla Ariana. Llamaba para preguntarte si recibiste mi mensaje",  "language": "es", "entity_types": ["FIRST_NAME_LONG_TEXT"], "day_start_hour": 10, "timezone_str": "Europe/Rome"}' | json_pp
 ```
  returns _Ariana_ because it is soon _after_ "habla".
 
 ```
-curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract" -d '{"text": "hello John, Mario speaking",  "language": "en", "entity_types": ["FIRST_NAME_LONG_TEXT"], "day_start_hour": 10, "timezone_str": "Europe/Rome"}'
+curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract"  -H 'Content-Type: application/json' -d '{"text": "hello John, Mario speaking",  "language": "en", "entity_types": ["FIRST_NAME_LONG_TEXT"], "day_start_hour": 10, "timezone_str": "Europe/Rome"}'
 ```
 
 returns _Mario_ because it's closer to "speaking"

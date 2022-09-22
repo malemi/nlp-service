@@ -4,7 +4,6 @@ import re
 
 import dateparser
 import arrow
-import numpy as np
 from utils.w2n import tokens2numbers
 from utils.humanize_arrow import humanize_arrow, humanize_opening_hours
 import logging
@@ -115,7 +114,7 @@ class Extractor:
 
         # Computed in _preprocess_intent_ngrams: for each ngram, what's the
         # prob for each intent
-        self.probabilities_language_ngram_intent: Dict[str, Dict[str, Dict[str,float]]] = {}
+        self.probabilities_language_ngram_intent: Dict[str, Dict[str, Dict[str, float]]] = {}
         # for computing rough similarity
         self.ngram_tuple_intent = {}
         self.all_cardinalities_dict = {}
@@ -443,7 +442,7 @@ class Extractor:
         :param l:
         :return: 1 - (1 - l[0]) * (1 - l[1]) * (1 - l[2]) ...
         """
-        probabilities = np.array([], dtype=np.float32)
+        # probabilities = np.array([], dtype=np.float32)
         # Precision problems
         # for p in l:
         #     probabilities = np.append(probabilities, 1. - p)
