@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Optional, List
 import arrow
 import datetime
 from datetime import timezone
@@ -159,7 +159,7 @@ def relativize_date(date: arrow.arrow.Arrow,
     return r
 
 
-def check_business_open(periods: dict,
+def check_business_open(periods: list,
                         humanize: bool,
                         language: Optional[str] = None,
                         datetime_str: Optional[str] = None,
@@ -197,7 +197,7 @@ def check_business_open(periods: dict,
         if is_open_datetime:
             humanized_status_datetime = humanize_arrow(date, language=language) + dictionary.translation_dict(word="we_are_open", language=language) + "," + dictionary.translation_dict(word="we_will_close", language=language) + at + humanize_arrow(date=change_status_datetime, language=language, field=field)
         else:
-            humanized_status_datetime = humanize_arrow(date, language=language) + dictionary.translation_dict(word="we_are_closed", language=language) + "," + dictionary.translation_dict(word="we_will_open", language=language) + at + humanize_arrow(date=change_status_datetime, language=language, field=field)
+            humanized_status_datetime = humanize_arrow(date, language=language) + dictionary.translation_dict(word="we_are_closed", language=language) + "," + dictionary.translation_dict(word="we_will_open", language=language) + at + humanize_arrow(date=change_status_datetime, language=language, field=field, round_to_minutes=0)
 
         if is_open_day:
             humanized_status_day = humanize_arrow(date, language=language, field="date") + dictionary.translation_dict(word="we_are_open", language=language)
@@ -219,7 +219,7 @@ def check_business_open(periods: dict,
 
     return {"result": result}
 
-def google_business_open(periods: dict,
+def google_business_open(periods: list,
                          date: Optional[arrow.arrow.Arrow] = None,
                          full_day: bool = False,
                          hhmm_day_start ="0400"):
@@ -311,7 +311,7 @@ google_maps_results = gmaps.place(place_id='ChIJaa0ThCHEhkcRI1IK3ek_ePw', langua
             else:
                 return is_open, status_change_datetime  # this day is closed but opens at status
 
-def humanize_opening_hours(weekday_text: str, language: str):
+def humanize_opening_hours(weekday_text: List[str], language: str):
     """
 weekday_text = ['lunedì: 10:00–14:00, 15:00–19:00', 'martedì: 10:00–14:00, 15:00–19:00',
  'mercoledì: 10:00–14:00, 15:00–19:00', 'giovedì: 10:00–14:00, 15:00–19:00', 'venerdì: 10:00–14:00, 15:00–19:00', 'sabato: Chiuso', 'domenica: Chiuso']
@@ -336,8 +336,8 @@ weekday_text = ['lunedì: 10:00–14:00, 15:00–19:00', 'martedì: 10:00–14:0
                     time_list.append(dictionary.translation_dict("from_time", language) + " " + humanize_arrow(arrow.get(dateparser.parse(f"today at {slot.split('–')[0]}")), language=language, field='time') + " " + dictionary.translation_dict("to_time", language) + " " + humanize_arrow(arrow.get(dateparser.parse(f"today at {slot.split('–')[1]}")), language=language, field='time'))
                 else:
                     time_list.append(times)
-            opening_hours += f" {dictionary.translation_dict('and', language)} ".join(time_list).strip()
+            opening_hours += f" {dictionary.translation_dict('and', language)} ".join(time_list).strip() + ". "
 
-        return opening_hours
+        return opening_hours.strip(". ")
     else:
         return None
