@@ -203,9 +203,10 @@ def extract_entities(request: NlpRequest = Body(...,
                                                 example={"text": "Mi chiamo Anna voglio prenotare un tavolo per due persone domani alle 7 di sera",
                                                          "language": "it",
                                                          "variables": {"HUMANIZED_OPENING_HOURS": "I nostri orari sono dalle 9 alle 17, dal lunedì al venerdì."},
-                                                         "entity_types": ["FIRST_NAME", "DATETIME", "TIME", "PEOPLE_NUMBER", "INTENT"],
-                                                         "day_start_hour": 11,
-                                                         "timezone_str": "CET"
+                                                         "entityTypes": ["FIRST_NAME", "DATETIME", "TIME", "PEOPLE_NUMBER", "INTENT"],
+                                                         "dayStartHour": 11,
+                                                         "timezoneStr": "CET",
+                                                         "sector": "health"
                                                          }),
                      auth: Token = Depends(is_authorized)) -> ResponseDict:
     """
@@ -256,7 +257,7 @@ def extract_entities(request: NlpRequest = Body(...,
 
 @app.post("/opening")
 def opening(request: OpeningRequest = Body(...,
-                                           example={"periods": [{"close": {"day": 1, "time": "1400"}, "open": {"day": 1, "time": "1000"}},{"close": {"day": 1, "time": "1900"}, "open": {"day": 1, "time": "1500"}}, {"close": {"day": 2, "time": "1400"}, "open": {"day": 2, "time": "1000"}}, {"close": {"day": 2, "time": "1900"}, "open": {"day": 2, "time": "1500"}}, {"close": {"day": 3, "time": "1400"}, "open": {"day": 3, "time": "1000"}}, {"close": {"day": 3, "time": "1900"}, "open": {"day": 3, "time": "1500"}}, {"close": {"day": 4, "time": "1400"}, "open": {"day": 4, "time": "1000"}}, {"close": {"day": 4, "time": "1900"}, "open": {"day": 4, "time": "1500"}}, {"close": {"day": 5, "time": "1400"}, "open": {"day": 5, "time": "1000"}}, {"close": {"day": 5, "time": "1900"}, "open": {"day": 5, "time": "1500"}}], "weekday_text": ["lunedì: 10:00–14:00, 15:00–19:00", "martedì: 10:00–14:00, 15:00–19:00", "mercoledì: 10:00–14:00, 15:00–19:00", "giovedì: 10:00–14:00, 15:00–19:00", "venerdì: 10:00–14:00, 15:00–19:00", "sabato: Chiuso", "domenica: Chiuso"]}
+                                           example={"periods": [{"close": {"day": 1, "time": "1400"}, "open": {"day": 1, "time": "1000"}},{"close": {"day": 1, "time": "1900"}, "open": {"day": 1, "time": "1500"}}, {"close": {"day": 2, "time": "1400"}, "open": {"day": 2, "time": "1000"}}, {"close": {"day": 2, "time": "1900"}, "open": {"day": 2, "time": "1500"}}, {"close": {"day": 3, "time": "1400"}, "open": {"day": 3, "time": "1000"}}, {"close": {"day": 3, "time": "1900"}, "open": {"day": 3, "time": "1500"}}, {"close": {"day": 4, "time": "1400"}, "open": {"day": 4, "time": "1000"}}, {"close": {"day": 4, "time": "1900"}, "open": {"day": 4, "time": "1500"}}, {"close": {"day": 5, "time": "1400"}, "open": {"day": 5, "time": "1000"}}, {"close": {"day": 5, "time": "1900"}, "open": {"day": 5, "time": "1500"}}], "weekdayText": ["lunedì: 10:00–14:00, 15:00–19:00", "martedì: 10:00–14:00, 15:00–19:00", "mercoledì: 10:00–14:00, 15:00–19:00", "giovedì: 10:00–14:00, 15:00–19:00", "venerdì: 10:00–14:00, 15:00–19:00", "sabato: Chiuso", "domenica: Chiuso"]}
                                            ),
             humanize: bool = Query(True, description="Humanize if closed, change status and opening hours"),
             language: str = Query(None, description="Language, for humanize.", example="it"),

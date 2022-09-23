@@ -358,7 +358,7 @@ class Extractor:
         """
         self.logger.debug(f"_preprocess_intent_ngrams called for {language}.")
         self.logger.debug(f"Found the following INTENTS: {intent_sentences.keys()}.")
-
+        self.logger.debug(f"Found the following allowed sectors: {self.allowed_sectors_per_intent.keys()}")
         probability: Dict[str, Dict[str, float]] = {}
         ngram_tuple_intent: Dict[Tuple, str] = {}
 
@@ -371,7 +371,7 @@ class Extractor:
 
         for intent in intent_sentences.keys():
             if intent not in self.allowed_sectors_per_intent.keys():
-                self.logger.error(f"Training not allowed intent: {intent}, skipping.")
+                self.logger.error(f"!!!!!!!!!!!!!!!!!!!!  Not allowed intent: {intent}, skipping.")
                 continue
             for sentence in intent_sentences[intent]:
                 # print(f"intent {intent}, sentence '{sentence}'")
@@ -415,7 +415,7 @@ class Extractor:
                     continue
                 # Don't count rare monograms
                 elif ngram_count[ngram] <= math.sqrt(len(intent_sentences)) and ngram.count("_") == 0:
-                    self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
+                    # self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
                     continue
                 else:
                     # was ngrams_cardinality_intent_count[cardinality][intent], but was wrong
@@ -552,10 +552,13 @@ class Extractor:
         for n, ngrams in n_ngrams.items():
             for ngram in ngrams:
                 if self.all_cardinalities_dict.get(ngram) is None:
+                    print(f">>>> {ngram} gives None")
                     continue
                 if self.all_cardinalities_dict.get(ngram) < self.min_ngrams:
+                    print(f">>>> {ngram} has cardinality {self.all_cardinalities_dict.get(ngram)}, excluded ")
                     continue
                 if self.probabilities_language_ngram_intent.get(language, {}).get(ngram) is not None:
+                    print(f">>>> {ngram} searched in probabilities_language_ngram_intent")
                     for intent, p in self.probabilities_language_ngram_intent[language][ngram].items():
                         self.logger.debug(f"ngram: {ngram}, intent {intent}, p {p}")
                         if p > 0 and intent in allowed_intents:
@@ -566,7 +569,7 @@ class Extractor:
         for intent, pl in probabilities_dict.items():
             # self.logger.debug(f"Looking for identity for {tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))}")
             if self.ngram_tuple_intent.get(language, {}).get(tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))) == intent:
-                # self.logger.debug(f"{tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))} has identity in {intent}, boosting by 0.9")
+                self.logger.debug(f"{tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))} has identity in {intent}, boosting by 0.9")
                 pl.append(0.9)
             probabilities[intent] = 1.0 - Extractor.complementary_conjunction(pl)
         self.logger.debug(f"Probabilities: {probabilities}, threshold: {self.probability_threshold}")

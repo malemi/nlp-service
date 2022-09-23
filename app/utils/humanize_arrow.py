@@ -167,8 +167,10 @@ def check_business_open(periods: list,
                         ):
 
     if datetime_str is None:
+        is_now = True
         date = arrow.now()
     else:
+        is_now = False
         date = arrow.get(datetime_str)
     dictionary = Dictionary()
 
@@ -195,7 +197,11 @@ def check_business_open(periods: list,
             at = ""
 
         if is_open_datetime:
-            humanized_status_datetime = humanize_arrow(date, language=language) + dictionary.translation_dict(word="we_are_open", language=language) + "," + dictionary.translation_dict(word="we_will_close", language=language) + at + humanize_arrow(date=change_status_datetime, language=language, field=field)
+            if is_now:
+                no_one_can_answer = dictionary.translation_dict(word="no_one_can_answer", language=language) + ", "
+            else:
+                no_one_can_answer = ""
+            humanized_status_datetime = humanize_arrow(date, language=language) + dictionary.translation_dict(word="we_are_open", language=language) + "," + no_one_can_answer + dictionary.translation_dict(word="we_will_close", language=language) + at + humanize_arrow(date=change_status_datetime, language=language, field=field)
         else:
             humanized_status_datetime = humanize_arrow(date, language=language) + dictionary.translation_dict(word="we_are_closed", language=language) + "," + dictionary.translation_dict(word="we_will_open", language=language) + at + humanize_arrow(date=change_status_datetime, language=language, field=field, round_to_minutes=0)
 

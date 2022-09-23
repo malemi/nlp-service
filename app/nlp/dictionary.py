@@ -504,7 +504,8 @@ class Dictionary:
                    "we_are_open": " we are open ",
                    "we_are_closed": " we are closed ",
                    "we_will_open": " we will open ",
-                   "we_will_close": " we will close "
+                   "we_will_close": " we will close ",
+                   "no_one_can_answer": " but unfortunately no one can answer "
                    },
             "it": {"today": " oggi ", "tomorrow": " domani ", "at": " alle ", "now": " ora ", "from_time": " dalle ", "to_time": " alle ",
                    "and": " e ",
@@ -512,21 +513,24 @@ class Dictionary:
                    "we_are_open": " siamo aperti ",
                    "we_are_closed": " siamo chiusi ",
                    "we_will_open": " apriremo ",
-                   "we_will_close": " chiuderemo "},
+                   "we_will_close": " chiuderemo ",
+                   "no_one_can_answer": " ma purtroppo nessuno può rispondere "},
             "es": {"today": " hoy ", "tomorrow": " mañana ", "at": " a las ", "now": " ahora ", "from_time": " desde las ", "to_time": " hasta las ",
                    "and": " y ",
                    "our_opening_hours_are": " nuestro horario de apertura es ",
                    "we_are_open": " estamos abiertos ",
                    "we_are_closed": " estamos serrados ",
                    "we_will_open": " vamos abrir ",
-                   "we_will_close": " vamos serrar "},
+                   "we_will_close": " vamos serrar ",
+                   "no_one_can_answer": " pero desafortunadamente nadie puede contestar "},
             "fr": {"today": " aujourd'hui ", "tomorrow": " demain ", "at": " a ", "now": " maintenant ", "from_time": " depuis ", "to_time": " jusq'a ",
                    "and": " et ",
                    "our_opening_hours_are": " nos heures d'ouverture sont ",
                    "we_are_open": " nous son ouvert ",
                    "we_are_closed": " nous son fermée ",
                    "we_will_open": " nous ouvriron ",
-                   "we_will_close": " nous fermeron "}
+                   "we_will_close": " nous fermeron ",
+                   "no_one_can_answer": " mais malheureusement personne ne peut répondre "}
         }
         return v[language].get(word, word.replace("_", " "))
 
