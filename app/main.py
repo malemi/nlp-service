@@ -234,9 +234,10 @@ def extract_entities(request: NlpRequest = Body(...,
     else:
         entity_types = tuple(request.entity_types)
 
+    language = request.language[:2]
     result = extractor.extract_entities(q=request.text,
                                         timezone_str=request.timezone_str,
-                                        language=request.language,
+                                        language=language,
                                         entity_types=entity_types,
                                         detect_language=request.detect_language,
                                         day_start_hour=request.day_start_hour,
@@ -281,7 +282,8 @@ def opening(request: OpeningRequest = Body(...,
         logger.error(f"Unauthorized token: {auth.key}")
         raise HTTPException(status_code=403, detail="Unauthorized")
     logger.info(f"request: {request}")
-
+    language = language[:2]
+    
     if humanize and language is None:
         logger.error("/opening: humanize needs a language")
         raise HTTPException(status_code=400, detail="Humanize needs a language")
