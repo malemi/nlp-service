@@ -874,7 +874,6 @@ class Extractor:
         # When start looking for time information? If we know nothing, we start from
         # beginning. Then if we find dates etc we put this int forward
 
-
         # Let's see if there are "altroieri", "ieri" etc.
         # If so just set the day.
         if extract_date and extracted_day is None:
@@ -1048,7 +1047,7 @@ class Extractor:
         #       extracted_time = 1 return just the time
         #
         # self.logger.debug(f">>>>>>>>>  Timing 50 {(arrow.now() - start_function).microseconds}")
-        # return extracted_day, extracted_time, time_range
+        return extracted_day, extracted_time, time_range
 
     def datetime_result(self,
                         q: str,
