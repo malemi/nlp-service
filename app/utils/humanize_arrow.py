@@ -285,8 +285,8 @@ google_maps_results = gmaps.place(place_id='ChIJaa0ThCHEhkcRI1IK3ek_ePw', langua
     else:
         date_day_time = str(date_day_of_week) + hhmm_day_start
 
-    opening_times = sorted([int(str(p["open"]["day"]) + p["open"]["time"]) for p in periods])
-    closing_times = sorted([int(str(p["close"]["day"]) + p["close"]["time"]) for p in periods])
+    opening_times = sorted([int(str(p["open"]["day"]) + p["open"]["time"].replace(":", "")) for p in periods])
+    closing_times = sorted([int(str(p["close"]["day"]) + p["close"]["time"].replace(":", "")) for p in periods])
     # is_open at day 0, 00:00:
     is_open = closing_times[0] < opening_times[0]
     status_change_time = sorted(opening_times + closing_times)

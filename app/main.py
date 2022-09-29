@@ -283,6 +283,7 @@ def opening(request: OpeningRequest = Body(...,
     logger.info(f"request: {request}")
 
     if humanize and language is None:
+        logger.error("/opening: humanize needs a language")
         raise HTTPException(status_code=400, detail="Humanize needs a language")
 
     if request.periods is not None:
