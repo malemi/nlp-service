@@ -758,7 +758,8 @@ class Extractor:
         "dopodomani sera alle 7 e un quarto     ->  2020-05-21 19:15, 30 minutes
 
         """
-        self.logger.info(f"Called extract_datetime with query '{q}' ")
+        self.logger.info(f"Called extract_datetime with query '{q}'")
+        start_function = arrow.now()
         day = (day_start_hour, day_start_minutes, day_timerange)
 
         extracted_day: Optional[arrow.arrow.Arrow] = None
@@ -848,6 +849,8 @@ class Extractor:
                                                              language=language
                                                              )
 
+        # self.logger.debug(f">>>>>>>>>  Timing 10 {(arrow.now() - start_function).microseconds}")
+        # start_function = arrow.now()
         # Might be "in two hours", which parse understands. "In two days" is dealt later
 
         if len(numbers) > 0 and time_indicator_position > -1 and (future_indicator_position > -1 or past_indicator_position > -1):
@@ -901,7 +904,8 @@ class Extractor:
                                     extracted_day = Extractor.arrow_get(parsed_date[0], timezone_str)
                                     fix_past_future = True
                                     self.logger.debug(f"EXTRACTED DAY: Found through number and month {extracted_day}")
-
+        # self.logger.debug(f">>>>>>>>>  Timing 20 {(arrow.now() - start_function).microseconds}")
+        # start_function = arrow.now()
         # look for weekday
         # "martedi prossimo / passato" or "next tuesday" are not understood by parse,
         # They are always in the past
@@ -936,6 +940,8 @@ class Extractor:
             if extracted_day is not None:
                 fix_past_future = True
 
+        # self.logger.debug(f">>>>>>>>>  Timing 30 {(arrow.now() - start_function).microseconds}")
+        # start_function = arrow.now()
         self.logger.debug(f"weekday_position: {weekday_position}, past_adverb_position: {past_adverb_position}, "
                       f"this_week_adverb_position: {this_week_adverb_position}, next_week_adverb_position: {next_week_adverb_position},"
                       f"month_position: {month_position}")
@@ -975,6 +981,8 @@ class Extractor:
                     else:
                         extracted_day = extracted_day.shift(weeks=1)
 
+        # self.logger.debug(f">>>>>>>>>  Timing 40 {(arrow.now() - start_function).microseconds}")
+        # start_function = arrow.now()
         if extract_date:
             self.logger.debug(f"extracted_day: {extracted_day}, time_indicator_position: {time_indicator_position}, time_separators: {time_separators}")
 
@@ -988,6 +996,8 @@ class Extractor:
             self.logger.debug(f"max_date_term_position: {max_date_term_position}")
         else:
             max_date_term_position = 0
+        # self.logger.debug(f">>>>>>>>>  Timing 41 {(arrow.now() - start_function).microseconds}")
+        # start_function = arrow.now()
 
         # let's look for the first "alle"/"at" etc after date terms
         if len(time_separators) > 0:
@@ -1005,6 +1015,8 @@ class Extractor:
                 time_start_position = max_date_term_position + 1
             else:
                 time_start_position = 0
+        # self.logger.debug(f">>>>>>>>>  Timing 42 {(arrow.now() - start_function).microseconds}")
+        # start_function = arrow.now()
 
         self.logger.debug(f"\n\nTime analysis starts at index: {time_start_position} of {tokens} ({time_separator_position})")
         time_query = ' '.join(tokens[time_start_position:])
@@ -1035,8 +1047,8 @@ class Extractor:
         #       extracted_time = 0 return 0
         #       extracted_time = 1 return just the time
         #
-
-        return extracted_day, extracted_time, time_range
+        # self.logger.debug(f">>>>>>>>>  Timing 50 {(arrow.now() - start_function).microseconds}")
+        # return extracted_day, extracted_time, time_range
 
     def datetime_result(self,
                         q: str,
@@ -1256,6 +1268,9 @@ class Extractor:
         :return:
         """
         self.logger.debug(f"CALLING extract_hours_minutes '{q}', timezone: {timezone_str}, am/pm: {am_pm}, language {language}")
+        # start_function = arrow.now()
+        # self.logger.debug(f"!!!!!!!!!!!  Timing 10 {(arrow.now() - start_function).microseconds}")
+
         hour: int = -1
         minute: int = -1
 
@@ -1344,6 +1359,9 @@ class Extractor:
         elif len(numbers) > 3:
             logging.warning(f"Extractor.extract_hours_minutes: len(numbers)={len(numbers)}, too many.")
 
+        # self.logger.debug(f"!!!!!!!!!!!  Timing 20 {(arrow.now() - start_function).microseconds}")
+        # start_function = arrow.now()
+
         # self.logger.debug(f"hour: {hour}, min: {minute}, AM/PM: '{am_pm}'")
         if hour > -1 and minute > -1:
             if len(am_pm) == 0:
@@ -1357,15 +1375,29 @@ class Extractor:
                 if 13 <= hour <= 24 and am_pm == 'PM':
                     am_pm = ''
 
+        # self.logger.debug(f"!!!!!!!!!!!  Timing 21 {(arrow.now() - start_function).microseconds}")
+        # start_function = arrow.now()
+
         # Compute the time
-        extracted_time = dateparser.parse(f"{hour:02d}:{minute:02d}{am_pm}",
-                                          settings={'RETURN_AS_TIMEZONE_AWARE': True,
-                                                    'TIMEZONE': timezone_str})
+        if hour >= 0 and minute >= 0:
+            extracted_time = dateparser.parse(f"{hour:02d}:{minute:02d}{am_pm}",
+                                              settings={'RETURN_AS_TIMEZONE_AWARE': True,
+                                                        'TIMEZONE': timezone_str})
+        else:
+            extracted_time = None
+
+        # self.logger.debug(f"!!!!!!!!!!!  Timing 21.1 {(arrow.now() - start_function).microseconds}")
+        # start_function = arrow.now()
+
+
         if extracted_time is not None:
             return Extractor.arrow_get(extracted_time), exact_time_timerange
 
         else:  # No numbers or no time separator, e.g. "oggi pomeriggio alle... boh", "un tavolo per 7 domani", "domani"
             self.logger.info(f"Extractor.extract_hours_minutes: numbers did not work on {q}, try time setters like 'now'. ")
+            # self.logger.debug(f"!!!!!!!!!!!  Timing 22 {(arrow.now() - start_function).microseconds}")
+            # start_function = arrow.now()
+
             time_setters = self.dictionary.time_setters(language=language,
                                                         morning=morning,
                                                         lunch=lunch,
@@ -1374,11 +1406,18 @@ class Extractor:
                                                         night=night,
                                                         exact_time_timerange=exact_time_timerange,
                                                         timezone_str=timezone_str)
+            # self.logger.debug(f"!!!!!!!!!!!  Timing 23 {(arrow.now() - start_function).microseconds}")
+            # start_function = arrow.now()
 
             # substitute e.g. "now" with the real time
             hour, minute, time_range = self._extract_time_setters(tokens, time_setters)
+            # self.logger.debug(f"!!!!!!!!!!!  Timing 24 {(arrow.now() - start_function).microseconds}")
+            # start_function = arrow.now()
+
             self.logger.debug(f"Extractor.extract_hours_minutes: after _extract_time_setters: {hour:02d}:{minute:02d}{am_pm}, \
                             time_range={time_range}")
+        # self.logger.debug(f"!!!!!!!!!!!  Timing 30 {(arrow.now() - start_function).microseconds}")
+        # start_function = arrow.now()
 
         self.logger.debug(f"Extractor.extract_hours_minutes: Hour and minute in the end: {hour}, {minute}")
         if hour == -1:
@@ -1398,6 +1437,10 @@ class Extractor:
             extracted_time = None
         self.logger.debug(f"Extractor.extract_hours_minutes: extracted_time = {extracted_time}, \
                         hour={hour}, minute={minute}, time_range={time_range}")
+
+        # self.logger.debug(f"!!!!!!!!!!!  Timing 40 {(arrow.now() - start_function).microseconds}")
+        # start_function = arrow.now()
+
         if extracted_time is not None:
             return Extractor.arrow_get(extracted_time), time_range
         else:
