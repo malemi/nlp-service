@@ -552,13 +552,13 @@ class Extractor:
         for n, ngrams in n_ngrams.items():
             for ngram in ngrams:
                 if self.all_cardinalities_dict.get(ngram) is None:
-                    print(f">>>> {ngram} gives None")
+                    # print(f">>>> {ngram} gives None")
                     continue
                 if self.all_cardinalities_dict.get(ngram) < self.min_ngrams:
-                    print(f">>>> {ngram} has cardinality {self.all_cardinalities_dict.get(ngram)}, excluded ")
+                    # print(f">>>> {ngram} has cardinality {self.all_cardinalities_dict.get(ngram)}, excluded ")
                     continue
                 if self.probabilities_language_ngram_intent.get(language, {}).get(ngram) is not None:
-                    print(f">>>> {ngram} searched in probabilities_language_ngram_intent")
+                    # print(f">>>> {ngram} searched in probabilities_language_ngram_intent")
                     for intent, p in self.probabilities_language_ngram_intent[language][ngram].items():
                         self.logger.debug(f"ngram: {ngram}, intent {intent}, p {p}")
                         if p > 0 and intent in allowed_intents:
