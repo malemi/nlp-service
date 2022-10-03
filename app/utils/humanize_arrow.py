@@ -161,6 +161,7 @@ def relativize_date(date: arrow.arrow.Arrow,
 
 def check_business_open(periods: list,
                         humanize: bool,
+                        timezone: str,
                         language: Optional[str] = None,
                         datetime_str: Optional[str] = None,
                         hhmm_day_start="0400"
@@ -168,7 +169,7 @@ def check_business_open(periods: list,
 
     if datetime_str is None:
         is_now = True
-        date = arrow.now()
+        date = arrow.now(timezone)
     else:
         is_now = False
         date = arrow.get(datetime_str)
@@ -176,6 +177,7 @@ def check_business_open(periods: list,
 
     is_open_datetime, change_status_datetime = google_business_open(
         periods=periods,
+        timezone=timezone,
         date=date,
         full_day=False,
         hhmm_day_start=hhmm_day_start
@@ -183,6 +185,7 @@ def check_business_open(periods: list,
 
     is_open_day, change_status_day = google_business_open(
         periods=periods,
+        timezone=timezone,
         date=date,
         full_day=True,
         hhmm_day_start=hhmm_day_start
@@ -226,6 +229,7 @@ def check_business_open(periods: list,
     return {"result": result}
 
 def google_business_open(periods: list,
+                         timezone: str,
                          date: Optional[arrow.arrow.Arrow] = None,
                          full_day: bool = False,
                          hhmm_day_start ="0400"):
@@ -275,7 +279,7 @@ google_maps_results = gmaps.place(place_id='ChIJaa0ThCHEhkcRI1IK3ek_ePw', langua
     :return bool(is open at date), datetime of next status change
     """
     if date is None:
-        date = arrow.now()
+        date = arrow.now(timezone)
     else:
         date = date
 
@@ -344,6 +348,6 @@ weekday_text = ['lunedì: 10:00–14:00, 15:00–19:00', 'martedì: 10:00–14:0
                     time_list.append(times)
             opening_hours += f" {dictionary.translation_dict('and', language)} ".join(time_list).strip() + ". "
 
-        return opening_hours.strip(". ")
+        return opening_hours.strip(". ") + ", "
     else:
         return None
