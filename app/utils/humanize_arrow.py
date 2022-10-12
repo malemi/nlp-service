@@ -1,4 +1,4 @@
-from typing import Optional, List
+from typing import Optional, List, Tuple
 import arrow
 import datetime
 from datetime import timezone
@@ -165,8 +165,18 @@ def check_business_open(periods: list,
                         language: Optional[str] = None,
                         datetime_str: Optional[str] = None,
                         hhmm_day_start="0400"
-                        ):
+                        )-> Optional[Dictionary]:
+    """
 
+
+    :param periods:
+    :param humanize:
+    :param timezone:
+    :param language:
+    :param datetime_str:
+    :param hhmm_day_start:
+    :return:
+    """
     if datetime_str is None:
         is_now = True
         date = arrow.now(timezone)
@@ -191,7 +201,10 @@ def check_business_open(periods: list,
         hhmm_day_start=hhmm_day_start
     )
 
-    if humanize:
+    if is_open_day is None:  # No idea if it's open or close
+        return None
+
+    if humanize and change_status_datetime is not None:
         if change_status_datetime.format("YYYY-MM-DD") == date.format("YYYY-MM-DD"):
             field = "time"
             at = dictionary.translation_dict(word="at", language=language)
@@ -221,10 +234,15 @@ def check_business_open(periods: list,
                   }
 
     else:
-        result = {"OPEN_DATETIME": str(is_open_datetime).lower(),
-                  "OPEN_STATUS_CHANGE_DATETIME": change_status_datetime.format("YYYY-MM-DDTHH:mm"),
-                  "OPEN_DAY": str(is_open_day).lower()
-                  }
+        if change_status_datetime is not None:
+            result = {"OPEN_DATETIME": str(is_open_datetime).lower(),
+                      "OPEN_STATUS_CHANGE_DATETIME": change_status_datetime.format("YYYY-MM-DDTHH:mm"),
+                      "OPEN_DAY": str(is_open_day).lower()
+                      }
+        else:
+            result = {"OPEN_DATETIME": str(is_open_datetime).lower(),
+                      "OPEN_DAY": str(is_open_day).lower()
+                      }
 
     return {"result": result}
 
@@ -232,12 +250,14 @@ def google_business_open(periods: list,
                          timezone: str,
                          date: Optional[arrow.arrow.Arrow] = None,
                          full_day: bool = False,
-                         hhmm_day_start ="0400"):
+                         hhmm_day_start ="0400") -> Tuple[Optional[bool], Optional[arrow.arrow.Arrow]]:
     """
     Computes if it's open or closed at given date (now if date=None), and when it will
     change status after the given date.
 
     periods is smt like:
+
+    24/7: [{'open': {'day': 0, 'time': '0000'}}]
 
     [{"close": {"day": 0, "time": "1500"}, "open": {"day": 0, "time": "1300"}},
      {"close": {"day": 1, "time": "0000"}, "open": {"day": 0, "time": "1900"}},
@@ -270,13 +290,15 @@ def google_business_open(periods: list,
 
     Birrificio Italiano: ChIJlQACitvGhkcR8CeI7dZrbdA
     Galleria (chiude dopo 00:00): ChIJjcBseK7GhkcRHlZ7PBALSOU
+    Lo zio, aperto 24/7: ChIJZ8yG1lILGhMRASub_umey4E
     3.0: ChIJawuuYiXpf0cRu8UH0NQwRo8
     Trippa: ChIJaa0ThCHEhkcRI1IK3ek_ePw
 import googlemaps
 gmaps = googlemaps.Client(key='AIzaSyDXW-x1m1W9C-peAj1RES0u-6cjF6MdZmY')
 google_maps_results = gmaps.place(place_id='ChIJaa0ThCHEhkcRI1IK3ek_ePw', language='it')
 
-    :return bool(is open at date), datetime of next status change
+    if returns None it does not know and shuts up, but assumes it's open
+    :return bool(is open at date), optional(arrow of next status change)
     """
     if date is None:
         date = arrow.now(timezone)
@@ -289,8 +311,21 @@ google_maps_results = gmaps.place(place_id='ChIJaa0ThCHEhkcRI1IK3ek_ePw', langua
     else:
         date_day_time = str(date_day_of_week) + hhmm_day_start
 
-    opening_times = sorted([int(str(p["open"]["day"]) + p["open"]["time"].replace(":", "")) for p in periods])
-    closing_times = sorted([int(str(p["close"]["day"]) + p["close"]["time"].replace(":", "")) for p in periods])
+    if len(periods) == 0:
+        return None, None
+
+    try:
+        opening_times = sorted([int(str(p["open"]["day"]) + p["open"]["time"].replace(":", "")) for p in periods])
+    except:
+        # It should never happen, but Google gives nothing for sure
+        return None, None
+
+    try:
+        closing_times = sorted([int(str(p["close"]["day"]) + p["close"]["time"].replace(":", "")) for p in periods])
+    except KeyError:
+        # Business open 24/7 have one open and no close
+        return True, None
+
     # is_open at day 0, 00:00:
     is_open = closing_times[0] < opening_times[0]
     status_change_time = sorted(opening_times + closing_times)
@@ -323,13 +358,14 @@ google_maps_results = gmaps.place(place_id='ChIJaa0ThCHEhkcRI1IK3ek_ePw', langua
 
 def humanize_opening_hours(weekday_text: List[str], language: str):
     """
-weekday_text = ['lunedì: 10:00–14:00, 15:00–19:00', 'martedì: 10:00–14:00, 15:00–19:00',
- 'mercoledì: 10:00–14:00, 15:00–19:00', 'giovedì: 10:00–14:00, 15:00–19:00', 'venerdì: 10:00–14:00, 15:00–19:00', 'sabato: Chiuso', 'domenica: Chiuso']
+weekday_text = ["lunedì: 10:00–14:00, 15:00–19:00", "martedì: 10:00–14:00, 15:00–19:00",
+ "mercoledì: 10:00–14:00, 15:00–19:00", "giovedì: 10:00–14:00, 15:00–19:00", "venerdì: 10:00–14:00, 15:00–19:00", "sabato: Chiuso", "domenica: Chiuso"]
 
-    :param weekday_text:
-    :param language:
-    :return:
+weekday_text= ["lunedì: Aperto 24 ore su 24", "martedì: Aperto 24 ore su 24", "mercoledì: Aperto 24 ore su 24", "giovedì: Aperto 24 ore su 24", "venerdì: Aperto 24 ore su 24", "sabato: Aperto 24 ore su 24", "domenica: Aperto 24 ore su 24"]
+
     """
+    if len(weekday_text) == 0:
+        return None
     dictionary = Dictionary()
 
     h = OrderedDict()

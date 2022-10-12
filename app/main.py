@@ -289,25 +289,29 @@ def opening(request: OpeningRequest = Body(...,
         logger.error("/opening: humanize needs a language")
         raise HTTPException(status_code=400, detail="Humanize needs a language")
 
-    if request.periods is not None:
-        result = check_business_open(periods=request.periods,
-                                     language=language,
-                                     humanize=humanize,
-                                     timezone=timezoneStr,
-                                     datetime_str=datetime,
-                                     hhmm_day_start=daystart
-                                     )["result"]
+    if request.periods is not None and len(request.periods) > 0:
+        biz_open = check_business_open(periods=request.periods,
+                                       language=language,
+                                       humanize=humanize,
+                                       timezone=timezoneStr,
+                                       datetime_str=datetime,
+                                       hhmm_day_start=daystart
+                                       )
+        if biz_open is None:
+            return ResponseDict(score="0", text="Could not understand if open or closed")
+        else:
+            result = biz_open["result"]
 
-    if humanize and request.weekday_text is not None:
+    if humanize and request.weekday_text is not None and len(request.weekday_text) > 0:
         hoh = humanize_opening_hours(weekday_text=request.weekday_text,
                                      language=language)
         if hoh is not None:
             result["HUMANIZED_OPENING_HOURS"] = hoh
 
     if len(result) > 0:
-        return ResponseDict(score="1", result=result, text="Humanized worked")
+        return ResponseDict(score="1", result=result, text="Open time analysis worked")
     else:
-        return ResponseDict(score="0", text="Humanized did not work")
+        return ResponseDict(score="0", text="Open time analysis did not work")
 
 
 if __name__ == "__main__":

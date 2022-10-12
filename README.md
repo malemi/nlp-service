@@ -86,8 +86,6 @@ Non trova nessun nome ma vede che c'è un indicatore:
 ```
 curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract" -H 'Content-Type: application/json'  -d '{"text": "sono il dottor alemi",  "language": "it", "entity_types": ["INTENT"], "day_start_hour": 12 , "timezone_str": "Europe/Rome", "sector": "health"}'
 
-### Intent:
-
 Usage of opening:
 
 ```
@@ -107,7 +105,27 @@ Result:
 }
 ```
 
-The variable `HUMANIZED_OPENING_HOURS` will be eventually sent to `/extract`:
+Business open 24/7:
+
+```
+curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/opening?language=it&datetime=2022-09-24T15:55"  -H 'Content-Type: application/json' -d '{"periods":  [{"open": {"day": 0, "time": "0000"}}], "weekday_text": ["lunedì: Aperto 24 ore su 24", "martedì: Aperto 24 ore su 24", "mercoledì: Aperto 24 ore su 24", "giovedì: Aperto 24 ore su 24", "venerdì: Aperto 24 ore su 24", "sabato: Aperto 24 ore su 24", "domenica: Aperto 24 ore su 24"]  }'
+```
+
+```json
+{
+   "score" : "1",
+   "text" : "Humanized worked",
+   "result" : {
+      "OPEN_DATETIME" : "true",
+      "HUMANIZED_OPENING_HOURS" : "i nostri orari di apertura sono  lunedÃ¬, martedÃ¬, mercoledÃ¬, giovedÃ¬, venerdÃ¬, sabato, domenica Aperto 24 ore su 24, ",
+      "OPEN_DAY" : "true"
+   }
+}
+```
+
+The variable `HUMANIZED_OPENING_HOURS` will be eventually sent to `/extract`, see below.
+
+### Intent:
 
 ```
 curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract"  -H 'Content-Type: application/json' -d '{"text": "quando siete aperti",  "language": "it", "entity_types": ["INTENT"], "day_start_hour": 12 , "timezone_str": "Europe/Rome", "sector": "health", "variables": {"HUMANIZED_OPENING_HOURS": "i nostri orari di apertura sono  lunedÃ¬, martedÃ¬, mercoledÃ¬, giovedÃ¬, venerdÃ¬ dalle  ore 10  alle  ore 14  e   dalle  ore 15  alle  ore 19. sabato, domenica Chiuso"}}' | json_pp
