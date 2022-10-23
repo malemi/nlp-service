@@ -282,7 +282,8 @@ def opening(request: OpeningRequest = Body(...,
     if not auth.is_valid:
         logger.error(f"Unauthorized token: {auth.key}")
         raise HTTPException(status_code=403, detail="Unauthorized")
-    logger.info(f"request: {request}")
+    logger.debug(f"request: {request}")
+    logger.debug(f"humanize: {humanize}, timezoneStr: {timezoneStr}, language: {language}, daystart: {daystart} ")
     language = language[:2]
 
     if humanize and language is None:
@@ -294,6 +295,7 @@ def opening(request: OpeningRequest = Body(...,
                                        language=language,
                                        humanize=humanize,
                                        timezone=timezoneStr,
+                                       logger=logger,
                                        datetime_str=datetime,
                                        hhmm_day_start=daystart
                                        )

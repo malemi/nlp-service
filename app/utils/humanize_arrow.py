@@ -5,6 +5,7 @@ from datetime import timezone
 from nlp.dictionary import Dictionary
 import dateparser
 from collections import OrderedDict
+import logging
 
 # Last modified 19.08.2022
 
@@ -162,10 +163,11 @@ def relativize_date(date: arrow.arrow.Arrow,
 def check_business_open(periods: list,
                         humanize: bool,
                         timezone: str,
+                        logger: logging.Logger,
                         language: Optional[str] = None,
                         datetime_str: Optional[str] = None,
                         hhmm_day_start="0400"
-                        )-> Optional[Dictionary]:
+                        ) -> Optional[dict]:
     """
 
 
@@ -184,10 +186,12 @@ def check_business_open(periods: list,
         is_now = False
         date = arrow.get(datetime_str)
     dictionary = Dictionary()
+    logger.debug(f"check_business_open. Checking opening for date {date}")
 
     is_open_datetime, change_status_datetime = google_business_open(
         periods=periods,
         timezone=timezone,
+        logger=logger,
         date=date,
         full_day=False,
         hhmm_day_start=hhmm_day_start
@@ -196,6 +200,7 @@ def check_business_open(periods: list,
     is_open_day, change_status_day = google_business_open(
         periods=periods,
         timezone=timezone,
+        logger=logger,
         date=date,
         full_day=True,
         hhmm_day_start=hhmm_day_start
@@ -248,6 +253,7 @@ def check_business_open(periods: list,
 
 def google_business_open(periods: list,
                          timezone: str,
+                         logger: logging.Logger,
                          date: Optional[arrow.arrow.Arrow] = None,
                          full_day: bool = False,
                          hhmm_day_start ="0400") -> Tuple[Optional[bool], Optional[arrow.arrow.Arrow]]:
@@ -305,11 +311,15 @@ google_maps_results = gmaps.place(place_id='ChIJaa0ThCHEhkcRI1IK3ek_ePw', langua
     else:
         date = date
 
-    date_day_of_week = date.format("d")
+    # Google has Sunday = 0 while format("d") has Monday = 1 and Sunday = 7
+    def get_google_day_week(dt) -> str:
+        return str(int(date.format("d")) % 7)
+
+    date_day_of_week = get_google_day_week(date)
     if not full_day:
-        date_day_time = date.format("dHHmm")
+        date_day_time = date_day_of_week + date.format("HHmm")
     else:
-        date_day_time = str(date_day_of_week) + hhmm_day_start
+        date_day_time = date_day_of_week + hhmm_day_start
 
     if len(periods) == 0:
         return None, None
@@ -351,7 +361,7 @@ google_maps_results = gmaps.place(place_id='ChIJaa0ThCHEhkcRI1IK3ek_ePw', langua
         if is_open:  # if it's open at 4am...
             return is_open, status_change_datetime
         else:
-            if status_change_datetime.format("d") == date_day_of_week:
+            if get_google_day_week(status_change_datetime) == date_day_of_week:
                 return not is_open, status_change_datetime  # this day is open and opens at status
             else:
                 return is_open, status_change_datetime  # this day is closed but opens at status
