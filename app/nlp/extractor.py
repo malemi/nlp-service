@@ -378,8 +378,10 @@ class Extractor:
                 total_sentences += 1
 
                 n_ngrams, cardinality_dict = self.extract_ngrams(q=sentence,
-                                                                 language=language)
-
+                                                                 language=language,
+                                                                 training=True)
+                if len(n_ngrams) == 0:
+                    continue
                 ### Identity ###
                 # produce a dict with key=monograms tuple, value=intent,
                 # so we can look for it when the q arrives
@@ -387,15 +389,14 @@ class Extractor:
                 self.all_cardinalities_dict.update(cardinality_dict)
 
                 for cardinality, ngrams in n_ngrams.items():
-                    if cardinality <= self.max_ngrams:
-                        for ngram in ngrams:
-                            # if ngram == 'nome':
-                            # print(f">>>>>> {cardinality}, {ngram}, {intent}")
-                            all_ngrams.add(ngram)
-                            ngram_count[ngram] += 1
-                            ngrams_cardinality_count[cardinality] += 1
-                            ngram_intent_count.setdefault(ngram, defaultdict(int))[intent] += 1
-                            ngrams_cardinality_intent_count[cardinality][intent] += 1
+                    for ngram in ngrams:
+                        # if ngram == 'nome':
+                        # print(f">>>>>> {cardinality}, {ngram}, {intent}")
+                        all_ngrams.add(ngram)
+                        ngram_count[ngram] += 1
+                        ngrams_cardinality_count[cardinality] += 1
+                        ngram_intent_count.setdefault(ngram, defaultdict(int))[intent] += 1
+                        ngrams_cardinality_intent_count[cardinality][intent] += 1
             # self.logger.debug(f"Total training sentences: {total_sentences}")
             # self.logger.debug(f"Number of ngrams: {len(all_ngrams)}")
             # self.logger.debug(f"Count of 'nome': {ngram_count['tuo_nome']}")
@@ -415,6 +416,14 @@ class Extractor:
                     continue
                 # Don't count rare monograms
                 elif ngram_count[ngram] <= math.sqrt(len(intent_sentences)) and ngram.count("_") == 0:
+                    # self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
+                    continue
+                # Don't count rare 2-grams
+                elif ngram_count[ngram] <= 2 and ngram.count("_") == 1:
+                    # self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
+                    continue
+                # Don't count n-grams appearing just once
+                elif ngram_count[ngram] < 2:
                     # self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
                     continue
                 else:
@@ -456,7 +465,8 @@ class Extractor:
             return Extractor.complementary_conjunction(l[1:]) * (1. - l[0])
 
     def extract_ngrams(self, q: str,
-                       language: str) -> tuple[dict[[int, str], list[str]], dict[str, int]]:
+                       language: str,
+                       training: bool) -> tuple[dict[[int, str], list[str]], dict[str, int]]:
         """
         Returns n_grams from 1 to max_ngrams.
 
@@ -497,8 +507,9 @@ class Extractor:
         cardinality_dict = {}
 
         for i, t in enumerate(tokens):
-            n_ngrams.setdefault(t.count('_') + 1, []).append(t)
-            cardinality_dict[t] = t.count('_') + 1
+            #n_ngrams.setdefault(t.count('_') + 1, []).append(t)
+            #cardinality_dict[t] = t.count('_') + 1
+            ngrams.append(t)
             for ng in range(2, self.max_ngrams + 1):
                 if i < len(tokens) - ng + 1:
                     seed = t
@@ -515,8 +526,10 @@ class Extractor:
 
         for ngram in ngrams:
             cardinality = ngram.count('_') + 1
-            n_ngrams.setdefault(cardinality, []).append(ngram)
-            cardinality_dict[ngram] = cardinality
+            if (cardinality >= self.min_ngrams and cardinality <= self.max_ngrams) or ngram[0] == '*' or training is False:
+                ngram = ngram.replace('*', '')
+                n_ngrams.setdefault(cardinality, []).append(ngram)
+                cardinality_dict[ngram] = cardinality
         # print(f"{q} {n_ngrams}, {cardinality_dict}")
         return n_ngrams, cardinality_dict
 
@@ -540,7 +553,7 @@ class Extractor:
         if allowed_intents is None:
             allowed_intents = set(self.allowed_sectors_per_intent.keys())
 
-        n_ngrams, cardinality_dict = self.extract_ngrams(q=q, language=language)
+        n_ngrams, cardinality_dict = self.extract_ngrams(q=q, language=language, training=False)
 
         self.logger.debug(f"extract_intent: n_ngrams: {n_ngrams} for {language}.")
         # When we encounter a positive in the n-grams set this increases
@@ -554,9 +567,10 @@ class Extractor:
                 if self.all_cardinalities_dict.get(ngram) is None:
                     # print(f">>>> {ngram} gives None")
                     continue
-                if self.all_cardinalities_dict.get(ngram) < self.min_ngrams:
-                    # print(f">>>> {ngram} has cardinality {self.all_cardinalities_dict.get(ngram)}, excluded ")
-                    continue
+                # MARIO controllare. in realta' posso volere dei monogrammi per es, ma decide il trainin
+                # if self.all_cardinalities_dict.get(ngram) < self.min_ngrams:
+                #     # print(f">>>> {ngram} has cardinality {self.all_cardinalities_dict.get(ngram)}, excluded ")
+                #     continue
                 if self.probabilities_language_ngram_intent.get(language, {}).get(ngram) is not None:
                     # print(f">>>> {ngram} searched in probabilities_language_ngram_intent")
                     for intent, p in self.probabilities_language_ngram_intent[language][ngram].items():
