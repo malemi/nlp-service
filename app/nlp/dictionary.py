@@ -489,7 +489,7 @@ class Dictionary:
         return d[language]
 
     def excluded_words(self, language: str):
-        d = {"it": {"l", "il", "lo", "la", "i", "gli", "le", "un", "uno", "una", "buongiorno", "buonasera", "grazie"},
+        d = {"it": {"l", "il", "lo", "la", "i", "gli", "le", "un", "uno", "una", "buongiorno", "buonasera", "grazie", "c"},
              "en": {"a", "the", "certain"},
              "fr": {"le", "un", "une"},
              "es": {"el", "la", "un"}
