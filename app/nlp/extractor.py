@@ -364,7 +364,6 @@ class Extractor:
 
         ngram_count = defaultdict(int)   # {ngram: count}
         ngrams_cardinality_count = defaultdict(int)     # {cardinality: total n-grams for each cardinality}
-        ngrams_cardinality_intent_count = dict([(c, defaultdict(int)) for c in range(1, self.max_ngrams + 1)])  # {cardinality: {intent: count}}
         ngram_intent_count: Dict[str, defaultdict] = {}  # {ngram: {intent: count}}
         total_sentences: int = 0
         all_ngrams = set()
@@ -396,14 +395,6 @@ class Extractor:
                         ngram_count[ngram] += 1
                         ngrams_cardinality_count[cardinality] += 1
                         ngram_intent_count.setdefault(ngram, defaultdict(int))[intent] += 1
-                        ngrams_cardinality_intent_count[cardinality][intent] += 1
-            # self.logger.debug(f"Total training sentences: {total_sentences}")
-            # self.logger.debug(f"Number of ngrams: {len(all_ngrams)}")
-            # self.logger.debug(f"Count of 'nome': {ngram_count['tuo_nome']}")
-            # for cardinality in range(1, self.max_ngrams + 1):
-            #     self.logger.debug(f"ngrams_cardinality_count[{cardinality}]: {ngrams_cardinality_count[cardinality]}")
-            #     self.logger.debug(f"ngrams_cardinality_intent_count[{cardinality}]['your_name']: {ngrams_cardinality_intent_count[cardinality]['your_name']}")
-            # self.logger.debug(f"ngram_intent_count['tuo_nome']['your_name']: {ngram_intent_count['tuo_nome']['your_name']}")
 
         for intent in intent_sentences.keys():
             if intent not in self.allowed_sectors_per_intent.keys():
@@ -427,7 +418,6 @@ class Extractor:
                     # self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
                     continue
                 else:
-                    # was ngrams_cardinality_intent_count[cardinality][intent], but was wrong
                     p_ngram_i = ngram_intent_count[ngram][intent] / len(intent_sentences[intent])
                     p_ngram = ngram_count[ngram] / total_sentences
                     computed_prob = p_ngram_i * p_i / p_ngram
@@ -503,7 +493,7 @@ class Extractor:
             elif nt in self.dictionary.months(language):
                 nt = 'MMM'
             tokens.append(nt)
-
+        tot_keywords = q.count('*')
         cardinality_dict = {}
 
         for i, t in enumerate(tokens):
@@ -513,8 +503,13 @@ class Extractor:
             for ng in range(2, self.max_ngrams + 1):
                 if i < len(tokens) - ng + 1:
                     seed = t
+                    seed2 = t
                     for l in range(1, ng):
                         seed += "_" + tokens[i+l]
+                        # create bigrans with i and i+2:
+                        # if training only for *token, otherwise always
+                        if ((seed2[0] == '*' and t[0] == '8') or training == False) and i+l+1 < len(tokens):
+                            seed2 += "_" + tokens[i+l+1]
                     ngrams.append(seed)
 
         # produce 3-grams with wildcard in the middle, i.e. "pippo loves pluto" => pippo_xxx_pluto
@@ -527,9 +522,11 @@ class Extractor:
         for ngram in ngrams:
             cardinality = ngram.count('_') + 1
             if (cardinality >= self.min_ngrams and cardinality <= self.max_ngrams) or ngram[0] == '*' or training is False:
-                ngram = ngram.replace('*', '')
-                n_ngrams.setdefault(cardinality, []).append(ngram)
-                cardinality_dict[ngram] = cardinality
+                # If there is more than 1 keyword only record 2-grams with keywords, not monograms
+                if ngram.count('*') >= tot_keywords:
+                    ngram = ngram.replace('*', '')
+                    n_ngrams.setdefault(cardinality, []).append(ngram)
+                    cardinality_dict[ngram] = cardinality
         # print(f"{q} {n_ngrams}, {cardinality_dict}")
         return n_ngrams, cardinality_dict
 

@@ -50,6 +50,10 @@ returns _Mario_ because it's closer to "speaking"
 
 Training data are momentarily on google docs (see settings template). The algorithm computes the probability that there is an intent given the words and bigrams of the query, and the sector.
 
+Note: training sentences are broken so to produce n_grams. The min and cardinality of the n_gram is set in the .ini file.
+
+Exception: if you tag an n-gram with a *, e.g.  "*richiamami" it is used for training even if is below/above min/max cardinality
+
 There are 3 "tables":
 
 `language | sentence | intent` (at the moment there are 3 different sheets so we can use google translate)
