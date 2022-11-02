@@ -472,6 +472,17 @@ class Extractor:
 
         "mi_chiamo ada"
 
+        Keywords:
+        "*volevo domani *appuntamento"" produces con min_ngrams=2 ['volevo_domani', 'domani_appuntamento', 'volevo_appuntamento']
+        "volevo domani *appuntamento"" produces con min_ngrams=2 ['volevo_domani', 'domani_appuntamento', 'appuntamento']
+
+        Short sentences:
+        Training:
+        "%pronto" produces  ['%pronto']
+        "%buongiorno a lei" produces ["%buongiorno a lei"]
+        No training:
+        "non sono pronto" produces [non_sono sono_pronto %non sono pronto%]
+
         :param q: "conferma quando_era"
         :param language: language for excluding certain words
         :return:  {1: ['conferma'], 2: ['quando_era'], 3: ['conferma_quando_era', 'conferma_xxx_era']},
@@ -496,21 +507,27 @@ class Extractor:
         tot_keywords = q.count('*')
         cardinality_dict = {}
 
-        for i, t in enumerate(tokens):
-            #n_ngrams.setdefault(t.count('_') + 1, []).append(t)
-            #cardinality_dict[t] = t.count('_') + 1
-            ngrams.append(t)
-            for ng in range(2, self.max_ngrams + 1):
-                if i < len(tokens) - ng + 1:
-                    seed = t
-                    seed2 = t
-                    for l in range(1, ng):
-                        seed += "_" + tokens[i+l]
-                        # create bigrans with i and i+2:
-                        # if training only for *token, otherwise always
-                        if ((seed2[0] == '*' and t[0] == '8') or training == False) and i+l+1 < len(tokens):
-                            seed2 += "_" + tokens[i+l+1]
-                    ngrams.append(seed)
+        if training and q[0] == '%':
+            # If a training sentence begins with %, take just the sentence
+            ngrams.append(' '.join(tokens).strip())
+        else:
+            # Otherwise both the sentence and all ngrams
+            ngrams.append('%' + ' '.join(tokens).strip())
+            for i, t in enumerate(tokens):
+                #n_ngrams.setdefault(t.count('_') + 1, []).append(t)
+                #cardinality_dict[t] = t.count('_') + 1
+                ngrams.append(t)
+                for ng in range(2, self.max_ngrams + 1):
+                    if i < len(tokens) - ng + 1:
+                        seed = t
+                        seed2 = t
+                        for l in range(1, ng):
+                            seed += "_" + tokens[i+l]
+                            # create bigrans with i and i+2:
+                            # if training only for *token, otherwise always
+                            if ((seed2[0] == '*' and t[0] == '8') or training == False) and i+l+1 < len(tokens):
+                                seed2 += "_" + tokens[i+l+1]
+                        ngrams.append(seed)
 
         # produce 3-grams with wildcard in the middle, i.e. "pippo loves pluto" => pippo_xxx_pluto
         ngrams_copy = ngrams.copy()
@@ -521,7 +538,7 @@ class Extractor:
 
         for ngram in ngrams:
             cardinality = ngram.count('_') + 1
-            if (cardinality >= self.min_ngrams and cardinality <= self.max_ngrams) or ngram[0] == '*' or training is False:
+            if (cardinality >= self.min_ngrams and cardinality <= self.max_ngrams) or ngram[0] == '*' or ngram[0] == '%' or training is False:
                 # If there is more than 1 keyword only record 2-grams with keywords, not monograms
                 if ngram.count('*') >= tot_keywords:
                     ngram = ngram.replace('*', '')
@@ -585,7 +602,8 @@ class Extractor:
             probabilities[intent] = 1.0 - Extractor.complementary_conjunction(pl)
         self.logger.debug(f"Probabilities: {probabilities}, threshold: {self.probability_threshold}")
 
-        intent_prob_dict = {k: v for k, v in sorted(probabilities.items(), key=lambda item: item[1], reverse=True) if v > self.probability_threshold}
+        # v > max([float(p) for p in probabilities.values()])/2. because if an intent's prob is very high, the other intent is most probably a false negative unless it has high prob too
+        intent_prob_dict = {k: v for k, v in sorted(probabilities.items(), key=lambda item: item[1], reverse=True) if v > self.probability_threshold and v > max([float(p) for p in probabilities.values()])/2.}
 
         if extract_name:
             name_result = self.extract_first_name(q=q, language=language, use_indicator=True)

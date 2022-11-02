@@ -450,46 +450,9 @@ class Dictionary:
         }
         return d[language]
 
-    def greetings_answers(self, language: str):
-        d = {
-            "it": {
-                "ciao_assistente": "grazie per il saluto, ciao anche a lei",
-                "grazie_assistente": "grazie a lei per la cortesia",
-                "buona_pasqua": "buona pasqua anche a lei",
-                "la_ringrazio": "grazie a lei",
-                "ti_ringrazio": "grazie a lei",
-                "grazie_mille": "grazie a lei per aver chiamato",
-                "grazie":  "grazie a lei",
-                "ci sentiamo": "a presto allora",
-                "ci sentiremo": "a risentirci allora",
-                "ci aggiorniamo": "a presto",
-                "arrivederci": "arrivederci anche a lei",
-                "arrivederla": "arrivederla a presto",
-                "alla_prossima": "alla prossima allora",
-                "a_prossima": "alla prossima allora",
-                "a_presto": "certo, speriamo a presto",
-                "ciao": "un caro saluto",
-                "buongiorno": "buongiorno anche a lei",
-                "buon_appetito": "riferirò, con la precauzione che lappetito vien mangiando",
-                "buona_cena": "buon appetito anche a lei",
-                "buon_pranzo": "un augurio di un buon pranzo anche a lei",
-                "buona_giornata": "buona giornata anche a lei",
-                "buona_serata": "buona serata anche a lei",
-                "buonanotte": "buona notte anche a lei",
-                "bacio": "riferirò con piacere",
-                "bacione": "riferirò con piacere",
-                "abbraccio": "riferirò con piacere",
-                "a_più_tardi": "a più tardi allora",
-                "a domani": "a domani allora"
-            },
-            "en": {
-                "goodnight": "goodnight to you too"
-            }
-        }
-        return d[language]
 
     def excluded_words(self, language: str):
-        d = {"it": {"l", "il", "lo", "la", "i", "gli", "le", "un", "uno", "una", "buongiorno", "buonasera", "grazie", "c"},
+        d = {"it": {"l", "il", "lo", "la", "i", "gli", "le", "un", "uno", "una", "c"},
              "en": {"a", "the", "certain"},
              "fr": {"le", "un", "une"},
              "es": {"el", "la", "un"}
