@@ -117,7 +117,6 @@ class Extractor:
         self.probabilities_language_ngram_intent: Dict[str, Dict[str, Dict[str, float]]] = {}
         # for computing rough similarity
         self.ngram_tuple_intent = {}
-        self.all_cardinalities_dict = {}
         self.min_ngrams = min_ngrams
         self.max_ngrams = max_ngrams
         self.probability_threshold = probability_threshold
@@ -385,7 +384,6 @@ class Extractor:
                 # produce a dict with key=monograms tuple, value=intent,
                 # so we can look for it when the q arrives
                 ngram_tuple_intent[tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))] = intent
-                self.all_cardinalities_dict.update(cardinality_dict)
 
                 for cardinality, ngrams in n_ngrams.items():
                     for ngram in ngrams:
@@ -405,16 +403,16 @@ class Extractor:
             for ngram in all_ngrams:
                 if ngram_intent_count[ngram][intent] == 0 or ngram_count.get(ngram, 0) == 0:
                     continue
-                # Don't count rare monograms
-                elif ngram_count[ngram] <= math.sqrt(len(intent_sentences)) and ngram.count("_") == 0:
+                # Don't count rare monograms unless they are sentences starting with %
+                elif ngram_count[ngram] <= math.sqrt(len(intent_sentences)) and ngram.count("_") == 0 and ngram[0] != '%':
                     # self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
                     continue
                 # Don't count rare 2-grams
-                elif ngram_count[ngram] <= 2 and ngram.count("_") == 1:
+                elif ngram_count[ngram] <= 2 and ngram.count("_") == 1 and ngram[0] != '%':
                     # self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
                     continue
                 # Don't count n-grams appearing just once
-                elif ngram_count[ngram] < 2:
+                elif ngram_count[ngram] < 2 and ngram[0] != '%':
                     # self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
                     continue
                 else:
@@ -580,13 +578,6 @@ class Extractor:
 
         for n, ngrams in n_ngrams.items():
             for ngram in ngrams:
-                if self.all_cardinalities_dict.get(ngram) is None:
-                    # print(f">>>> {ngram} gives None")
-                    continue
-                # MARIO controllare. in realta' posso volere dei monogrammi per es, ma decide il trainin
-                # if self.all_cardinalities_dict.get(ngram) < self.min_ngrams:
-                #     # print(f">>>> {ngram} has cardinality {self.all_cardinalities_dict.get(ngram)}, excluded ")
-                #     continue
                 if self.probabilities_language_ngram_intent.get(language, {}).get(ngram) is not None:
                     # print(f">>>> {ngram} searched in probabilities_language_ngram_intent")
                     for intent, p in self.probabilities_language_ngram_intent[language][ngram].items():
@@ -598,9 +589,9 @@ class Extractor:
         # self.logger.debug(f"Probabilities list: {probabilities_dict}")
         for intent, pl in probabilities_dict.items():
             # self.logger.debug(f"Looking for identity for {tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))}")
-            if self.ngram_tuple_intent.get(language, {}).get(tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))) == intent:
-                self.logger.debug(f"{tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))} has identity in {intent}, boosting by 0.9")
-                pl.append(0.9)
+            # if self.ngram_tuple_intent.get(language, {}).get(tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))) == intent:
+            #     self.logger.debug(f"{tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))} has identity in {intent}, boosting by 0.9")
+            #     pl.append(0.9)
             probabilities[intent] = 1.0 - Extractor.complementary_conjunction(pl)
         self.logger.debug(f"Probabilities: {probabilities}, threshold: {self.probability_threshold}")
 
@@ -641,6 +632,7 @@ class Extractor:
                         result["INTENT_INTEGRATION_MESSAGE"] += " " + self.intent_integration_message.get(result["INTENT_2"], {}).get(language, {}).get("second", "")
                         result["INTENT_ANSWER"] += " " + self.substitute_template_variables(self.intent_answer.get(result["INTENT_2"], {}).get(language, {}).get("second", ""),
                         variables)
+                        result["INTENT_ANSWER_BOOL"] = "true"
                 return result
 
     def _clean_phrase(self, q: str, language: str):
