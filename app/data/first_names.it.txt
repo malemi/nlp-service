@@ -63,7 +63,6 @@ Addario
 Addiego
 Addolorata
 Addolorato
-Addolorazione
 Addonizio
 Adea
 Adela
@@ -550,8 +549,6 @@ Amerindo
 Amerino
 Amerio
 Amero
-Amica
-Amico
 Amilcara
 Amilcare
 Amina
@@ -1709,12 +1706,6 @@ Concezio
 Concezione
 Conchita
 Concita
-Consalva
-Consalvo
-Consiglia
-Consiglio
-Consilia
-Consilio
 Consola
 Consolata
 Consolato
@@ -1755,11 +1746,6 @@ Corrado
 Corsina
 Corsino
 Cortese
-Cortesia
-Cortesina
-Cortina
-Cortino
-Cosetta
 Cosima
 Cosimina
 Cosimino
@@ -6329,7 +6315,6 @@ Opimio
 Oppilio
 Oprandina
 Oprando
-Ora
 Oralda
 Oraldo
 Orana
@@ -7225,8 +7210,6 @@ Raule
 Raulino
 Raulo
 Ravaldo
-Ravenna
-Re
 Rea
 Realda
 Realdina

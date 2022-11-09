@@ -7491,10 +7491,6 @@ amiaha
 amias
 amiaya
 amiayah
-amica
-amice
-amichai
-amicia
 amick
 amicon
 amid
@@ -30736,9 +30732,6 @@ consalvo
 consandra
 consepcion
 consetta
-consiglia
-consiglio
-consilia
 consolacin
 consolación
 consolata
@@ -116448,7 +116441,6 @@ opsincs
 optimus
 oquendo
 oquinn
-ora
 orabel
 orabell
 orabella
@@ -116477,7 +116469,6 @@ orane
 orangie
 orania
 orantes
-oras
 orasio
 oratiu
 orazia
@@ -124736,8 +124727,6 @@ raida
 raúl
 raşit
 rbecca
-rchel
-re-gabriel
 rea
 reace
 reachel

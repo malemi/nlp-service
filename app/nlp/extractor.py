@@ -10,7 +10,7 @@ import logging
 from nlp.dictionary import Dictionary
 from langid.langid import LanguageIdentifier, model
 from typing import Optional, Tuple, List, Dict
-from collections import defaultdict
+from collections import defaultdict, OrderedDict
 
 
 class Extractor:
@@ -503,6 +503,8 @@ class Extractor:
                 nt = 'DDD'
             elif nt in self.dictionary.months(language):
                 nt = 'MMM'
+            elif nt in self.first_names_lang.get(language, []):
+                nt = 'NNN'
             tokens.append(nt)
         tot_keywords = q.count('*')
         cardinality_dict = {}
@@ -529,12 +531,12 @@ class Extractor:
                                 seed2 += "_" + tokens[i+l+1]
                         ngrams.append(seed)
 
-        # produce 3-grams with wildcard in the middle, i.e. "pippo loves pluto" => pippo_xxx_pluto
+        # produce 2-grams skipping the middle gram of a 3-gram. "pippo loves pluto" => pippo_pluto
         ngrams_copy = ngrams.copy()
         for ngram in ngrams_copy:
             if ngram.count('_') == 2:
                 monos = ngram.split("_")
-                ngrams.append(monos[0] + "_xxx_" + monos[2])
+                ngrams.append(monos[0] + "_" + monos[2])
 
         for ngram in ngrams:
             cardinality = ngram.count('_') + 1
@@ -612,10 +614,11 @@ class Extractor:
                     result["NAME_INDICATOR"] = name_result["NAME_INDICATOR"]
                 if name_result.get("FIRST_NAME") is not None:
                     result["FIRST_NAME"] = name_result["FIRST_NAME"]
-                    intent_prob_dict["name_understood"] = 0.9
+                    intent_prob_dict["name_understood"] = 1.0
                 # else:
                 #     intent_prob_dict = ["name_not_understood"] + [i for i in intent_prob_dict if i != "name_not_understood"]
 
+        intent_prob_dict = OrderedDict({k: v for k, v in sorted(intent_prob_dict.items(), reverse=True, key=lambda item: item[1])})
         if len(intent_prob_dict) == 0 and result.get("NAME_INDICATOR") is None and result.get("FIRST_NAME") is None:
             return None
         else:
@@ -667,7 +670,9 @@ class Extractor:
         self.logger.info(f"Called extract_first_name with query '{q}', language: {language}, use_indicator: {use_indicator}")
         language = language[:2].lower()
         tokens, n_indexes, numbers = self._clean_phrase(q=q, language=language)
-        token2index = dict((p, i) for i, p in enumerate(tokens))
+        token2indexes = {}
+        for i, p in enumerate(tokens):
+            token2indexes.setdefault(p, []).append(i)
 
         if not use_indicator:
             names = [w for w in tokens if w in self.first_names_all]
@@ -681,36 +686,39 @@ class Extractor:
             first_name = None
             name_indicator = False
             for indicator, name_position in self.dictionary.first_name_indicators(language).items():
-                if token2index.get(indicator) is not None:
-                    self.logger.debug(f"Found indicator: {indicator}")
+                if first_name is not None:
+                    break
+                if token2indexes.get(indicator) is not None:
+                    # self.logger.debug(f"Found indicator: {indicator}")
                     name_indicator = True
-                    distance_name_indicator = {}
-                    for name in names:
-                        if name_position > 0 and token2index.get(name) > token2index.get(indicator):
-                            if token2index.get(name) - token2index.get(indicator) <= name_position:
-                                distance_name_indicator[abs(token2index.get(name) - token2index.get(indicator))] = name
-                            else:
-                                continue
-                        elif name_position < 0 and token2index.get(name) < token2index.get(indicator):
-                            if token2index.get(indicator) - token2index.get(name) >= name_position:
-                                distance_name_indicator[abs(token2index.get(name) - token2index.get(indicator))] = name
-                            else:
-                                continue
-                        else:
-                            continue
-                    try:
-                        first_name = distance_name_indicator[min(distance_name_indicator.keys())]
-                        break
-                    except ValueError:
-                        # ValueError: min() arg is an empty sequence
-                        first_name = None
 
-            if first_name is None and name_indicator:
-                return {"NAME_INDICATOR": "true"}
-            elif first_name is not None and name_indicator:
-                return {"FIRST_NAME": first_name.capitalize(), "NAME_INDICATOR": "true"}
-            else:
-                return None
+                    for name in names:
+                        if first_name is not None:
+                            break
+                        for indicator_index in token2indexes[indicator]:
+                            if first_name is not None:
+                                break
+                            for name_index in token2indexes[name]:
+                                if name_position > 0 and name_index > indicator_index:
+                                    if name_index - indicator_index <= name_position:
+                                        first_name = name
+                                        break
+                                    else:
+                                        continue
+
+                                elif name_position < 0 and name_index < indicator_index:
+                                    if indicator_index - name_index >= name_position:
+                                        first_name = name
+                                        break
+                                    else:
+                                        continue
+
+        if first_name is None and name_indicator:
+            return {"NAME_INDICATOR": "true"}
+        elif first_name is not None and name_indicator:
+            return {"FIRST_NAME": first_name.capitalize(), "NAME_INDICATOR": "true"}
+        else:
+            return None
 
     def _substitute_day_setters_dateparser(self, tokens: List,
                                            token2index: dict,
