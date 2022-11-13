@@ -10,7 +10,7 @@ import logging
 from nlp.dictionary import Dictionary
 from langid.langid import LanguageIdentifier, model
 from typing import Optional, Tuple, List, Dict
-from collections import defaultdict
+from collections import defaultdict, OrderedDict
 
 
 class Extractor:
@@ -117,7 +117,6 @@ class Extractor:
         self.probabilities_language_ngram_intent: Dict[str, Dict[str, Dict[str, float]]] = {}
         # for computing rough similarity
         self.ngram_tuple_intent = {}
-        self.all_cardinalities_dict = {}
         self.min_ngrams = min_ngrams
         self.max_ngrams = max_ngrams
         self.probability_threshold = probability_threshold
@@ -385,7 +384,6 @@ class Extractor:
                 # produce a dict with key=monograms tuple, value=intent,
                 # so we can look for it when the q arrives
                 ngram_tuple_intent[tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))] = intent
-                self.all_cardinalities_dict.update(cardinality_dict)
 
                 for cardinality, ngrams in n_ngrams.items():
                     for ngram in ngrams:
@@ -405,16 +403,16 @@ class Extractor:
             for ngram in all_ngrams:
                 if ngram_intent_count[ngram][intent] == 0 or ngram_count.get(ngram, 0) == 0:
                     continue
-                # Don't count rare monograms
-                elif ngram_count[ngram] <= math.sqrt(len(intent_sentences)) and ngram.count("_") == 0:
+                # Don't count rare monograms unless they are sentences starting with %
+                elif ngram_count[ngram] <= math.sqrt(len(intent_sentences)) and ngram.count("_") == 0 and ngram[0] != '%':
                     # self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
                     continue
                 # Don't count rare 2-grams
-                elif ngram_count[ngram] <= 2 and ngram.count("_") == 1:
+                elif ngram_count[ngram] <= 2 and ngram.count("_") == 1 and ngram[0] != '%':
                     # self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
                     continue
                 # Don't count n-grams appearing just once
-                elif ngram_count[ngram] < 2:
+                elif ngram_count[ngram] < 2 and ngram[0] != '%':
                     # self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
                     continue
                 else:
@@ -503,6 +501,8 @@ class Extractor:
                 nt = 'DDD'
             elif nt in self.dictionary.months(language):
                 nt = 'MMM'
+            elif nt in self.first_names_lang.get(language, []):
+                nt = 'NNN'
             tokens.append(nt)
         tot_keywords = q.count('*')
         cardinality_dict = {}
@@ -529,12 +529,12 @@ class Extractor:
                                 seed2 += "_" + tokens[i+l+1]
                         ngrams.append(seed)
 
-        # produce 3-grams with wildcard in the middle, i.e. "pippo loves pluto" => pippo_xxx_pluto
+        # produce 2-grams skipping the middle gram of a 3-gram. "pippo loves pluto" => pippo_pluto
         ngrams_copy = ngrams.copy()
         for ngram in ngrams_copy:
             if ngram.count('_') == 2:
                 monos = ngram.split("_")
-                ngrams.append(monos[0] + "_xxx_" + monos[2])
+                ngrams.append(monos[0] + "_" + monos[2])
 
         for ngram in ngrams:
             cardinality = ngram.count('_') + 1
@@ -578,13 +578,6 @@ class Extractor:
 
         for n, ngrams in n_ngrams.items():
             for ngram in ngrams:
-                if self.all_cardinalities_dict.get(ngram) is None:
-                    # print(f">>>> {ngram} gives None")
-                    continue
-                # MARIO controllare. in realta' posso volere dei monogrammi per es, ma decide il trainin
-                # if self.all_cardinalities_dict.get(ngram) < self.min_ngrams:
-                #     # print(f">>>> {ngram} has cardinality {self.all_cardinalities_dict.get(ngram)}, excluded ")
-                #     continue
                 if self.probabilities_language_ngram_intent.get(language, {}).get(ngram) is not None:
                     # print(f">>>> {ngram} searched in probabilities_language_ngram_intent")
                     for intent, p in self.probabilities_language_ngram_intent[language][ngram].items():
@@ -596,9 +589,9 @@ class Extractor:
         # self.logger.debug(f"Probabilities list: {probabilities_dict}")
         for intent, pl in probabilities_dict.items():
             # self.logger.debug(f"Looking for identity for {tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))}")
-            if self.ngram_tuple_intent.get(language, {}).get(tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))) == intent:
-                self.logger.debug(f"{tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))} has identity in {intent}, boosting by 0.9")
-                pl.append(0.9)
+            # if self.ngram_tuple_intent.get(language, {}).get(tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))) == intent:
+            #     self.logger.debug(f"{tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))} has identity in {intent}, boosting by 0.9")
+            #     pl.append(0.9)
             probabilities[intent] = 1.0 - Extractor.complementary_conjunction(pl)
         self.logger.debug(f"Probabilities: {probabilities}, threshold: {self.probability_threshold}")
 
@@ -612,10 +605,11 @@ class Extractor:
                     result["NAME_INDICATOR"] = name_result["NAME_INDICATOR"]
                 if name_result.get("FIRST_NAME") is not None:
                     result["FIRST_NAME"] = name_result["FIRST_NAME"]
-                    intent_prob_dict["name_understood"] = 0.9
+                    intent_prob_dict["name_understood"] = 1.0
                 # else:
                 #     intent_prob_dict = ["name_not_understood"] + [i for i in intent_prob_dict if i != "name_not_understood"]
 
+        intent_prob_dict = OrderedDict({k: v for k, v in sorted(intent_prob_dict.items(), reverse=True, key=lambda item: item[1])})
         if len(intent_prob_dict) == 0 and result.get("NAME_INDICATOR") is None and result.get("FIRST_NAME") is None:
             return None
         else:
@@ -638,6 +632,7 @@ class Extractor:
                         result["INTENT_INTEGRATION_MESSAGE"] += " " + self.intent_integration_message.get(result["INTENT_2"], {}).get(language, {}).get("second", "")
                         result["INTENT_ANSWER"] += " " + self.substitute_template_variables(self.intent_answer.get(result["INTENT_2"], {}).get(language, {}).get("second", ""),
                         variables)
+                        result["INTENT_ANSWER_BOOL"] = "true"
                 return result
 
     def _clean_phrase(self, q: str, language: str):
@@ -667,7 +662,9 @@ class Extractor:
         self.logger.info(f"Called extract_first_name with query '{q}', language: {language}, use_indicator: {use_indicator}")
         language = language[:2].lower()
         tokens, n_indexes, numbers = self._clean_phrase(q=q, language=language)
-        token2index = dict((p, i) for i, p in enumerate(tokens))
+        token2indexes = {}
+        for i, p in enumerate(tokens):
+            token2indexes.setdefault(p, []).append(i)
 
         if not use_indicator:
             names = [w for w in tokens if w in self.first_names_all]
@@ -681,36 +678,39 @@ class Extractor:
             first_name = None
             name_indicator = False
             for indicator, name_position in self.dictionary.first_name_indicators(language).items():
-                if token2index.get(indicator) is not None:
-                    self.logger.debug(f"Found indicator: {indicator}")
+                if first_name is not None:
+                    break
+                if token2indexes.get(indicator) is not None:
+                    # self.logger.debug(f"Found indicator: {indicator}")
                     name_indicator = True
-                    distance_name_indicator = {}
-                    for name in names:
-                        if name_position > 0 and token2index.get(name) > token2index.get(indicator):
-                            if token2index.get(name) - token2index.get(indicator) <= name_position:
-                                distance_name_indicator[abs(token2index.get(name) - token2index.get(indicator))] = name
-                            else:
-                                continue
-                        elif name_position < 0 and token2index.get(name) < token2index.get(indicator):
-                            if token2index.get(indicator) - token2index.get(name) >= name_position:
-                                distance_name_indicator[abs(token2index.get(name) - token2index.get(indicator))] = name
-                            else:
-                                continue
-                        else:
-                            continue
-                    try:
-                        first_name = distance_name_indicator[min(distance_name_indicator.keys())]
-                        break
-                    except ValueError:
-                        # ValueError: min() arg is an empty sequence
-                        first_name = None
 
-            if first_name is None and name_indicator:
-                return {"NAME_INDICATOR": "true"}
-            elif first_name is not None and name_indicator:
-                return {"FIRST_NAME": first_name.capitalize(), "NAME_INDICATOR": "true"}
-            else:
-                return None
+                    for name in names:
+                        if first_name is not None:
+                            break
+                        for indicator_index in token2indexes[indicator]:
+                            if first_name is not None:
+                                break
+                            for name_index in token2indexes[name]:
+                                if name_position > 0 and name_index > indicator_index:
+                                    if name_index - indicator_index <= name_position:
+                                        first_name = name
+                                        break
+                                    else:
+                                        continue
+
+                                elif name_position < 0 and name_index < indicator_index:
+                                    if indicator_index - name_index >= name_position:
+                                        first_name = name
+                                        break
+                                    else:
+                                        continue
+
+        if first_name is None and name_indicator:
+            return {"NAME_INDICATOR": "true"}
+        elif first_name is not None and name_indicator:
+            return {"FIRST_NAME": first_name.capitalize(), "NAME_INDICATOR": "true"}
+        else:
+            return None
 
     def _substitute_day_setters_dateparser(self, tokens: List,
                                            token2index: dict,
@@ -1483,9 +1483,16 @@ class Extractor:
 
         """
         if bool(re.search(r"[^=]}}", s)):
-            self.logger.warning(f"Check all templates in {s} have an '='. It should always be {{{{NAME=}}}}")
+            self.logger.warning(f"Check all templates in {s} have a default like {{{{NAME=Pippo}}}}")
         templates = [part.split("=")[0] for part in s.split("{{")[1:]]
-        defaults = [part.split("=")[1].split('}}')[0] for part in s.split("{{")[1:]]
+        try:
+            defaults = [part.split("=")[1].split('}}')[0] for part in s.split("{{")[1:]]
+        except IndexError:
+            self.logger.error(f"Template variables in intent_answer (google doc) should always have the default '=}}}}'  !!!")
+            s = s.replace("}}", "=}}")
+            defaults = [part.split("=")[1].split('}}')[0] for part in s.split("{{")[1:]]
+            templates = [part.split("=")[0] for part in s.split("{{")[1:]]
+
         for i, v in enumerate(templates):
             s = s.replace(f"{{{{{v}={defaults[i]}}}}}", values.get(v, defaults[i]))
         return s

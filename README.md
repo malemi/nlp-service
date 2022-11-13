@@ -52,7 +52,22 @@ Training data are momentarily on google docs (see settings template). The algori
 
 Note: training sentences are broken so to produce n_grams. The min and cardinality of the n_gram is set in the .ini file.
 
-Exception: if you tag an n-gram with a *, e.g.  "*richiamami" it is used for training even if is below/above min/max cardinality
+### Keywords:
+
+"*volevo domani *appuntamento"" produces con min_ngrams=2 ['volevo_domani', 'domani_appuntamento', 'volevo_appuntamento']
+"volevo domani *appuntamento"" produces con min_ngrams=2 ['volevo_domani', 'domani_appuntamento', 'appuntamento']
+
+### Short sentences:
+
+During training:
+
+"%pronto" produces  ['%pronto']
+"%buongiorno a lei" produces ["%buongiorno a lei"]
+
+During extraction:
+
+"non sono pronto" produces ["non_sono sono_pronto", "%non sono pronto"]
+
 
 There are 3 "tables":
 
