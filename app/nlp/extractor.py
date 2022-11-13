@@ -1483,9 +1483,16 @@ class Extractor:
 
         """
         if bool(re.search(r"[^=]}}", s)):
-            self.logger.warning(f"Check all templates in {s} have an '='. It should always be {{{{NAME=}}}}")
+            self.logger.warning(f"Check all templates in {s} have a default like {{{{NAME=Pippo}}}}")
         templates = [part.split("=")[0] for part in s.split("{{")[1:]]
-        defaults = [part.split("=")[1].split('}}')[0] for part in s.split("{{")[1:]]
+        try:
+            defaults = [part.split("=")[1].split('}}')[0] for part in s.split("{{")[1:]]
+        except IndexError:
+            self.logger.error(f"Template variables in intent_answer (google doc) should always have the default '=}}}}'  !!!")
+            s = s.replace("}}", "=}}")
+            defaults = [part.split("=")[1].split('}}')[0] for part in s.split("{{")[1:]]
+            templates = [part.split("=")[0] for part in s.split("{{")[1:]]
+
         for i, v in enumerate(templates):
             s = s.replace(f"{{{{{v}={defaults[i]}}}}}", values.get(v, defaults[i]))
         return s
