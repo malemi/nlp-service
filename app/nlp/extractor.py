@@ -387,8 +387,8 @@ class Extractor:
 
                 for cardinality, ngrams in n_ngrams.items():
                     for ngram in ngrams:
-                        # if ngram == 'nome':
-                        # print(f">>>>>> {cardinality}, {ngram}, {intent}")
+                        if ngram == 'non_a':
+                            print(f">>>>>> {cardinality}, {ngram}, {intent}")
                         all_ngrams.add(ngram)
                         ngram_count[ngram] += 1
                         ngrams_cardinality_count[cardinality] += 1
@@ -399,7 +399,7 @@ class Extractor:
                 self.logger.error(f"Training ngrams of not allowed intent: {intent}, skipping.")
                 continue
             p_i = len(intent_sentences[intent]) / total_sentences
-            self.logger.debug(f"P({intent}) with no text analysis: = {p_i}")
+            self.logger.debug(f"P({intent}) with no text analysis in {language}: = {p_i}")
             for ngram in all_ngrams:
                 if ngram_intent_count[ngram][intent] == 0 or ngram_count.get(ngram, 0) == 0:
                     continue
@@ -532,7 +532,9 @@ class Extractor:
         # produce 2-grams skipping the middle gram of a 3-gram. "pippo loves pluto" => pippo_pluto
         ngrams_copy = ngrams.copy()
         for ngram in ngrams_copy:
-            if ngram.count('_') == 2:
+            # avoid that bigrams inputed as bigrams in the training sentence are split
+            # eg "non_ricordo a che ora" should not produce "non_a"
+            if ngram.count('_') == 2 and ngram[0] != '%' and ngram not in tokens and ngram[:len(ngram) - ngram[::-1].index('_')-1] not in tokens and ngram[ngram.index('_')+1:] not in tokens:
                 monos = ngram.split("_")
                 ngrams.append(monos[0] + "_" + monos[2])
 
