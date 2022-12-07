@@ -4,10 +4,13 @@ import re
 
 import dateparser
 import arrow
-from utils.w2n import tokens2numbers
-from utils.humanize_arrow import humanize_arrow, humanize_opening_hours
+import phonenumbers
+from phonenumbers import NumberParseException
+
+from app.utils.w2n import tokens2numbers
+from app.utils.humanize_arrow import humanize_arrow, humanize_opening_hours
 import logging
-from nlp.dictionary import Dictionary
+from app.nlp.dictionary import Dictionary
 from langid.langid import LanguageIdentifier, model
 from typing import Optional, Tuple, List, Dict
 from collections import defaultdict, OrderedDict
@@ -88,6 +91,7 @@ class Extractor:
                                   "DATETIME",
                                   "TIME",
                                   "PEOPLE_NUMBER",
+                                  "PHONE_NUMBER",
                                   "INTENT"}
 
         self.intent_training_data = intent_training_data
@@ -136,6 +140,7 @@ class Extractor:
 
     def extract_entities(self, q: str,
                          language: str,
+                         country_alpha2: Optional[str] = None,
                          entity_types: Optional[Tuple] = None,
                          variables: Optional[dict] = None,
                          detect_language: bool = False,
@@ -161,16 +166,16 @@ class Extractor:
         if language not in self.intent_training_data.keys():
             return {"result": None, "text": f"Language '{language}' not supported"}
 
-        result = {}
+        result: Dict[str, str] = {}
 
         self.cleaned_q = q
         if detect_language:
             lan, conf = self.identifier.classify(q)
             if language != lan and conf > 0.95:
                 language = lan
-                result = {"LANGUAGE": [language], "LANGUAGE_CHANGED": True}
+                result = {"LANGUAGE": [language], "LANGUAGE_CHANGED": "true"}
             else:
-                result = {"LANGUAGE": [language], "LANGUAGE_CHANGED": False}
+                result = {"LANGUAGE": [language], "LANGUAGE_CHANGED": "false"}
         else:
             language = language[:2]
 
@@ -183,17 +188,20 @@ class Extractor:
         if len(entities_analyze) == 0:
             return {"result": None, "text": f"Dont know how to extract entity {entity_types}"}
 
+        texts = []
         if "FIRST_NAME" in entities_analyze:
             extraction = self.extract_first_name(q=q,
                                                  language=language,
                                                  use_indicator=False)
             if extraction is not None:
+                texts.append("Name found.")
                 result.update(extraction)
         if "FIRST_NAME_LONG_TEXT" in entities_analyze:
             extraction = self.extract_first_name(q=q,
                                                  language=language,
                                                  use_indicator=True)
             if extraction is not None:
+                texts.append("Name found in long text.")
                 result.update(extraction)
         if "INTENT" in entities_analyze:
             if sector is not None:
@@ -206,6 +214,7 @@ class Extractor:
                                              extract_name=True,
                                              variables=variables)
             if extraction is not None:
+                texts.append("Extraction of intent worked.")
                 result.update(extraction)
         if "PEOPLE_NUMBER" in entities_analyze:
             # look for "... *per* 3 persone" only if we expect something else with numbers
@@ -214,7 +223,19 @@ class Extractor:
                                                     look_for_indicator=look_for_indicator,
                                                     language=language)
             if extraction is not None:
+                texts.append("Found number of people.")
                 result.update(extraction)
+
+        if "PHONE_NUMBER" in entities_analyze:
+            # Need always the country code
+            if country_alpha2 is None:
+                texts.append("Phone number needs country_alpha2.")
+            else:
+                extraction = self.extract_phone_number(q=q,
+                                                       country_alpha2=country_alpha2)
+                if extraction is not None:
+                    texts.append(f"Phone number found with {country_alpha2}.")
+                    result.update(extraction)
 
         if "DATETIME" in entities_analyze:
             extraction = self.datetime_result(q=self.cleaned_q,
@@ -234,6 +255,7 @@ class Extractor:
                                                am_pm=am_pm
                                                )
             if extraction is not None:
+                texts.append("Datetime ok.")
                 result.update(extraction)
         if "TIME" in entities_analyze:
             extraction = self.datetime_result(q=self.cleaned_q,
@@ -251,16 +273,17 @@ class Extractor:
                                                exact_time_timerange=exact_time_timerange,
                                                am_pm=am_pm)
             if extraction is not None:
+                texts.append("Time OK.")
                 result.update(extraction)
 
         if len(result) > 0:
-            return {"result": result, "text": f"Extraction of entities worked"}
+            return {"result": result, "text": ' '.join(texts)}
         else:
             return {"result": None, "text": f"Extraction of entities did not work"}
 
     def extract_people_number(self, q: str,
                               look_for_indicator: bool,
-                              language: str) -> Optional[dict]:
+                              language: str) -> Optional[Dict[str, str]]:
         """
 
         :param q:
@@ -323,6 +346,18 @@ class Extractor:
                     return {"NUMBER_OF_PEOPLE": str(number_people)}
                 else:
                     return None
+
+    def extract_phone_number(self, q: str,
+                             country_alpha2: str) -> Optional[Dict[str, str]]:
+        numbers = [re.sub(r"\s+", "", x) for x in re.findall('[0-9\s]+', q) if len(x) > 8]
+        if len(numbers) == 0:
+            return None
+
+        try:
+            parsed_phone_number = phonenumbers.parse(number=numbers[0], region=country_alpha2.upper())
+            return {"EXTRACTED_PHONE_NUMBER": "+" + str(parsed_phone_number.country_code) + str(parsed_phone_number.national_number)}
+        except NumberParseException:
+            return None
 
     def _preprocess_intent_ngrams(self, intent_sentences: dict,
                                   language: str) -> Tuple[Dict[str,Dict[str,float]], Dict[Tuple,str]]:

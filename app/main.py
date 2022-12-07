@@ -162,6 +162,8 @@ class NlpRequest(CamelModel):
                       example="Mi chiamo Anna voglio prenotare un tavolo per due persone domani alle 7 di sera")
     language: str = Field(..., description="Language",
                           example="it")
+    country_alpha2: str = Field(None, description="Country Alpha-2 code. NB This is not the language (e.g. UK is GB)",
+                          example="GB")
     entity_types: tuple = Field(None, description="Entities to be extracted",
                                 example=("FIRST_NAME", "FIRST_NAME_LONG_TEXT", "URGENCY", "DATETIME", "TIME"))
     variables: dict = Field(None, description="Variables from the decision table",
@@ -202,6 +204,7 @@ def read_root():
 def extract_entities(request: NlpRequest = Body(...,
                                                 example={"text": "Mi chiamo Anna voglio prenotare un tavolo per due persone domani alle 7 di sera",
                                                          "language": "it",
+                                                         "country_alpha2": "GB",
                                                          "variables": {"HUMANIZED_OPENING_HOURS": "I nostri orari sono dalle 9 alle 17, dal lunedì al venerdì."},
                                                          "entityTypes": ["FIRST_NAME", "DATETIME", "TIME", "PEOPLE_NUMBER", "INTENT"],
                                                          "dayStartHour": 11,
@@ -239,6 +242,7 @@ def extract_entities(request: NlpRequest = Body(...,
     result = extractor.extract_entities(q=request.text,
                                         timezone_str=request.timezone_str,
                                         language=language,
+                                        country_alpha2=request.country_alpha2,
                                         entity_types=entity_types,
                                         detect_language=request.detect_language,
                                         day_start_hour=request.day_start_hour,
