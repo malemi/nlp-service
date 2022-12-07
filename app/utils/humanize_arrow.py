@@ -2,7 +2,7 @@ from typing import Optional, List, Tuple
 import arrow
 import datetime
 from datetime import timezone
-from app.nlp.dictionary import Dictionary
+from nlp.dictionary import Dictionary
 import dateparser
 from collections import OrderedDict
 import logging

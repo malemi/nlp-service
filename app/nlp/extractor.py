@@ -7,10 +7,10 @@ import arrow
 import phonenumbers
 from phonenumbers import NumberParseException
 
-from app.utils.w2n import tokens2numbers
-from app.utils.humanize_arrow import humanize_arrow, humanize_opening_hours
+from utils.w2n import tokens2numbers
+from utils.humanize_arrow import humanize_arrow, humanize_opening_hours
 import logging
-from app.nlp.dictionary import Dictionary
+from nlp.dictionary import Dictionary
 from langid.langid import LanguageIdentifier, model
 from typing import Optional, Tuple, List, Dict
 from collections import defaultdict, OrderedDict
