@@ -1040,7 +1040,7 @@ class Extractor:
             else:
                 self.logger.debug(
                     f"No temporal adverb, but day ({extracted_day}), bring eventually to the future.")
-                while extracted_day <= arrow.utcnow():
+                while extracted_day < arrow.now(extracted_day.tzinfo).floor('day'):
                     if month_found:
                         extracted_day = extracted_day.shift(years=1)
                     else:

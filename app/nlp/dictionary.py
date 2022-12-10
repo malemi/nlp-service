@@ -434,7 +434,7 @@ class Dictionary:
         :param language:
         :return:
         """
-        d = {"it": {"mi_chiamo": 2, "mio_nome_è": 2, "sono": 2, "sono_la_dottoressa": 2, "sono_il_dottor": 2, "sono_la_signora": 2, "sono_il_signor": 2},
+        d = {"it": {"mi_chiamo": 2, "mio_nome": 1, "mio_nome_è": 2, "sono": 2, "sono_la_dottoressa": 2, "sono_il_dottor": 2, "sono_la_signora": 2, "sono_il_signor": 2},
              "en": {"name": 3, "speaking": -2, "this_is": 2},
              "fr": {"c_est": 2, "nom": 2, "au_téléphone": -2, "suis": 1, "m_appelle": 1, "mappelle": 1, "appelle": 1, "à_l_appareil": -1},
              "es": {"llamo": 2, "nombre": 2, "soy": 1, "habla": 1}
