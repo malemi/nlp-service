@@ -760,7 +760,7 @@ class Extractor:
                                     else:
                                         continue
 
-            if first_name is None and token2indexes.get(names[0], 100)[0] < 3:
+            if first_name is None and token2indexes.get(names[0], 100)[0] < 2:
                 first_name = names[0]
 
         if first_name is None and name_indicator:
