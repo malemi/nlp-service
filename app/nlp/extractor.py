@@ -726,6 +726,9 @@ class Extractor:
                 return None
         else:
             names = [w for w in tokens if w in self.first_names_lang[language]]
+            if len(names) == 0:
+                self.logger.debug(f"No name found")
+                return None
             self.logger.debug(f"Found these names (not filtered yet): {names}")
             first_name = None
             name_indicator = False
@@ -757,10 +760,15 @@ class Extractor:
                                     else:
                                         continue
 
+            if first_name is None and token2indexes.get(names[0], 100)[0] < 3:
+                first_name = names[0]
+
         if first_name is None and name_indicator:
             return {"NAME_INDICATOR": "true"}
         elif first_name is not None and name_indicator:
             return {"FIRST_NAME": first_name.capitalize(), "NAME_INDICATOR": "true"}
+        elif first_name is not None and not name_indicator:
+            return {"FIRST_NAME": first_name.capitalize(), "NAME_INDICATOR": "false"}
         else:
             return None
 
