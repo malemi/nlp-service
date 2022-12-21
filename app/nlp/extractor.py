@@ -424,7 +424,8 @@ class Extractor:
             for sentence in intent_sentences[intent]:
                 # print(f"intent {intent}, sentence '{sentence}'")
                 total_sentences += 1
-
+                # if sentence.lower() == '%cercavo nnn':
+                #     print(f"intent {intent}, sentence '{sentence}'")
                 n_ngrams, cardinality_dict = self.extract_ngrams(q=sentence,
                                                                  language=language,
                                                                  training=True)
@@ -437,8 +438,6 @@ class Extractor:
 
                 for cardinality, ngrams in n_ngrams.items():
                     for ngram in ngrams:
-                        if ngram == 'non_a':
-                            print(f">>>>>> {cardinality}, {ngram}, {intent}")
                         all_ngrams.add(ngram)
                         ngram_count[ngram] += 1
                         ngrams_cardinality_count[cardinality] += 1
@@ -455,15 +454,15 @@ class Extractor:
                     continue
                 # Don't count rare monograms unless they are sentences starting with %
                 elif ngram_count[ngram] <= math.sqrt(len(intent_sentences)) and ngram.count("_") == 0 and ngram[0] != '%':
-                    # self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
+                    self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
                     continue
                 # Don't count rare 2-grams
                 elif ngram_count[ngram] <= 2 and ngram.count("_") == 1 and ngram[0] != '%':
-                    # self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
+                    self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
                     continue
                 # Don't count n-grams appearing just once
                 elif ngram_count[ngram] < 2 and ngram[0] != '%':
-                    # self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
+                    self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
                     continue
                 else:
                     p_ngram_i = ngram_intent_count[ngram][intent] / len(intent_sentences[intent])
@@ -475,6 +474,8 @@ class Extractor:
                                 self.logger.error(f"P>1: P({intent}|{ngram}) = {p_ngram_i}*{p_i}/{p_ngram}= {computed_prob}")
                             computed_prob = 1
                         probability.setdefault(ngram, {})[intent] = computed_prob
+        # DEBUG if language == 'it':
+        #    a = probability["%cercavo nnn"]
         # self.logger.debug("vvvv  probability for each ngram START")
         # self.logger.debug(probability)
         # self.logger.debug("^^^^  probability for each ngram END")
@@ -548,11 +549,11 @@ class Extractor:
             nt = re.sub('[0-9]+', 'iii', t)
             nt = re.sub('[^ ]+@[^ ]+', '@@@', nt)
             if nt in self.dictionary.week_days(language):
-                nt = 'DDD'
+                nt = 'ddd'
             elif nt in self.dictionary.months(language):
-                nt = 'MMM'
+                nt = 'mmm'
             elif nt in self.first_names_lang.get(language, []):
-                nt = 'NNN'
+                nt = 'nnn'
             tokens.append(nt)
         tot_keywords = q.count('*')
         cardinality_dict = {}
@@ -630,7 +631,8 @@ class Extractor:
 
         for n, ngrams in n_ngrams.items():
             for ngram in ngrams:
-                if self.probabilities_language_ngram_intent.get(language, {}).get(ngram) is not None:
+                ngram_probability = self.probabilities_language_ngram_intent.get(language, {}).get(ngram)
+                if ngram_probability is not None:
                     # print(f">>>> {ngram} searched in probabilities_language_ngram_intent")
                     for intent, p in self.probabilities_language_ngram_intent[language][ngram].items():
                         self.logger.debug(f"ngram: {ngram}, intent {intent}, p {p}")
@@ -759,9 +761,16 @@ class Extractor:
                                         break
                                     else:
                                         continue
-
-            if first_name is None and token2indexes.get(names[0], 100)[0] < 2:
-                first_name = names[0]
+            # "Mario Rossi, chiamavo per la moto" => OK take name if at beginning
+            # "Cercavo Mario" => There is the intent talk_to_someone
+            # "Pronto Rocco?" => Intent pronto
+            if first_name is None:
+                first_name_indexes = token2indexes.get(names[0])
+                if first_name_indexes is not None:
+                    if first_name_indexes[0] < 3:
+                        intents = self.extract_intent(q=' '.join(tokens[:first_name_indexes[0]+1]), language=language, allowed_intents=None, extract_name=False, variables=None)
+                        if intents is None:
+                            first_name = names[0]
 
         if first_name is None and name_indicator:
             return {"NAME_INDICATOR": "true"}
