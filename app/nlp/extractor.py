@@ -454,15 +454,15 @@ class Extractor:
                     continue
                 # Don't count rare monograms unless they are sentences starting with %
                 elif ngram_count[ngram] <= math.sqrt(len(intent_sentences)) and ngram.count("_") == 0 and ngram[0] != '%':
-                    self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
+                    #self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
                     continue
                 # Don't count rare 2-grams
                 elif ngram_count[ngram] <= 2 and ngram.count("_") == 1 and ngram[0] != '%':
-                    self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
+                    #self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
                     continue
                 # Don't count n-grams appearing just once
                 elif ngram_count[ngram] < 2 and ngram[0] != '%':
-                    self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
+                    #self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
                     continue
                 else:
                     p_ngram_i = ngram_intent_count[ngram][intent] / len(intent_sentences[intent])
