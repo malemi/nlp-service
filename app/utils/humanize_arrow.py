@@ -218,16 +218,13 @@ def check_business_open(periods: list,
             at = ""
 
         if is_open_datetime:
-            if is_now:
-                try:
-                    no_one_can_answer = dictionary.translation_dict(word="no_one_can_answer", language=language) + ", "
-                except NameError:
-                    no_one_can_answer = ""
-            else:
-                no_one_can_answer = ""
-            humanized_status_datetime = humanize_arrow(date, language=language) + dictionary.translation_dict(word="we_are_open", language=language) + "," + no_one_can_answer + dictionary.translation_dict(word="we_will_close", language=language) + at + humanize_arrow(date=change_status_datetime, language=language, field=field) + ". "
+            humanized_status_datetime = humanize_arrow(date, language=language) + dictionary.translation_dict(word="we_are_open", language=language)
+
+            humanized_next_change_status_datetime = dictionary.translation_dict(word="we_will_close", language=language) + at + humanize_arrow(date=change_status_datetime, language=language, field=field) + ". "
         else:
-            humanized_status_datetime = humanize_arrow(date, language=language) + dictionary.translation_dict(word="we_are_closed", language=language) + "," + dictionary.translation_dict(word="we_will_open", language=language) + at + humanize_arrow(date=change_status_datetime, language=language, field=field, round_to_minutes=0) + ". "
+            humanized_status_datetime = humanize_arrow(date, language=language) + dictionary.translation_dict(word="we_are_closed", language=language)
+
+            humanized_next_change_status_datetime = dictionary.translation_dict(word="we_will_open", language=language) + at + humanize_arrow(date=change_status_datetime, language=language, field=field, round_to_minutes=0) + ". "
 
         if is_open_day:
             humanized_status_day = humanize_arrow(date, language=language, field="date") + dictionary.translation_dict(word="we_are_open", language=language)
@@ -238,7 +235,8 @@ def check_business_open(periods: list,
                   "OPEN_STATUS_CHANGE_DATETIME": change_status_datetime.format("YYYY-MM-DDTHH:mm"),
                   "OPEN_DAY": str(is_open_day).lower(),
                   "HUMANIZED_STATUS_DATETIME": humanized_status_datetime,
-                  "HUMANIZED_STATUS_DAY": humanized_status_day
+                  "HUMANIZED_STATUS_DAY": humanized_status_day,
+                  "HUMANIZED_NEXT_CHANGE_STATUS_DATETIME": humanized_next_change_status_datetime
                   }
 
     else:
