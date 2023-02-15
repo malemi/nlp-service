@@ -219,7 +219,10 @@ def check_business_open(periods: list,
 
         if is_open_datetime:
             if is_now:
-                no_one_can_answer = dictionary.translation_dict(word="no_one_can_answer", language=language) + ", "
+                try:
+                    no_one_can_answer = dictionary.translation_dict(word="no_one_can_answer", language=language) + ", "
+                except NameError:
+                    no_one_can_answer = ""
             else:
                 no_one_can_answer = ""
             humanized_status_datetime = humanize_arrow(date, language=language) + dictionary.translation_dict(word="we_are_open", language=language) + "," + no_one_can_answer + dictionary.translation_dict(word="we_will_close", language=language) + at + humanize_arrow(date=change_status_datetime, language=language, field=field) + ". "
