@@ -5,7 +5,7 @@ import re
 import dateparser
 import arrow
 import phonenumbers
-from phonenumbers import NumberParseException
+from phonenumbers import PhoneNumberType
 
 from utils.w2n import tokens2numbers
 from utils.humanize_arrow import humanize_arrow, humanize_opening_hours
@@ -93,6 +93,12 @@ class Extractor:
                                   "PEOPLE_NUMBER",
                                   "PHONE_NUMBER",
                                   "INTENT"}
+
+        self.phone_types = {PhoneNumberType.MOBILE: "mobile", PhoneNumberType.FIXED_LINE: "fixed_line",
+                       PhoneNumberType.PERSONAL_NUMBER: "personal_number", PhoneNumberType.PAGER: "pager",
+                       PhoneNumberType.PREMIUM_RATE: "premium_rate", PhoneNumberType.SHARED_COST: "shared_cost",
+                       PhoneNumberType.TOLL_FREE: "toll_free", PhoneNumberType.UAN: "uan",
+                       PhoneNumberType.UNKNOWN: "unknown", PhoneNumberType.VOIP: "voip"}
 
         self.intent_training_data = intent_training_data
         self.intent_answer = intent_answer
@@ -366,13 +372,15 @@ class Extractor:
     def extract_phone_number(self, q: str,
                              country_alpha2: str) -> Optional[Dict[str, str]]:
         #numbers = [re.sub(r"\s+", "", x) for x in re.findall('[0-9\s]+', q) if len(x) > 8]
-        numbers = [phonenumbers.format_number(x.number, phonenumbers.PhoneNumberFormat.E164) for x in phonenumbers.PhoneNumberMatcher(q, country_alpha2.upper())]
+        numbers = [x.number for x in phonenumbers.PhoneNumberMatcher(q, country_alpha2.upper())]
         if len(numbers) == 0:
             self.logger.debug("extract_phone_number: No number found")
             return None
         else:
-            self.logger.debug(f"extract_phone_number: number {numbers[0]} found")
-            return {"EXTRACTED_PHONE_NUMBER": numbers[0]}
+            extracted_phone_number_type = self.phone_types.get(phonenumbers.number_type(numbers[0]), "unknown")
+            extracted_phone_number = phonenumbers.format_number(numbers[0], phonenumbers.PhoneNumberFormat.E164)
+            self.logger.debug(f"extract_phone_number: number {extracted_phone_number}, type {extracted_phone_number_type} found")
+            return {"EXTRACTED_PHONE_NUMBER": extracted_phone_number, "EXTRACTED_PHONE_NUMBER_TYPE": extracted_phone_number_type}
 
     def _preprocess_intent_ngrams(self, intent_sentences: dict,
                                   language: str) -> Tuple[Dict[str,Dict[str,float]], Dict[Tuple,str]]:

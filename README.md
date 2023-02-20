@@ -165,9 +165,16 @@ Result:
 }
 ```
 
+# Phone Number
 
 
+```bash
+curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract"  -H 'Content-Type: application/json' -d '{"text": "il mio numero è 348 072 ",  "language": "it", "entity_types": ["PHONE_NUMBER"], "day_start_hour": 12 , "timezone_str": "Europe/Rome", "sector": "health", "country_alpha2": "it"}'
+```
 
+```json
+{"result":{"EXTRACTED_PHONE_NUMBER":"+393480727052","EXTRACTED_PHONE_NUMBER_TYPE":"mobile"},"text":"Phone number found with it.","score":"1"}
+```
 
 ```bash
 curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract"  -H 'Content-Type: application/json' -d '{"text": "Buonasera mi chiamo leoni Loretta sono una vostra cliente sono in attesa di fare un impianto per per 4 molare che devo togliere però mi è saltata via una violazione da parte di quelli che devo togliere e non ho ancora l appuntamento qualcuno seri problemi di cuore all ospedale non vuole chiamare per venire a fare la terza la terza otturazione rosticciana chiedere l intervento il mio numero è 329 31 51 934 Grazie",  "language": "it", "entity_types": ["INTENT"], "day_start_hour": 12 , "timezone_str": "Europe/Rome", "sector": "health"}'
