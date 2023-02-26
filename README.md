@@ -169,7 +169,7 @@ Result:
 
 
 ```bash
-curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract"  -H 'Content-Type: application/json' -d '{"text": "il mio numero è 348 072 ",  "language": "it", "entity_types": ["PHONE_NUMBER"], "day_start_hour": 12 , "timezone_str": "Europe/Rome", "sector": "health", "country_alpha2": "it"}'
+curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract"  -H 'Content-Type: application/json' -d '{"text": "il mio numero è 348 0727055 ",  "language": "it", "entity_types": ["PHONE_NUMBER"], "day_start_hour": 12 , "timezone_str": "Europe/Rome", "sector": "health", "country_alpha2": "it"}'
 ```
 
 ```json
