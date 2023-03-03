@@ -623,6 +623,7 @@ class Extractor:
         :return:
         """
         result = {}
+        name_understood = False
         if variables is None:
             variables = {}
         if allowed_intents is None:
@@ -667,7 +668,7 @@ class Extractor:
                     result["NAME_INDICATOR"] = name_result["NAME_INDICATOR"]
                 if name_result.get("FIRST_NAME") is not None:
                     result["FIRST_NAME"] = name_result["FIRST_NAME"]
-                    intent_prob_dict["name_understood"] = 1.0
+                    name_understood = True
                 # else:
                 #     intent_prob_dict = ["name_not_understood"] + [i for i in intent_prob_dict if i != "name_not_understood"]
 
@@ -675,12 +676,23 @@ class Extractor:
         if len(intent_prob_dict) == 0 and result.get("NAME_INDICATOR") is None and result.get("FIRST_NAME") is None:
             return None
         else:
+            if name_understood:
+                result["INTENT_INTEGRATION_MESSAGE"] = self.intent_integration_message.get("name_understood", {}).get(language, {}).get("first", "")
+                result["INTENT_ANSWER"] = self.substitute_template_variables(
+                    self.intent_answer.get("name_understood").get(language, {}).get("first", ""),
+                    variables
+                )
+
+            else:
+                result["INTENT_INTEGRATION_MESSAGE"] = ""
+                result["INTENT_ANSWER"] = ""
+
             if len(intent_prob_dict) == 0:
                 return result
             else:
                 result["INTENT_1"], *intent_tail = intent_prob_dict
-                result["INTENT_INTEGRATION_MESSAGE"] = self.intent_integration_message.get(result["INTENT_1"], {}).get(language, {}).get("first", "")
-                result["INTENT_ANSWER"] = self.substitute_template_variables(
+                result["INTENT_INTEGRATION_MESSAGE"] += self.intent_integration_message.get(result["INTENT_1"], {}).get(language, {}).get("first", "")
+                result["INTENT_ANSWER"] += self.substitute_template_variables(
                     self.intent_answer.get(result["INTENT_1"], {}).get(language, {}).get("first", ""),
                     variables
                 )
