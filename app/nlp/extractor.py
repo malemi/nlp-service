@@ -257,12 +257,13 @@ class Extractor:
                 else:
                     texts.append("PHONE_NUMBER found nothing.")
                 for k,v in extraction.items():
-                    if k == "INTENT_ANSWER" and result.get("INTENT_ANSWER") is not None:
-                        result["INTENT_ANSWER"] += ", " + v
-                    if k == "INTENT_INTEGRATION_MESSAGE" and result.get("INTENT_INTEGRATION_MESSAGE") is not None:
-                        result["INTENT_INTEGRATION_MESSAGE"] += ", " + v
-                    else:
-                        result[k] = v
+                    if k != 'result':
+                        if k == "INTENT_ANSWER" and result.get("INTENT_ANSWER") is not None:
+                            result["INTENT_ANSWER"] += v
+                        elif k == "INTENT_INTEGRATION_MESSAGE" and result.get("INTENT_INTEGRATION_MESSAGE") is not None:
+                            result["INTENT_INTEGRATION_MESSAGE"] += ", " + v
+                        else:
+                            result[k] = v
 #                    result.update(extraction)
 
         if "DATETIME" in entities_analyze:
@@ -1609,7 +1610,7 @@ class Extractor:
         try:
             defaults = [part.split("=")[1].split('}}')[0] for part in s.split("{{")[1:]]
         except IndexError:
-            self.logger.error(f"Template variables in intent_answer (google doc) should always have the default '=}}}}'  !!!")
+            #self.logger.error(f"Template variables in intent_answer (google doc) should always have the default '=}}}}'  !!!")
             s = s.replace("}}", "=}}")
             defaults = [part.split("=")[1].split('}}')[0] for part in s.split("{{")[1:]]
             templates = [part.split("=")[0] for part in s.split("{{")[1:]]
