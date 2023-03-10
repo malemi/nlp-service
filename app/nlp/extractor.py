@@ -12,7 +12,7 @@ from utils.humanize_arrow import humanize_arrow, humanize_opening_hours
 import logging
 from nlp.dictionary import Dictionary
 from langid.langid import LanguageIdentifier, model
-from typing import Optional, Tuple, List, Dict
+from typing import Optional, Tuple, List, Dict, Union
 from collections import defaultdict, OrderedDict
 
 
@@ -199,20 +199,24 @@ class Extractor:
             extraction = self.extract_first_name(q=q,
                                                  language=language,
                                                  use_indicator=False)
-            if extraction is not None:
+            if extraction['result'] > 0:
+                extraction.pop('result', 1)
                 texts.append("Name found.")
                 result.update(extraction)
             else:
+                extraction.pop('result', 0)
                 texts.append("FIRST_NAME found nothing.")
 
         if "FIRST_NAME_LONG_TEXT" in entities_analyze:
             extraction = self.extract_first_name(q=q,
                                                  language=language,
                                                  use_indicator=True)
-            if extraction is not None:
+            if extraction['result'] > 0:
+                extraction.pop('result', 1)
                 texts.append("Name found in long text.")
                 result.update(extraction)
             else:
+                extraction.pop('result', 0)
                 texts.append("FIRST_NAME_LONG_TEXT found nothing.")
 
         if "INTENT" in entities_analyze:
@@ -225,10 +229,12 @@ class Extractor:
                                              allowed_intents=allowed_intents,
                                              extract_name=True,
                                              variables=variables)
-            if extraction is not None:
+            if extraction['result'] > 0:
+                extraction.pop('result', 1)
                 texts.append("Extraction of intent worked.")
                 result.update(extraction)
             else:
+                extraction.pop('result', 0)
                 texts.append("INTENT found nothing.")
 
         if "PEOPLE_NUMBER" in entities_analyze:
@@ -237,33 +243,36 @@ class Extractor:
             extraction = self.extract_people_number(q=q,
                                                     look_for_indicator=look_for_indicator,
                                                     language=language)
-            if extraction is not None:
+            if extraction['result'] > 0:
+                extraction.pop('result', 1)
                 texts.append("Found number of people.")
                 result.update(extraction)
             else:
+                extraction.pop('result', 0)
                 texts.append("PEOPLE_NUMBER found nothing.")
 
         if "PHONE_NUMBER" in entities_analyze:
             # Need always the country code
             if country_alpha2 is None:
-                texts.append("Phone number needs country_alpha2.")
+                texts.append("WARNING: Phone number needs country_alpha2.")
             else:
                 extraction = self.extract_phone_number(q=q,
                                                        country_alpha2=country_alpha2,
                                                        language=language,
                                                        variables=variables)
                 if extraction["result"] == 1:
+                    extraction.pop('result', 1)
                     texts.append(f"Phone number found with {country_alpha2}.")
                 else:
+                    extraction.pop('result', 0)
                     texts.append("PHONE_NUMBER found nothing.")
                 for k,v in extraction.items():
-                    if k != 'result':
-                        if k == "INTENT_ANSWER" and result.get("INTENT_ANSWER") is not None:
-                            result["INTENT_ANSWER"] += v
-                        elif k == "INTENT_INTEGRATION_MESSAGE" and result.get("INTENT_INTEGRATION_MESSAGE") is not None:
-                            result["INTENT_INTEGRATION_MESSAGE"] += ", " + v
-                        else:
-                            result[k] = v
+                    if k == "INTENT_ANSWER" and result.get("INTENT_ANSWER") is not None:
+                        result["INTENT_ANSWER"] += v
+                    elif k == "INTENT_INTEGRATION_MESSAGE" and result.get("INTENT_INTEGRATION_MESSAGE") is not None:
+                        result["INTENT_INTEGRATION_MESSAGE"] += ", " + v
+                    else:
+                        result[k] = v
 #                    result.update(extraction)
 
         if "DATETIME" in entities_analyze:
@@ -283,10 +292,12 @@ class Extractor:
                                                produce_calendar_links=produce_calendar_links,
                                                am_pm=am_pm
                                                )
-            if extraction is not None:
+            if extraction["result"] == 1:
+                extraction.pop('result', 1)
                 texts.append("DATETIME ok.")
                 result.update(extraction)
             else:
+                extraction.pop('result', 0)
                 texts.append("DATETIME found nothing.")
         if "TIME" in entities_analyze:
             extraction = self.datetime_result(q=self.cleaned_q,
@@ -303,19 +314,19 @@ class Extractor:
                                                night=night,
                                                exact_time_timerange=exact_time_timerange,
                                                am_pm=am_pm)
-            if extraction is not None:
+            if extraction["result"] == 1:
+                extraction.pop('result', 1)
                 texts.append("Time OK.")
                 result.update(extraction)
             else:
+                extraction.pop('result', 0)
                 texts.append("TIME found nothing.")
-        if len(result) > 0:
-            return {"result": result, "text": ' '.join(texts)}
-        else:
-            return {"result": None, "text": ' '.join(texts)}
+        result.pop('result', 1)
+        return {"result": result, "text": ' '.join(texts)}
 
     def extract_people_number(self, q: str,
                               look_for_indicator: bool,
-                              language: str) -> Optional[Dict[str, str]]:
+                              language: str) -> Dict[str, Union[str,int]]:
         """
 
         :param q:
@@ -335,7 +346,7 @@ class Extractor:
         tokens = q.split()
         tokens, n_indexes, numbers = tokens2numbers(tokens, language)
         if len(numbers) == 0:
-            return None
+            return {"result": 0}
         else:
             if not look_for_indicator:
                 return {"NUMBER_OF_PEOPLE": str(numbers[0])}
@@ -375,15 +386,15 @@ class Extractor:
                 number_people, new_tokens = _extract_number(i_tokens=tokens, i_n_indexes=n_indexes, neighbors=neighbors)
                 if number_people is not None:
                     self.cleaned_q = ' '.join(new_tokens)
-                    return {"NUMBER_OF_PEOPLE": str(number_people)}
+                    return {"result": 1, "NUMBER_OF_PEOPLE": str(number_people)}
                 else:
-                    return None
+                    return {"result": 0}
 
     def extract_phone_number(self, q: str,
                              country_alpha2: str,
                              language: str,
                              variables: dict
-                             ) -> Dict:
+                             ) -> Dict[str, Union[str,int]]:
         result = {"result": 0}
         if variables is None:
             variables = {}
@@ -644,7 +655,7 @@ class Extractor:
                        language: str,
                        allowed_intents: Optional[tuple],
                        extract_name: bool,
-                       variables: Optional[dict]):
+                       variables: Optional[dict]) -> Dict[str, Union[str,int]]:
         """
 
         :param q:
@@ -758,7 +769,7 @@ class Extractor:
 
         return tokens, n_indexes, numbers
 
-    def extract_first_name(self, q: str, language: str, use_indicator: bool=False) -> Optional[dict]:
+    def extract_first_name(self, q: str, language: str, use_indicator: bool=False)  -> Dict[str, Union[str,int]]:
         """
         :param q:
         :param language:
@@ -778,12 +789,12 @@ class Extractor:
             if len(names) > 0:
                 return {"FIRST_NAME": names[0].capitalize(), "result": 1}
             else:
-                return result
+                return {"result": 0}
         else:
             names = [w for w in tokens if w in self.first_names_lang[language]]
             if len(names) == 0:
                 self.logger.debug(f"No name found")
-                return result
+                return {"result": 0}
             self.logger.debug(f"Found these names (not filtered yet): {names}")
             first_name = None
             name_indicator = False
@@ -1216,7 +1227,7 @@ class Extractor:
                         exact_time_timerange: Optional[int] = None,
                         am_pm: str = "",
                         produce_calendar_links: bool = False
-                        ):
+                        ) -> Dict[str, Union[str,int]]:
         """
 
 
@@ -1369,7 +1380,7 @@ class Extractor:
                         result_outlook_calendar_link = f"https://outlook.office.com/calendar/0/deeplink/compose?{microsoft_params}"
                         result_ms365_calendar_link = f"https://outlook.office.com/calendar/0/deeplink/compose?{microsoft_params}"
             else:
-                return None
+                return {"result": 0}
 
         result = {}
 
