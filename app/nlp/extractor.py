@@ -249,12 +249,21 @@ class Extractor:
                 texts.append("Phone number needs country_alpha2.")
             else:
                 extraction = self.extract_phone_number(q=q,
-                                                       country_alpha2=country_alpha2)
-                if extraction is not None:
+                                                       country_alpha2=country_alpha2,
+                                                       language=language,
+                                                       variables=variables)
+                if extraction["result"] == 1:
                     texts.append(f"Phone number found with {country_alpha2}.")
-                    result.update(extraction)
                 else:
                     texts.append("PHONE_NUMBER found nothing.")
+                for k,v in extraction.items():
+                    if k == "INTENT_ANSWER" and result.get("INTENT_ANSWER") is not None:
+                        result["INTENT_ANSWER"] += ", " + v
+                    if k == "INTENT_INTEGRATION_MESSAGE" and result.get("INTENT_INTEGRATION_MESSAGE") is not None:
+                        result["INTENT_INTEGRATION_MESSAGE"] += ", " + v
+                    else:
+                        result[k] = v
+#                    result.update(extraction)
 
         if "DATETIME" in entities_analyze:
             extraction = self.datetime_result(q=self.cleaned_q,
@@ -370,17 +379,39 @@ class Extractor:
                     return None
 
     def extract_phone_number(self, q: str,
-                             country_alpha2: str) -> Optional[Dict[str, str]]:
+                             country_alpha2: str,
+                             language: str,
+                             variables: dict
+                             ) -> Dict:
+        result = {"result": 0}
+        if variables is None:
+            variables = {}
         #numbers = [re.sub(r"\s+", "", x) for x in re.findall('[0-9\s]+', q) if len(x) > 8]
         numbers = [x.number for x in phonenumbers.PhoneNumberMatcher(q, country_alpha2.upper())]
         if len(numbers) == 0:
+            result["result"] = 0
+            result["INTENT_INTEGRATION_MESSAGE"] = self.intent_integration_message.get("entity_phone_number_none", {}).get(language, {}).get("first", "")
+            result["INTENT_ANSWER"] = self.substitute_template_variables(
+                self.intent_answer.get("entity_phone_number_none").get(language, {}).get("first", ""),
+                variables
+            )
+
             self.logger.debug("extract_phone_number: No number found")
-            return None
+            return result
         else:
             extracted_phone_number_type = self.phone_types.get(phonenumbers.number_type(numbers[0]), "unknown")
             extracted_phone_number = phonenumbers.format_number(numbers[0], phonenumbers.PhoneNumberFormat.E164)
+            result["EXTRACTED_PHONE_NUMBER"] = extracted_phone_number
             self.logger.debug(f"extract_phone_number: number {extracted_phone_number}, type {extracted_phone_number_type} found")
-            return {"EXTRACTED_PHONE_NUMBER": extracted_phone_number, "EXTRACTED_PHONE_NUMBER_TYPE": extracted_phone_number_type}
+
+            result["result"] = 1
+            result["INTENT_INTEGRATION_MESSAGE"] = self.intent_integration_message.get("entity_phone_number", {}).get(language, {}).get("first", "")
+            result["INTENT_ANSWER"] = self.substitute_template_variables(
+                self.intent_answer.get("entity_phone_number").get(language, {}).get("first", ""),
+                variables
+            )
+
+            return result
 
     def _preprocess_intent_ngrams(self, intent_sentences: dict,
                                   language: str) -> Tuple[Dict[str,Dict[str,float]], Dict[Tuple,str]]:
@@ -674,9 +705,10 @@ class Extractor:
 
         intent_prob_dict = OrderedDict({k: v for k, v in sorted(intent_prob_dict.items(), reverse=True, key=lambda item: item[1])})
         if len(intent_prob_dict) == 0 and result.get("NAME_INDICATOR") is None and result.get("FIRST_NAME") is None:
-            return None
+            return {"result": 0}
         else:
             if name_understood:
+                result["result"] = 1
                 result["INTENT_INTEGRATION_MESSAGE"] = self.intent_integration_message.get("name_understood", {}).get(language, {}).get("first", "")
                 result["INTENT_ANSWER"] = self.substitute_template_variables(
                     self.intent_answer.get("name_understood").get(language, {}).get("first", ""),
@@ -684,12 +716,15 @@ class Extractor:
                 )
 
             else:
+                result["result"] = 1
                 result["INTENT_INTEGRATION_MESSAGE"] = ""
                 result["INTENT_ANSWER"] = ""
 
             if len(intent_prob_dict) == 0:
+                result["result"] = 1
                 return result
             else:
+                result["result"] = 1
                 result["INTENT_1"], *intent_tail = intent_prob_dict
                 result["INTENT_INTEGRATION_MESSAGE"] += self.intent_integration_message.get(result["INTENT_1"], {}).get(language, {}).get("first", "")
                 result["INTENT_ANSWER"] += self.substitute_template_variables(
@@ -729,11 +764,8 @@ class Extractor:
         :param use_indicator: look for "sono ...", "mi chiamo..."
         :return:  {"FIRST_NAME": "John"}
         """
-        # TODO The file must have optional columns with each language pronunciation.
-        #  For instance "Ludimilla" is pronounced "Lugimila", therefore will have:
-        #  name, it
-        #  Ludimilla, Lugimila
         self.logger.info(f"Called extract_first_name with query '{q}', language: {language}, use_indicator: {use_indicator}")
+        result = {"result": 0}
         language = language[:2].lower()
         tokens, n_indexes, numbers = self._clean_phrase(q=q, language=language)
         token2indexes = {}
@@ -743,14 +775,14 @@ class Extractor:
         if not use_indicator:
             names = [w for w in tokens if w in self.first_names_all]
             if len(names) > 0:
-                return {"FIRST_NAME": names[0].capitalize()}
+                return {"FIRST_NAME": names[0].capitalize(), "result": 1}
             else:
-                return None
+                return result
         else:
             names = [w for w in tokens if w in self.first_names_lang[language]]
             if len(names) == 0:
                 self.logger.debug(f"No name found")
-                return None
+                return result
             self.logger.debug(f"Found these names (not filtered yet): {names}")
             first_name = None
             name_indicator = False
@@ -793,13 +825,13 @@ class Extractor:
                             first_name = names[0]
 
         if first_name is None and name_indicator:
-            return {"NAME_INDICATOR": "true"}
+            return {"NAME_INDICATOR": "true", "result": 1}
         elif first_name is not None and name_indicator:
-            return {"FIRST_NAME": first_name.capitalize(), "NAME_INDICATOR": "true"}
+            return {"FIRST_NAME": first_name.capitalize(), "NAME_INDICATOR": "true", "result": 1}
         elif first_name is not None and not name_indicator:
-            return {"FIRST_NAME": first_name.capitalize(), "NAME_INDICATOR": "false"}
+            return {"FIRST_NAME": first_name.capitalize(), "NAME_INDICATOR": "false", "result": 1}
         else:
-            return None
+            return result
 
     def _substitute_day_setters_dateparser(self, tokens: List,
                                            token2index: dict,
