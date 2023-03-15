@@ -322,6 +322,7 @@ class Extractor:
                 extraction.pop('result', 0)
                 texts.append("TIME found nothing.")
         result.pop('result', 1)
+        result["INTENT_ANSWER"] = re.sub(',+', ',', re.sub(', +,', ',', re.sub(', +,', ',', re.sub(', +,', ',', result["INTENT_ANSWER"]))))
         return {"result": result, "text": ' '.join(texts)}
 
     def extract_people_number(self, q: str,
@@ -627,7 +628,7 @@ class Extractor:
                             seed += "_" + tokens[i+l]
                             # create bigrans with i and i+2:
                             # if training only for *token, otherwise always
-                            if ((seed2[0] == '*' and t[0] == '8') or training == False) and i+l+1 < len(tokens):
+                            if ((seed2[0] == '*' and t[0] == '*') or training is False) and i+l+1 < len(tokens):
                                 seed2 += "_" + tokens[i+l+1]
                         ngrams.append(seed)
 
