@@ -337,6 +337,7 @@ class Extractor:
         :return:
         """
         self.logger.info(f"Called extract_people_number with query '{q}'")
+        result = {"result": 0}
         n_people = None
         self.logger.debug(f"PEOPLE: q prima: {q}")
         # for the replacement, better be sure there is only a single space as separator
@@ -351,7 +352,9 @@ class Extractor:
             return {"result": 0}
         else:
             if not look_for_indicator:
-                return {"NUMBER_OF_PEOPLE": str(numbers[0])}
+                result["NUMBER_OF_PEOPLE"] = str(numbers[0])
+                result["result"] = 1
+                return result
             else:
                 def _extract_number(i_tokens: str, i_n_indexes, neighbors: dict):
                     """
@@ -667,7 +670,7 @@ class Extractor:
         :param variables: State's variables from the decision table for substitution (eg HUMANIZED_OPENING_HOURS)
         :return:
         """
-        result = {}
+        result = {"result": 0}
         name_understood = False
         if variables is None:
             variables = {}
