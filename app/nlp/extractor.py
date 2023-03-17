@@ -322,7 +322,8 @@ class Extractor:
                 extraction.pop('result', 0)
                 texts.append("TIME found nothing.")
         result.pop('result', 1)
-        result["INTENT_ANSWER"] = re.sub(',+', ',', re.sub(', +,', ',', re.sub(', +,', ',', re.sub(', +,', ',', result["INTENT_ANSWER"]))))
+        if result.get("INTENT_ANSWER") is not None:
+            result["INTENT_ANSWER"] = re.sub(',+', ',', re.sub(', +,', ',', re.sub(', +,', ',', re.sub(', +,', ',', result["INTENT_ANSWER"]))))
         return {"result": result, "text": ' '.join(texts)}
 
     def extract_people_number(self, q: str,
@@ -1262,6 +1263,8 @@ class Extractor:
         if am_pm is None:
             am_pm = self.am_pm
 
+        result = {"result": 0}
+
         extracted_day, extracted_time, time_range = self.extract_datetime(
             q=q,
             timezone_str=timezone_str,
@@ -1383,32 +1386,42 @@ class Extractor:
             else:
                 return {"result": 0}
 
-        result = {}
-
         if result_final_datetime is not None:
             result.update({"DATETIME": result_final_datetime})
+            result["result"] = 1
         if result_final_datetime_utc is not None:
             result.update({"DATETIME_UTC": result_final_datetime_utc})
+            result["result"] = 1
         if result_just_date is not None:
             result.update({"JUST_DATE": result_just_date})
+            result["result"] = 1
         if result_just_time is not None:
             result.update({"JUST_TIME": result_just_time})
+            result["result"] = 1
         if result_to_time is not None:
             result.update({"TO_TIME": result_to_time})
+            result["result"] = 1
         if result_time_range_minutes is not None:
             result.update({"TIME_RANGE_MINUTES": result_time_range_minutes})
+            result["result"] = 1
         if result_humanized_datetime is not None:
             result.update({"HUMANIZED_DATETIME": result_humanized_datetime})
+            result["result"] = 1
         if result_humanized_just_time is not None:
             result.update({"HUMANIZED_JUST_TIME": result_humanized_just_time})
+            result["result"] = 1
         if result_humanized_just_date is not None:
             result.update({"HUMANIZED_JUST_DATE": result_humanized_just_date})
+            result["result"] = 1
         if result_google_calendar_link is not None:
             result.update({"GOOGLE_CALENDAR_LINK": result_google_calendar_link})
+            result["result"] = 1
         if result_ms365_calendar_link is not None:
             result.update({"MS365_CALENDAR_LINK": result_ms365_calendar_link})
+            result["result"] = 1
         if result_outlook_calendar_link is not None:
             result.update({"OUTLOOK_CALENDAR_LINK": result_outlook_calendar_link})
+            result["result"] = 1
 
         return result
 

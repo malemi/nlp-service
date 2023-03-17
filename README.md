@@ -33,7 +33,7 @@ It can be performed with `"entity_types": ["FIRST_NAME_LONG_TEXT"]` or `"entity_
 
 `FIRST_NAME` is greedy. It has a huge list of names, of all languages, and should be used to extract names after the question "What's your name?"
 
-`FIRST_NAME_LONG_TEXT` extracts only names "typical" of the language (there are 4 dataset at the moment: it, en, es, fr, see below for the sources), and only if the name is close to an identifier, in the right order, e.g. 
+`FIRST_NAME_LONG_TEXT` extracts only names "typical" of the language (there are 4 dataset at the moment: it, en, es, fr, see below for the sources), and only if the name is close to an identifier, in the right order, e.g.
 
 ```
 curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract"  -H 'Content-Type: application/json' -d '{"text": "Hola Carlos, habla Ariana. Llamaba para preguntarte si recibiste mi mensaje",  "language": "es", "entity_types": ["FIRST_NAME_LONG_TEXT"], "day_start_hour": 10, "timezone_str": "Europe/Rome"}' | json_pp
@@ -104,30 +104,36 @@ Non trova nessun nome ma vede che c'è un indicatore:
 
 ```
 curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract" -H 'Content-Type: application/json'  -d '{"text": "sono il dottor alemi",  "language": "it", "entity_types": ["INTENT"], "day_start_hour": 12 , "timezone_str": "Europe/Rome", "sector": "health"}'
+```
 
 Usage of opening:
 
 ```
-curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/opening?language=it&datetime=2022-09-24T15:55"  -H 'Content-Type: application/json' -d '{"periods": [{"close": {"day": 1, "time": "1400"}, "open": {"day": 1, "time": "1000"}}, {"close": {"day": 1, "time": "1900"}, "open": {"day": 1, "time": "1500"}}, {"close": {"day": 2, "time": "1400"}, "open": {"day": 2, "time": "1000"}}, {"close": {"day": 2, "time": "1900"}, "open": {"day": 2, "time": "1500"}}, {"close": {"day": 3, "time": "1400"}, "open": {"day": 3, "time": "1000"}}, {"close": {"day": 3, "time": "1900"}, "open": {"day": 3, "time": "1500"}}, {"close": {"day": 4, "time": "1400"}, "open": {"day": 4, "time": "1000"}}, {"close": {"day": 4, "time": "1900"}, "open": {"day": 4, "time": "1500"}}, {"close": {"day": 5, "time": "1400"}, "open": {"day": 5, "time": "1000"}}, {"close": {"day": 5, "time": "1900"}, "open": {"day": 5, "time": "1500"}}], "weekday_text": ["lunedì: 10:00–14:00, 15:00–19:00", "martedì: 10:00–14:00, 15:00–19:00", "mercoledì: 10:00–14:00, 15:00–19:00", "giovedì: 10:00–14:00, 15:00–19:00", "venerdì: 10:00–14:00, 15:00–19:00", "sabato: Chiuso", "domenica: Chiuso"]}' | json_pp
+curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/opening?language=it&datetime=2023-03-19T13:55"  -H 'Content-Type: application/json' -d '{"periods": [{"open": {"day": 0, "time": "13:00"}, "close": {"day": 0, "time": "16:00"}}, {"open": {"day": 0, "time": "20:00"}, "close": {"day": 0, "time": "23:30"}}, {"open": {"day": 2, "time": "19:30"}, "close": {"day": 2, "time": "23:30"}}, {"open": {"day": 3, "time": "19:30"}, "close": {"day": 3, "time": "23:30"}}, {"open": {"day": 4, "time": "19:30"}, "close": {"day": 4, "time": "23:30"}}, {"open": {"day": 5, "time": "19:30"}, "close": {"day": 5, "time": "23:30"}}, {"open": {"day": 6, "time": "19:30"}, "close": {"day": 6, "time": "23:30"}}], "weekday_text": ["lunedì: Chiuso", "martedì: 19:30–23:30", "mercoledì: 19:30–23:30", "giovedì: 19:30–23:30", "venerdì: 19:30–23:30", "sabato: 19:30–23:30", "domenica: 13:00–16:00, 20:00–23:30"]}' | json_pp
 ```
 
 Result:
 
 ```json
 {
-   "HUMANIZED_OPENING_HOURS" : " i nostri orari di apertura sono  lunedÃ¬, martedÃ¬, mercoledÃ¬, giovedÃ¬, venerdÃ¬ dalle  ore 10  alle  ore 14  e   dalle  ore 15  alle  ore 19. sabato, domenica Chiuso. ",
-   "OPEN_DATETIME" : "false",
-   "HUMANIZED_STATUS_DAY" : "oggi siamo aperti ",
-   "OPEN_STATUS_CHANGE_DATETIME" : "2022-09-22T10:00",
-   "HUMANIZED_STATUS_DATETIME" : "adesso siamo chiusi , apriremo  alle ore 10",
-   "OPEN_DAY" : "true"
+   "text" : "Open time analysis worked",
+   "result" : {
+      "OPEN_STATUS_CHANGE_DATETIME" : "2023-03-19T16:00",
+      "OPEN_DAY" : "true",
+      "OPEN_DATETIME" : "true",
+      "HUMANIZED_STATUS_DATETIME" : "domenica 19 marzo alle ore 13:55 siamo aperti ",
+      "HUMANIZED_OPENING_HOURS" : "i nostri orari di apertura sono  lunedÃ¬ Chiuso. martedÃ¬, mercoledÃ¬, giovedÃ¬, venerdÃ¬, sabato dalle  ore 19:30  alle  ore 23:30. domenica dalle  ore 13  alle  ore 16  e   dalle  ore 20  alle  ore 23:30, ",
+      "HUMANIZED_STATUS_DAY" : "domenica 19 marzo siamo aperti ",
+      "HUMANIZED_NEXT_CHANGE_STATUS_DATETIME" : " chiuderemo  alle ore 16. "
+   },
+   "score" : "1"
 }
 ```
 
 Business open 24/7:
 
 ```
-curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/opening?language=it&datetime=2022-09-24T15:55"  -H 'Content-Type: application/json' -d '{"periods":  [{"open": {"day": 0, "time": "0000"}}], "weekday_text": ["lunedì: Aperto 24 ore su 24", "martedì: Aperto 24 ore su 24", "mercoledì: Aperto 24 ore su 24", "giovedì: Aperto 24 ore su 24", "venerdì: Aperto 24 ore su 24", "sabato: Aperto 24 ore su 24", "domenica: Aperto 24 ore su 24"]  }'
+curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/opening?language=it&datetime=2022-09-24T15:55"  -H 'Content-Type: application/json' -d '{"periods":  [{"open": {"day": 0, "time": "0000"}}], "weekday_text": ["lunedì: Aperto 24 ore su 24", "martedì: Aperto 24 ore su 24", "mercoledì: Aperto 24 ore su 24", "giovedì: Aperto 24 ore su 24", "venerdì: Aperto 24 ore su 24", "sabato: Aperto 24 ore su 24", "domenica: Aperto 24 ore su 24"]  }' | json_pp
 ```
 
 ```json
