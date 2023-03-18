@@ -12,6 +12,7 @@ from fastapi import FastAPI, Body, Query, Security, HTTPException, Depends
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
 from humps.camel import case
+import openai
 
 from nlp.extractor import Extractor
 from utils.humanize_arrow import check_business_open, humanize_opening_hours
@@ -59,7 +60,7 @@ allowed_sectors_url = config(option='ALLOWED_SECTORS', cast=str)
 max_ngrams = config(option='MAX_NGRAMS', cast=int)
 min_ngrams = config(option='MIN_NGRAMS', cast=int)
 probability_threshold = config(option='PROBABILITY_THRESHOLD', cast=float)
-openai_key = config(option='OPENAI_KEY', cast=str)
+openai.api_key = config(option='OPENAI_KEY', cast=str)
 oscar_contexts_url = config(option='OSCAR_CONTEXTS', cast=str)
 
 # {"it": {"intent1": ["sentence1", "sentence2", ...]}, "es": {"intent1": [...]}, "en"..}
