@@ -59,6 +59,8 @@ allowed_sectors_url = config(option='ALLOWED_SECTORS', cast=str)
 max_ngrams = config(option='MAX_NGRAMS', cast=int)
 min_ngrams = config(option='MIN_NGRAMS', cast=int)
 probability_threshold = config(option='PROBABILITY_THRESHOLD', cast=float)
+openai_key = config(option='OPENAI_KEY', cast=str)
+oscar_contexts_url = config(option='OSCAR_CONTEXTS', cast=str)
 
 # {"it": {"intent1": ["sentence1", "sentence2", ...]}, "es": {"intent1": [...]}, "en"..}
 intent_training_data = {}
@@ -67,6 +69,7 @@ intent_answer = {}
 # {"info_request": {"it": {0: "sembra avere bisogno di informazioni", 1: ", inoltre sembra avere bisogno di informazioni"}},...
 intent_integration_message = {}
 allowed_sectors = {}
+oscar_contexts = {}
 
 if not use_cached_data:
     logger.info("Downloading training data.")
@@ -106,6 +109,18 @@ if not use_cached_data:
     with open(file=data_dir + '/cached_allowed_sectors.json', mode='w') as f:
         json.dump(allowed_sectors, f)
 
+    # oscar contexts
+    logger.info("Downloading Oscar data.")
+    req = requests.get(oscar_contexts_url)
+    url_content = req.content
+    try:
+        oscar_contexts = list(csv.DictReader(io.StringIO(codecs.decode(url_content, 'utf-8'))))[0]
+    except IndexError:
+        logger.error("Oscar data not found.")
+
+    with open(file=data_dir + '/cached_oscar_contexts.json', mode='w') as f:
+        json.dump(allowed_sectors, f)
+
 else:
     logger.info("Using cached training data.")
     with open(file=data_dir + '/cached_intent_training_data.json', mode='r') as f:
@@ -116,6 +131,9 @@ else:
         intent_integration_message = json.load(fp=f)
     with open(file=data_dir + '/cached_allowed_sectors.json', mode='r') as f:
         allowed_sectors = json.load(fp=f)
+    with open(file=data_dir + '/cached_oscar_contexts.json', mode='r') as f:
+        oscar_contexts = json.load(fp=f)
+
 
 extractor = Extractor(
     logger_level=logger_level,
@@ -126,7 +144,9 @@ extractor = Extractor(
     intent_training_data=intent_training_data,
     intent_answer=intent_answer,
     intent_integration_message=intent_integration_message,
-    allowed_sectors=allowed_sectors)
+    allowed_sectors=allowed_sectors,
+    oscar_contexts=oscar_contexts
+    )
 
 app = FastAPI()
 
