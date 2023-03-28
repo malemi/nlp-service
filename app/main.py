@@ -13,9 +13,15 @@ from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
 from humps.camel import case
 import openai
+import numpy as np
+import openai
+import pandas as pd
+import pickle
+
 
 from nlp.extractor import Extractor
 from utils.humanize_arrow import check_business_open, humanize_opening_hours
+from utils.llm_functions import compute_openai_doc_embeddings
 
 api_key = APIKeyHeader(name="key")
 
@@ -62,6 +68,10 @@ min_ngrams = config(option='MIN_NGRAMS', cast=int)
 probability_threshold = config(option='PROBABILITY_THRESHOLD', cast=float)
 openai.api_key = config(option='OPENAI_KEY', cast=str)
 oscar_contexts_url = config(option='OSCAR_CONTEXTS', cast=str)
+oscar_qa_url = config(option='OSCAR_QA', cast=str)
+completions_model = config(option='COMPLETIONS_MODEL', cast=str)
+embedding_model = config(option='EMBEDDING_MODEL', cast=str)
+
 
 # {"it": {"intent1": ["sentence1", "sentence2", ...]}, "es": {"intent1": [...]}, "en"..}
 intent_training_data = {}
@@ -71,6 +81,8 @@ intent_answer = {}
 intent_integration_message = {}
 allowed_sectors = {}
 oscar_contexts = {}
+oscar_qa_df: Optional[pd.DataFrame] = None
+questions_embeddings: Optional[dict[(str, str), np.array]] = None
 
 if not use_cached_data:
     logger.info("Downloading training data.")
@@ -120,7 +132,28 @@ if not use_cached_data:
         logger.error("Oscar data not found.")
 
     with open(file=data_dir + '/cached_oscar_contexts.json', mode='w') as f:
-        json.dump(allowed_sectors, f)
+        json.dump(oscar_contexts, f)
+
+    # oscar qa
+    logger.info("Downloading Oscar QA.")
+    req = requests.get(oscar_qa_url)
+    url_content = req.content
+    try:
+        oscar_qa_df = pd.read_csv(oscar_qa_url)
+
+        with open(file=data_dir + '/cached_oscar_qa.pickle', mode='wb') as f:
+            pickle.dump(oscar_qa_df, f)
+
+        logger.info("Question embeddings")
+        questions_embeddings = compute_openai_doc_embeddings(df=oscar_qa_df,
+                                                            field='question',
+                                                            embedding_model=embedding_model)
+
+        with open(file=data_dir + '/questions_embeddings.pickle', mode='wb') as f:
+            pickle.dump(questions_embeddings, f)
+
+    except IndexError:
+        logger.error("Oscar QA not found.")
 
 else:
     logger.info("Using cached training data.")
@@ -134,6 +167,12 @@ else:
         allowed_sectors = json.load(fp=f)
     with open(file=data_dir + '/cached_oscar_contexts.json', mode='r') as f:
         oscar_contexts = json.load(fp=f)
+    with open(file=data_dir + '/cached_oscar_qa.pickle', mode='rb') as f:
+        oscar_qa_df = pickle.load(file=f)
+    with open(file=data_dir + '/answer_embeddings.pickle', mode='rb') as f:
+        answer_embeddings = pickle.load(file=f)
+    with open(file=data_dir + '/questions_embeddings.pickle', mode='rb') as f:
+        questions_embeddings = pickle.load(file=f)
 
 
 extractor = Extractor(
@@ -146,7 +185,11 @@ extractor = Extractor(
     intent_answer=intent_answer,
     intent_integration_message=intent_integration_message,
     allowed_sectors=allowed_sectors,
-    oscar_contexts=oscar_contexts
+    oscar_contexts=oscar_contexts,
+    questions_embeddings=questions_embeddings,
+    qa_df=oscar_qa_df,
+    completions_model=completions_model,
+    embedding_model=embedding_model
     )
 
 app = FastAPI()

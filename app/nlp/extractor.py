@@ -7,15 +7,17 @@ import arrow
 import phonenumbers
 from phonenumbers import PhoneNumberType
 
-from utils.w2n import tokens2numbers
-from utils.humanize_arrow import humanize_arrow, humanize_opening_hours
+from app.utils.w2n import tokens2numbers
+from app.utils.humanize_arrow import humanize_arrow, humanize_opening_hours
 import logging
-from nlp.dictionary import Dictionary
+from app.nlp.dictionary import Dictionary
 from langid.langid import LanguageIdentifier, model
 from typing import Optional, Tuple, List, Dict, Union
 from collections import defaultdict, OrderedDict
 
-import openai
+import numpy as np
+import pandas as pd
+from app.utils.llm_functions import answer_question
 
 class Extractor:
     """
@@ -62,6 +64,10 @@ class Extractor:
                  intent_integration_message: dict,
                  allowed_sectors: dict,
                  oscar_contexts: dict,
+                 questions_embeddings: dict[(str, str), np.array],
+                 qa_df: pd.DataFrame,
+                 completions_model: str,
+                 embedding_model: str,
                  min_ngrams: int = 2,
                  max_ngrams: int = 4,
                  probability_threshold: float = 0.5
@@ -112,6 +118,10 @@ class Extractor:
             for sector in sectors:
                 self.allowed_intents_per_sector.setdefault(sector, []).append(intent)
         self.oscar_contexts = oscar_contexts
+        self.questions_embeddings = questions_embeddings
+        self.qa_df = qa_df
+        self.completions_model = completions_model
+        self.embedding_model = embedding_model
 
         self.identifier = LanguageIdentifier.from_modelstring(model, norm_probs=True)
         # From https://github.com/philipperemy/name-dataset
@@ -203,6 +213,10 @@ class Extractor:
             extraction = self.extract_oscar(q=q,
                                             language=language,
                                             oscar_contexts=self.oscar_contexts,
+                                            questions_embeddings = self.questions_embeddings,
+                                            qa_df = self.qa_df,
+                                            completions_model = self.completions_model,
+                                            embedding_model = self.embedding_model,
                                             variables=variables
                                             )
             if extraction['result'] > 0:
@@ -347,6 +361,10 @@ class Extractor:
     def extract_oscar(self, q: str,
                       language: str,
                       oscar_contexts: dict,
+                      questions_embeddings: dict[(str, str), np.array],
+                      qa_df: pd.DataFrame,
+                      completions_model: str,
+                      embedding_model: str,
                       variables: dict) -> Dict[str, Union[str,int]]:
         """
         Question answering prototype
@@ -363,36 +381,44 @@ class Extractor:
 
         today = humanize_arrow(date=arrow.now(), language=language, round_to_minutes=5, absolute_datetime=True, field='date')
 
-        about_biz = variables.get("OSCAR_BIZ_ABOUT", "Mario, che di cognome fa Alemi, è il co-fondatore di due società: Hahn Banach e Café 124. Café 124 è una società che produce una bevanda di caffè specialty estratto a freddo, il Drink 124. Hahn Banach è la società dietro a MrCall, il servizio di assistenti digitali telefonici")
+#         about_biz = variables.get("OSCAR_BIZ_ABOUT", "Mario, che di cognome fa Alemi, è il co-fondatore di due società: Hahn Banach e Café 124. Café 124 è una società che produce una bevanda di caffè specialty estratto a freddo, il Drink 124. Hahn Banach è la società dietro a MrCall, il servizio di assistenti digitali telefonici")
+#
+#         oscar_context = self.substitute_template_variables(s=oscar_contexts[language],
+#                                                             values={"HUMANIZED_NOW": now,
+#                                                                     "HUMANIZED_TODAY": today,
+#                                                                     "OSCAR_BIZ_NICKNAME": variables.get("OSCAR_BIZ_NICKNAME", "not given"),
+#                                                                     "OSCAR_BIZ_ABOUT": variables.get("OSCAR_BIZ_ABOUT", "Not given"),
+#                                                                     "OSCAR_BIZ_ADDRESS": variables.get("OSCAR_BIZ_ADDRESS", "not given"),
+#                                                                     "OSCAR_BIZ_EMAIL_ADDRESS": variables.get("OSCAR_BIZ_EMAIL_ADDRESS", "not given")
+#                                                                     }
+#                                                             )
+#         response = openai.Completion.create(
+#             model="text-davinci-003",
+#             prompt=f"""{oscar_context}
+# {variables.get("OSCAR_BIZ_NICKNAME", "Chiamante")}: {q}?
+# Oscar:""",
+#             temperature=0,
+#             max_tokens=120,
+#             top_p=0,
+#             frequency_penalty=0,
+#             presence_penalty=0.31
+#         )
+#
+#         try:
+#             answer = response.get("choices", [])[0].get("text")
+#         except IndexError:
+#             return {"result": 0}
 
-        oscar_context = self.substitute_template_variables(s=oscar_contexts[language],
-                                                            values={"HUMANIZED_NOW": now,
-                                                                    "HUMANIZED_TODAY": today,
-                                                                    "OSCAR_BIZ_NICKNAME": variables.get("OSCAR_BIZ_NICKNAME", "not given"),
-                                                                    "OSCAR_BIZ_ABOUT": variables.get("OSCAR_BIZ_ABOUT", "Not given"),
-                                                                    "OSCAR_BIZ_ADDRESS": variables.get("OSCAR_BIZ_ADDRESS", "not given"),
-                                                                    "OSCAR_BIZ_EMAIL_ADDRESS": variables.get("OSCAR_BIZ_EMAIL_ADDRESS", "not given")
-                                                                    }
-                                                            )
-        response = openai.Completion.create(
-            model="text-davinci-003",
-            prompt=f"""{oscar_context}
-{variables.get("OSCAR_BIZ_NICKNAME", "Chiamante")}: {q}?
-Oscar:""",
-            temperature=0,
-            max_tokens=120,
-            top_p=0,
-            frequency_penalty=0,
-            presence_penalty=0.31
-        )
+        answer = answer_question(question=q,
+                                 questions_embeddings=questions_embeddings,
+                                 qa_df=qa_df,
+                                 completions_model=completions_model,
+                                 embedding_model=embedding_model)
 
-        try:
-            answer = response.get("choices", [])[0].get("text")
-        except IndexError:
-            return {"result": 0}
         if answer is None or len(answer.strip()) == 0:
             return {"result": 0}
         return {"result": 1, "OSCAR_ANSWER": answer, "text": "OSCAR answered"}
+
 
     def extract_people_number(self, q: str,
                               look_for_indicator: bool,
