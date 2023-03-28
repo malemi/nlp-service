@@ -7,17 +7,17 @@ import arrow
 import phonenumbers
 from phonenumbers import PhoneNumberType
 
-from app.utils.w2n import tokens2numbers
-from app.utils.humanize_arrow import humanize_arrow, humanize_opening_hours
+from utils.w2n import tokens2numbers
+from utils.humanize_arrow import humanize_arrow, humanize_opening_hours
 import logging
-from app.nlp.dictionary import Dictionary
+from nlp.dictionary import Dictionary
 from langid.langid import LanguageIdentifier, model
 from typing import Optional, Tuple, List, Dict, Union
 from collections import defaultdict, OrderedDict
 
 import numpy as np
 import pandas as pd
-from app.utils.llm_functions import answer_question
+from utils.llm_functions import answer_question
 
 class Extractor:
     """
