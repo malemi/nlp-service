@@ -66,6 +66,8 @@ allowed_sectors_url = config(option='ALLOWED_SECTORS', cast=str)
 max_ngrams = config(option='MAX_NGRAMS', cast=int)
 min_ngrams = config(option='MIN_NGRAMS', cast=int)
 probability_threshold = config(option='PROBABILITY_THRESHOLD', cast=float)
+oscar_enabled = config(option='OSCAR_ENABLED', cast=bool)
+use_oscar_cached = config(option='USE_OSCAR_CACHED', cast=bool)
 openai.api_key = config(option='OPENAI_KEY', cast=str)
 oscar_contexts_url = config(option='OSCAR_CONTEXTS', cast=str)
 oscar_qa_url = config(option='OSCAR_QA', cast=str)
@@ -122,39 +124,6 @@ if not use_cached_data:
     with open(file=data_dir + '/cached_allowed_sectors.json', mode='w') as f:
         json.dump(allowed_sectors, f)
 
-    # oscar contexts
-    logger.info("Downloading Oscar data.")
-    req = requests.get(oscar_contexts_url)
-    url_content = req.content
-    try:
-        oscar_contexts = list(csv.DictReader(io.StringIO(codecs.decode(url_content, 'utf-8'))))[0]
-    except IndexError:
-        logger.error("Oscar data not found.")
-
-    with open(file=data_dir + '/cached_oscar_contexts.json', mode='w') as f:
-        json.dump(oscar_contexts, f)
-
-    # oscar qa
-    logger.info("Downloading Oscar QA.")
-    req = requests.get(oscar_qa_url)
-    url_content = req.content
-    try:
-        oscar_qa_df = pd.read_csv(oscar_qa_url)
-
-        with open(file=data_dir + '/cached_oscar_qa.pickle', mode='wb') as f:
-            pickle.dump(oscar_qa_df, f)
-
-        logger.info("Question embeddings")
-        questions_embeddings = compute_openai_doc_embeddings(df=oscar_qa_df,
-                                                            field='question',
-                                                            embedding_model=embedding_model)
-
-        with open(file=data_dir + '/questions_embeddings.pickle', mode='wb') as f:
-            pickle.dump(questions_embeddings, f)
-
-    except IndexError:
-        logger.error("Oscar QA not found.")
-
 else:
     logger.info("Using cached training data.")
     with open(file=data_dir + '/cached_intent_training_data.json', mode='r') as f:
@@ -165,14 +134,43 @@ else:
         intent_integration_message = json.load(fp=f)
     with open(file=data_dir + '/cached_allowed_sectors.json', mode='r') as f:
         allowed_sectors = json.load(fp=f)
-    with open(file=data_dir + '/cached_oscar_contexts.json', mode='r') as f:
-        oscar_contexts = json.load(fp=f)
-    with open(file=data_dir + '/cached_oscar_qa.pickle', mode='rb') as f:
-        oscar_qa_df = pickle.load(file=f)
-    with open(file=data_dir + '/answer_embeddings.pickle', mode='rb') as f:
-        answer_embeddings = pickle.load(file=f)
-    with open(file=data_dir + '/questions_embeddings.pickle', mode='rb') as f:
-        questions_embeddings = pickle.load(file=f)
+
+if oscar_enabled:
+    if not use_oscar_cached:
+        # oscar qa
+        logger.info("Downloading Oscar QA.")
+        req = requests.get(oscar_qa_url)
+        url_content = req.content
+        csv_readr = list(csv.DictReader(io.StringIO(codecs.decode(url_content, 'utf-8'))))
+        qa_list = []
+        for qa in csv_readr:
+            for q in qa['question'].split(";"):
+                qa_list.append({'question': q, 'answer': qa['answer']})
+        try:
+            oscar_qa_df = pd.DataFrame(qa_list)
+
+            with open(file=data_dir + '/cached_oscar_qa.pickle', mode='wb') as f:
+                pickle.dump(oscar_qa_df, f)
+
+            logger.info("Question embeddings")
+            questions_embeddings = compute_openai_doc_embeddings(df=oscar_qa_df,
+                                                                 field='question',
+                                                                 embedding_model=embedding_model)
+
+            with open(file=data_dir + '/questions_embeddings.pickle', mode='wb') as f:
+                pickle.dump(questions_embeddings, f)
+
+        except IndexError:
+            logger.error("Oscar QA not found.")
+    else: # read cached
+        with open(file=data_dir + '/cached_oscar_contexts.json', mode='r') as f:
+            oscar_contexts = json.load(fp=f)
+        with open(file=data_dir + '/cached_oscar_qa.pickle', mode='rb') as f:
+            oscar_qa_df = pickle.load(file=f)
+        with open(file=data_dir + '/answer_embeddings.pickle', mode='rb') as f:
+            answer_embeddings = pickle.load(file=f)
+        with open(file=data_dir + '/questions_embeddings.pickle', mode='rb') as f:
+            questions_embeddings = pickle.load(file=f)
 
 
 extractor = Extractor(

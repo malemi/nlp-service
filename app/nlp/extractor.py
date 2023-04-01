@@ -358,7 +358,7 @@ class Extractor:
             result["INTENT_ANSWER"] = re.sub(',+', ',', re.sub(', +,', ',', re.sub(', +,', ',', re.sub(', +,', ',', result["INTENT_ANSWER"]))))
         return {"result": result, "text": ' '.join(texts)}
 
-    def extract_oscar(self, q: str,
+    async def extract_oscar(self, q: str,
                       language: str,
                       oscar_contexts: dict,
                       questions_embeddings: dict[(str, str), np.array],
