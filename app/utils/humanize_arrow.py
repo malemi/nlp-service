@@ -218,11 +218,11 @@ def check_business_open(periods: list,
             at = ""
 
         if is_open_datetime:
-            humanized_status_datetime = humanize_arrow(date, language=language, absolute_datetime=True) + dictionary.translation_dict(word="we_are_open", language=language)
+            humanized_status_datetime = humanize_arrow(date, language=language, absolute_datetime=False) + dictionary.translation_dict(word="we_are_open", language=language)
 
             humanized_next_change_status_datetime = dictionary.translation_dict(word="we_will_close", language=language) + at + humanize_arrow(date=change_status_datetime, language=language, field=field) + ". "
         else:
-            humanized_status_datetime = humanize_arrow(date, language=language, absolute_datetime=True) + dictionary.translation_dict(word="we_are_closed", language=language)
+            humanized_status_datetime = humanize_arrow(date, language=language, absolute_datetime=False) + dictionary.translation_dict(word="we_are_closed", language=language)
 
             humanized_next_change_status_datetime = dictionary.translation_dict(word="we_will_open", language=language) + at + humanize_arrow(date=change_status_datetime, language=language, field=field, round_to_minutes=0) + ". "
 
