@@ -32383,10 +32383,6 @@ cushman
 cusick
 custard
 custer
-custodia
-custodio
-custódia
-custódio
 cuta
 cutaia
 cutaio
@@ -39192,7 +39188,6 @@ didieu
 didima
 didimo
 didina
-didio
 didion
 didmantas
 dido
@@ -39680,7 +39675,6 @@ diny
 dinyo
 dinyu
 dinçer
-dio
 diocelina
 diocleciano
 diodato
