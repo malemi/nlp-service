@@ -153,6 +153,82 @@ The variable `HUMANIZED_OPENING_HOURS` will be eventually sent to `/extract`, se
 
 ## Oscar
 
+Ask for an information, e.g. "Siete aperti?"
+
+```
+curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract"  -H 'Content-Type: application/json' -d '{"text": "Siete aperti?",  "language": "it", "entity_types": ["OSCAR"], "day_start_hour": 12 , "timezone_str": "Europe/Rome", "sector": "health", "variables": {"HUMANIZED_OPENING_HOURS": "i nostri orari di apertura sono  lunedì, martedì, mercoledì, giovedì, venerdì dalle  ore 10  alle  ore 14  e   dalle  ore 15  alle  ore 19. sabato, domenica Chiuso"}}' | json_pp
+```
+
+The answer is "No, Siamo chiusi":
+
+```json
+{
+   "result" : {
+      "NLP_OSCAR_ANSWER" : " No, siamo chiusi.",
+      "NLP_OSCAR_PROMPT" : "Answer the question as truthfully as possible using only the information provided in the context below. Be coincise and do not provide any information which has not been requested. Answer in the same language of the question. Always show that you are happy to answer the question. The answer must be less than 150 words. If you cannot find the information in the context, or if there is any vulgarity, say 'NO ANSWER'.\n        \n                    Context: i nostri orari di apertura sono  lunedÃ¬, martedÃ¬, mercoledÃ¬, giovedÃ¬, venerdÃ¬ dalle  ore 10  alle  ore 14  e   dalle  ore 15  alle  ore 19. sabato, domenica Chiuso. Se utile, puoi usare questa informazione: La data e l'ora di adesso sono domenica 14 maggio, ore 20:04\n\n                    Question: Siete aperti?\n                    Answer:",
+      "NLP_OSCAR_PRE_PROMPT" : "Answer the question as truthfully as possible using only the information provided in the context below. Be coincise and do not provide any information which has not been requested. Answer in the same language of the question. Always show that you are happy to answer the question. The answer must be less than 150 words. If you cannot find the information in the context, or if there is any vulgarity, say 'NO ANSWER'.",
+      "CONVERSATION_ARRAY" : "[[\"Siete aperti?\", \" No, siamo chiusi.\"]]",
+      "NLP_OSCAR_CONTEXT" : "i nostri orari di apertura sono  lunedÃ¬, martedÃ¬, mercoledÃ¬, giovedÃ¬, venerdÃ¬ dalle  ore 10  alle  ore 14  e   dalle  ore 15  alle  ore 19. sabato, domenica Chiuso. Se utile, puoi usare questa informazione: La data e l'ora di adesso sono domenica 14 maggio, ore 20:04"
+   },
+   "text" : "OSCAR answered.",
+   "score" : "1"
+}
+```
+
+The conversation is put inside a vector `"CONVERSATION_ARRAY":"[[\"Siete aperti?\", \" No, siamo chiusi.\"]`.
+
+If we continue with "e domani?"
+
+```
+curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract"  -H 'Content-Type: application/json' -d '{"text":"domani?","language":"it","entity_types":["OSCAR"],"day_start_hour":12,"timezone_str":"Europe/Rome","sector":"health","variables":{"HUMANIZED_OPENING_HOURS":"i nostri orari di apertura sono  lunedi, martedi, mercoledi, giovedi, venerdi dalle  ore 10  alle  ore 14  e dalle  ore 15  alle  ore 19. sabato, domenica Chiuso","CONVERSATION_ARRAY":"[[\"Siete aperti?\", \" No, siamo chiusi.\"]]","NLP_OSCAR_CONTEXT":"i nostri orari di apertura sono  lunedi, martedi, mercoledi, giovedi, venerdi dalle  ore 10  alle  ore 14  e   dalle  ore 15  alle  ore 19. sabato, domenica Chiuso. Se utile, puoi usare questa informazione: data e ora di adesso sono domenica 14 maggio, ore 19:02"}}' | json_pp
+```
+
+the answer is "Yes":
+
+```json
+{
+   "text" : "OSCAR answered.",
+   "score" : "1",
+   "result" : {
+      "NLP_OSCAR_ANSWER" : " Sì, siamo aperti dalle ore 10 alle ore 14 e dalle ore 15 alle ore 19.",
+      "CONVERSATION_ARRAY" : "[[\"Siete aperti?\", \" No, siamo chiusi.\"], [\"domani?\", \" Sì, siamo aperti dalle ore 10 alle ore 14 e dalle ore 15 alle ore 19.\"]]",
+      "NLP_OSCAR_CONTEXT" : null,
+      "NLP_OSCAR_PRE_PROMPT" : "Answer the question as truthfully as possible using only the information provided in the context below. Be coincise and do not provide any information which has not been requested. Answer in the same language of the question. Always show that you are happy to answer the question. The answer must be less than 150 words. If you cannot find the information in the context, or if there is any vulgarity, say 'NO ANSWER'.",
+      "NLP_OSCAR_PROMPT" : "Answer the question as truthfully as possible using only the information provided in the context below. Be coincise and do not provide any information which has not been requested. Answer in the same language of the question. Always show that you are happy to answer the question. The answer must be less than 150 words. If you cannot find the information in the context, or if there is any vulgarity, say 'NO ANSWER'.\n            \n                        Context: i nostri orari di apertura sono  lunedi, martedi, mercoledi, giovedi, venerdi dalle  ore 10  alle  ore 14  e   dalle  ore 15  alle  ore 19. sabato, domenica Chiuso. Se utile, puoi usare questa informazione: data e ora di adesso sono domenica 14 maggio, ore 19:02\n            \n                        \nQuestion: Siete aperti?\nAnswer:  No, siamo chiusi.\n                        Question: domani?\n                        Answer:"
+   }
+}
+```
+
+
+
+```
+curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract"  -H 'Content-Type: application/json' -d '{"text":"ma domani siete aperti?","language":"it","entity_types":["OSCAR"],"day_start_hour":12,"timezone_str":"Europe/Rome","sector":"health","variables":{"HUMANIZED_OPENING_HOURS":"i nostri orari di apertura sono  lunedi, martedi, mercoledi, giovedi, venerdi dalle  ore 10  alle  ore 14  e dalle  ore 15  alle  ore 19. sabato, domenica Chiuso","CONVERSATION_ARRAY":"[[\"Siete aperti?\", \" No, siamo chiusi.\"], [\"Come faccio a contattare assistenza clienti?\", \" Puoi contattare lassistenza clienti scrivendo una mail a support@mrcall.ai o chiamando lo 02 124 12 88 06.\"]]","NLP_OSCAR_CONTEXT":"i nostri orari di apertura sono  lunedi, martedi, mercoledi, giovedi, venerdi dalle  ore 10  alle  ore 14  e   dalle  ore 15  alle  ore 19. sabato, domenica Chiuso. Se utile, puoi usare questa informazione: data e ora di adesso sono domenica 14 maggio, ore 19:02"}}'
+```
+
+Answer:
+
+```json
+{
+   "score" : "1",
+   "text" : "OSCAR answered.",
+   "result" : {
+      "CONVERSATION_ARRAY" : "[[\"Siete aperti?\", \" No, siamo chiusi.\"], [\"Come faccio a contattare assistenza clienti?\", \" Puoi contattare lassistenza clienti scrivendo una mail a support@mrcall.ai o chiamando lo 02 124 12 88 06.\"], [\"ma domani siete aperti?\", \" S\\u00ec, domani siamo aperti dalle ore 10 alle ore 14 e dalle ore 15 alle ore 19.\"]]",
+      "NLP_OSCAR_CONTEXT" : "i nostri orari di apertura sono  lunedi, martedi, mercoledi, giovedi, venerdi dalle  ore 10  alle  ore 14  e dalle  ore 15  alle  ore 19. sabato, domenica Chiuso. Se utile, puoi usare questa informazione: La data e l'ora di adesso sono domenica 14 maggio, ore 20:02",
+      "NLP_OSCAR_PROMPT" : "Answer the question as truthfully as possible using only the information provided in the context below. Be coincise and do not provide any information which has not been requested. Answer in the same language of the question. Always show that you are happy to answer the question. The answer must be less than 150 words. If you cannot find the information in the context, or if there is any vulgarity, say 'NO ANSWER'.\n        \n                    Context: i nostri orari di apertura sono  lunedi, martedi, mercoledi, giovedi, venerdi dalle  ore 10  alle  ore 14  e dalle  ore 15  alle  ore 19. sabato, domenica Chiuso. Se utile, puoi usare questa informazione: La data e l'ora di adesso sono domenica 14 maggio, ore 20:02\n\n                    \nQuestion: Siete aperti?\nAnswer:  No, siamo chiusi.\nQuestion: Come faccio a contattare assistenza clienti?\nAnswer:  Puoi contattare lassistenza clienti scrivendo una mail a support@mrcall.ai o chiamando lo 02 124 12 88 06.\n                    Question: ma domani siete aperti?\n                    Answer:",
+      "NLP_OSCAR_PRE_PROMPT" : "Answer the question as truthfully as possible using only the information provided in the context below. Be coincise and do not provide any information which has not been requested. Answer in the same language of the question. Always show that you are happy to answer the question. The answer must be less than 150 words. If you cannot find the information in the context, or if there is any vulgarity, say 'NO ANSWER'.",
+      "NLP_OSCAR_ANSWER" : " SÃ¬, domani siamo aperti dalle ore 10 alle ore 14 e dalle ore 15 alle ore 19."
+   }
+}
+```
+
+
+
+
+Si cambia discorso, e quindi context
+
+```
+curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract"  -H 'Content-Type: application/json' -d '{"text":"ma domani siete aperti?","language":"it","entity_types":["OSCAR"],"day_start_hour":12,"timezone_str":"Europe/Rome","sector":"health","variables":{"HUMANIZED_OPENING_HOURS":"i nostri orari di apertura sono  lunedi, martedi, mercoledi, giovedi, venerdi dalle  ore 10  alle  ore 14  e dalle  ore 15  alle  ore 19. sabato, domenica Chiuso","CONVERSATION_ARRAY":"[[\"Siete aperti?\", \" No, siamo chiusi.\"], [\"Come faccio a contattare assistenza clienti?\", \" Puoi contattare lassistenza clienti scrivendo una mail a support@mrcall.ai o chiamando lo 02 124 12 88 06.\"]]","NLP_OSCAR_CONTEXT":"i nostri orari di apertura sono  lunedi, martedi, mercoledi, giovedi, venerdi dalle  ore 10  alle  ore 14  e   dalle  ore 15  alle  ore 19. sabato, domenica Chiuso. Se utile, puoi usare questa informazione: data e ora di adesso sono domenica 14 maggio, ore 19:02"}}'
+```
 
 
 

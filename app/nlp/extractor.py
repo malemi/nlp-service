@@ -120,7 +120,7 @@ class Extractor:
                 self.allowed_intents_per_sector.setdefault(sector, []).append(intent)
 
         self.oscar_use_openai_completion = oscar_use_openai_completion
-        self.oscar_pre_prompt = oscar_pre_prompt,
+        self.oscar_pre_prompt = oscar_pre_prompt
         self.questions_embeddings = questions_embeddings
         self.qa_df = qa_df
         self.completions_model = completions_model
@@ -410,68 +410,92 @@ class Extractor:
         :return: {result: "0"/"1", NLP_QUESTIONS: "[]", NLP_OSCAR_CONTEXT: 'str', NLP_OSCAR_PRE_PROMPT: 'str'}
         """
         result = {}
+        past_conversation = None
+        nlp_oscar_context = None
         if variables is None:
             variables = {}
-        now = "Se utile, puoi usare questa informazione: " + self.dictionary.translation_dict("oscar_today", language=language) + humanize_arrow(date=arrow.now(), language=language, round_to_minutes=0, absolute_datetime=True, field='date') + ", " + humanize_arrow(date=arrow.now(), language=language, round_to_minutes=0, absolute_datetime=True, field='time')
-        print(f">>>>>>>>>>>NOW {self.oscar_use_openai_completion}")
+            conversation_array = []
+        else:
+            conversation_array = json.loads(variables.get("CONVERSATION_ARRAY", "[]"))
+            if len(conversation_array) > 0:
+                past_conversation = ""
+                for qa in conversation_array:
+                    past_conversation += f"\nQuestion: {qa[0]}\nAnswer: {qa[1]}"
+            nlp_oscar_context = variables.get("NLP_OSCAR_CONTEXT")
 
-#         about_biz = variables.get("OSCAR_BIZ_ABOUT", "Mario, che di cognome fa Alemi, è il co-fondatore di due società: Hahn Banach e Café 124. Café 124 è una società che produce una bevanda di caffè specialty estratto a freddo, il Drink 124. Hahn Banach è la società dietro a MrCall, il servizio di assistenti digitali telefonici")
-#
-#         oscar_context = self.substitute_template_variables(s=oscar_contexts[language],
-#                                                             values={"HUMANIZED_NOW": now,
-#                                                                     "HUMANIZED_TODAY": today,
-#                                                                     "OSCAR_BIZ_NICKNAME": variables.get("OSCAR_BIZ_NICKNAME", "not given"),
-#                                                                     "OSCAR_BIZ_ABOUT": variables.get("OSCAR_BIZ_ABOUT", "Not given"),
-#                                                                     "OSCAR_BIZ_ADDRESS": variables.get("OSCAR_BIZ_ADDRESS", "not given"),
-#                                                                     "OSCAR_BIZ_EMAIL_ADDRESS": variables.get("OSCAR_BIZ_EMAIL_ADDRESS", "not given")
-#                                                                     }
-#                                                             )
-#         response = openai.Completion.create(
-#             model="text-davinci-003",
-#             prompt=f"""{oscar_context}
-# {variables.get("OSCAR_BIZ_NICKNAME", "Chiamante")}: {q}?
-# Oscar:""",
-#             temperature=0,
-#             max_tokens=120,
-#             top_p=0,
-#             frequency_penalty=0,
-#             presence_penalty=0.31
-#         )
-#
-#         try:
-#             answer = response.get("choices", [])[0].get("text")
-#         except IndexError:
-#             return {"score": "0"}
+        now = self.dictionary.translation_dict("if_useful_use", language=language) + self.dictionary.translation_dict("oscar_today", language=language) + humanize_arrow(date=arrow.now(), language=language, round_to_minutes=0, absolute_datetime=True, field='date') + ", " + humanize_arrow(date=arrow.now(), language=language, round_to_minutes=0, absolute_datetime=True, field='time')
 
         completion_context = produce_completion_context(question=q,
                                                         questions_embeddings=questions_embeddings,
                                                         qa_df=qa_df,
                                                         embedding_model=embedding_model)
 
+        # We havent found any similar question. In this case if
+        # we have a past conversation, let's just continue with the same context
         if completion_context is None:
-            return {"score": "0"}
+            if nlp_oscar_context is None:
+                return {"score": "0"}
+            else:
+                if past_conversation is not None:
+                    prompt = f"""{self.oscar_pre_prompt}
+            
+                        Context: {nlp_oscar_context}
+            
+                        {past_conversation}
+                        Question: {q}
+                        Answer:"""
+                else:  # should never happen...
+                    prompt = f"""{self.oscar_pre_prompt}
+            
+                        Context: {nlp_oscar_context}
+            
+                        Question: {q}
+                        Answer:"""
         else:
             completion_context = self.substitute_template_variables(completion_context, variables)  # e.g. {{HUMANIZED_OPENING_HOURS}}
             completion_context += ". " + now  # add today date and now time
-            if not self.oscar_use_openai_completion:
-                return {"score": "1",
-                        "NLP_OSCAR_PRE_PROMPT": self.oscar_pre_prompt,
-                        "NLP_OSCAR_CONTEXT": completion_context
-                        }
+            if past_conversation is not None:
+
+                prompt = f"""{self.oscar_pre_prompt}
+        
+                    Context: {completion_context}
+
+                    {past_conversation}
+                    Question: {q}
+                    Answer:"""
             else:
                 prompt = f"""{self.oscar_pre_prompt}
         
                     Context: {completion_context}
-        
+
                     Question: {q}
                     Answer:"""
 
-                answer = answer_question(prompt=prompt,
-                                         completions_model=completions_model)
-                if answer is None:
-                    return {"score": "0"}
-                else:
-                    return {"score": "1", "OSCAR_ANSWER": answer}
+        if not self.oscar_use_openai_completion:
+            return {"score": "1",
+                    "NLP_OSCAR_PRE_PROMPT": self.oscar_pre_prompt,
+                    "NLP_OSCAR_CONTEXT": completion_context,
+                    "NLP_OSCAR_PROMPT": prompt
+                    }
+        else:
+            # Ask OpenAI for an answer
+            answer = answer_question(prompt=prompt,
+                                     completions_model=completions_model)
+            if answer is None:
+                return {"score": "0",
+                        "NLP_OSCAR_PRE_PROMPT": self.oscar_pre_prompt,
+                        "NLP_OSCAR_CONTEXT": completion_context,
+                        "NLP_OSCAR_PROMPT": prompt
+                        }
+            else:
+                conversation_array.append([q, answer])
+
+                return {"score": "1",
+                        "NLP_OSCAR_PRE_PROMPT": self.oscar_pre_prompt,
+                        "NLP_OSCAR_CONTEXT": completion_context,
+                        "NLP_OSCAR_PROMPT": prompt,
+                        "CONVERSATION_ARRAY": json.dumps(conversation_array),
+                        "NLP_OSCAR_ANSWER": answer}
 
     def extract_people_number(self, q: str,
                               look_for_indicator: bool,
