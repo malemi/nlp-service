@@ -55,36 +55,42 @@ def order_document_sections_by_query_similarity(query: str,
     return document_similarities
 
 
-def answer_question(question: str,
-                    questions_embeddings: dict[(str, str), np.array],
-                    qa_df: pd.DataFrame,
-                    completions_model: str,
-                    embedding_model: str) -> Optional[str]:
-
-    docs = order_document_sections_by_query_similarity(query=question, queries_embeddings=questions_embeddings,
+def produce_completion_context(question: str,
+                               questions_embeddings: dict[(str, str), np.array],
+                               qa_df: pd.DataFrame,
+                               embedding_model: str) -> Optional[str]:
+    """
+    Check similarity with all questions in qa_df through embedding distance with question_embeddings,
+    then return the answers
+    """
+    docs = order_document_sections_by_query_similarity(query=question,
+                                                       queries_embeddings=questions_embeddings,
                                                        embedding_model=embedding_model
                                                        )
 
     print([(f"sim {r[0]}", f"question: {qa_df.iloc[r[1]].question}", f"answer: {qa_df.iloc[r[1]].answer}") for r in docs[:5]])
 
+    # If two different questions are very similar,
+    # we take both of them
     if float(docs[0][0]) > 0.85:
-        print(f"Found first context, sim = {docs[0][0]}")
+        # print(f"Found first context, sim = {docs[0][0]}")
         context = qa_df.iloc[docs[0][1]].answer
         if float(docs[1][0]) > 0.9:
-            print(f"Found second context, sim = {docs[1][0]}")
+            # print(f"Found second context, sim = {docs[1][0]}")
             context += ". " + qa_df.iloc[docs[1][1]].answer
     else:
-        print(f"No context, sim = {docs[0][0]}")
+        # print(f"No context, sim = {docs[0][0]}")
         return None
+
+    return context
+
+
+def answer_question(prompt: str,
+                    completions_model: str) -> Optional[str]:
 
     response = openai.Completion.create(
         model=completions_model,
-        prompt=f"""Answer the question as truthfully as possible using only the information provided in the context below. Answer in the same language of the question. Be helpful and provide as much information as possible. Always show that you are happy to answer the question. The answer must be less than 150 words. If you cannot find the information in the context, or if there is any vulgarity, say "NO ANSWER".
-
-        Context: {context}
-
-        Question: {question}
-        Answer:""",
+        prompt=prompt,
         temperature=0,
         max_tokens=500,
         top_p=0,

@@ -17,7 +17,7 @@ from collections import defaultdict, OrderedDict
 
 import numpy as np
 import pandas as pd
-from utils.llm_functions import answer_question
+from utils.llm_functions import answer_question, produce_completion_context
 
 class Extractor:
     """
@@ -63,7 +63,8 @@ class Extractor:
                  intent_answer: dict,
                  intent_integration_message: dict,
                  allowed_sectors: dict,
-                 oscar_contexts: dict,
+                 oscar_use_openai_completion: bool,
+                 oscar_pre_prompt: str,
                  questions_embeddings: dict[(str, str), np.array],
                  qa_df: pd.DataFrame,
                  completions_model: str,
@@ -117,7 +118,9 @@ class Extractor:
         for intent, sectors in self.allowed_sectors_per_intent.items():
             for sector in sectors:
                 self.allowed_intents_per_sector.setdefault(sector, []).append(intent)
-        self.oscar_contexts = oscar_contexts
+
+        self.oscar_use_openai_completion = oscar_use_openai_completion
+        self.oscar_pre_prompt = oscar_pre_prompt,
         self.questions_embeddings = questions_embeddings
         self.qa_df = qa_df
         self.completions_model = completions_model
@@ -177,16 +180,17 @@ class Extractor:
                          timezone_str: Optional[str] = None,
                          produce_calendar_links: bool = False,
                          sector: Optional[str] = None,
-                         ) -> dict[str, Optional[dict]]:
+                         ) -> dict:
         """
 
-        :return:  {"result": {"DATE": ["2014-05-11", "2020-11-01"], "FIRST_NAME": ["John"], "DETECTED_LANGUAGE": ["it"]}, "text": "..."}
+        :return:  {"result": "0"/"1", "DATE": ["2014-05-11", "2020-11-01"], "FIRST_NAME": ["John"], "DETECTED_LANGUAGE": ["it"], "text": "..."}
         """
         language = language[:2]
         if language not in self.intent_training_data.keys():
-            return {"result": None, "text": f"Language '{language}' not supported"}
+            return {"score": "0", "text": f"Language '{language}' not supported"}
 
         result: Dict[str, str] = {}
+        any_success = False 
 
         self.cleaned_q = q
         if detect_language:
@@ -206,49 +210,51 @@ class Extractor:
 
         self.logger.debug(f"extract_entities - entities to be analyzed: {entities_analyze}")
         if len(entities_analyze) == 0:
-            return {"result": None, "text": f"Dont know how to extract entity {entity_types}"}
+            return {"score": "0", "text": f"Dont know how to extract entity {entity_types}"}
 
         texts = []
         if "OSCAR" in entities_analyze:
             extraction = self.extract_oscar(q=q,
                                             language=language,
-                                            oscar_contexts=self.oscar_contexts,
-                                            questions_embeddings = self.questions_embeddings,
-                                            qa_df = self.qa_df,
-                                            completions_model = self.completions_model,
-                                            embedding_model = self.embedding_model,
+                                            questions_embeddings=self.questions_embeddings,
+                                            qa_df=self.qa_df,
+                                            completions_model=self.completions_model,
+                                            embedding_model=self.embedding_model,
                                             variables=variables
                                             )
-            if extraction['result'] > 0:
-                extraction.pop('result', 1)
+            if extraction['score'] != "0":
+                extraction.pop('score', "1")
                 texts.append("OSCAR answered.")
+                any_success = True
                 result.update(extraction)
             else:
-                extraction.pop('result', 0)
+                extraction.pop('score', "0")
                 texts.append("OSCAR did not answer.")
 
         if "FIRST_NAME" in entities_analyze:
             extraction = self.extract_first_name(q=q,
                                                  language=language,
                                                  use_indicator=False)
-            if extraction['result'] > 0:
-                extraction.pop('result', 1)
+            if extraction['score'] != "0":
+                any_success = True
+                extraction.pop('score', "1")
                 texts.append("Name found.")
                 result.update(extraction)
             else:
-                extraction.pop('result', 0)
+                extraction.pop('score', "0")
                 texts.append("FIRST_NAME found nothing.")
 
         if "FIRST_NAME_LONG_TEXT" in entities_analyze:
             extraction = self.extract_first_name(q=q,
                                                  language=language,
                                                  use_indicator=True)
-            if extraction['result'] > 0:
-                extraction.pop('result', 1)
+            if extraction['score'] != "0":
+                any_success = True
+                extraction.pop('score', "1")
                 texts.append("Name found in long text.")
                 result.update(extraction)
             else:
-                extraction.pop('result', 0)
+                extraction.pop('score', "0")
                 texts.append("FIRST_NAME_LONG_TEXT found nothing.")
 
         if "INTENT" in entities_analyze:
@@ -261,12 +267,13 @@ class Extractor:
                                              allowed_intents=allowed_intents,
                                              extract_name=True,
                                              variables=variables)
-            if extraction['result'] > 0:
-                extraction.pop('result', 1)
+            if extraction['score'] != "0":
+                any_success = True
+                extraction.pop('score', "1")
                 texts.append("Extraction of intent worked.")
                 result.update(extraction)
             else:
-                extraction.pop('result', 0)
+                extraction.pop('score', "0")
                 texts.append("INTENT found nothing.")
 
         if "PEOPLE_NUMBER" in entities_analyze:
@@ -275,12 +282,13 @@ class Extractor:
             extraction = self.extract_people_number(q=q,
                                                     look_for_indicator=look_for_indicator,
                                                     language=language)
-            if extraction['result'] > 0:
-                extraction.pop('result', 1)
+            if extraction['score'] != "0":
+                any_success = True
+                extraction.pop('score', "1")
                 texts.append("Found number of people.")
                 result.update(extraction)
             else:
-                extraction.pop('result', 0)
+                extraction.pop('score', "0")
                 texts.append("PEOPLE_NUMBER found nothing.")
 
         if "PHONE_NUMBER" in entities_analyze:
@@ -292,11 +300,12 @@ class Extractor:
                                                        country_alpha2=country_alpha2,
                                                        language=language,
                                                        variables=variables)
-                if extraction["result"] == 1:
-                    extraction.pop('result', 1)
+                if extraction['score'] != "0":
+                    any_success = True
+                    extraction.pop('score', "1")
                     texts.append(f"Phone number found with {country_alpha2}.")
                 else:
-                    extraction.pop('result', 0)
+                    extraction.pop('score', "0")
                     texts.append("PHONE_NUMBER found nothing.")
                 for k,v in extraction.items():
                     if k == "INTENT_ANSWER" and result.get("INTENT_ANSWER") is not None:
@@ -309,27 +318,28 @@ class Extractor:
 
         if "DATETIME" in entities_analyze:
             extraction = self.datetime_result(q=self.cleaned_q,
-                                               timezone_str=timezone_str,
-                                               language=language,
-                                               extract_date=True,
-                                               day_start_hour=day_start_hour,
-                                               day_start_minutes=day_start_minutes,
-                                               day_timerange=day_timerange,
-                                               morning=morning,
-                                               lunch=lunch,
-                                               afternoon=afternoon,
-                                               evening=evening,
-                                               night=night,
-                                               exact_time_timerange=exact_time_timerange,
-                                               produce_calendar_links=produce_calendar_links,
-                                               am_pm=am_pm
+                                              timezone_str=timezone_str,
+                                              language=language,
+                                              extract_date=True,
+                                              day_start_hour=day_start_hour,
+                                              day_start_minutes=day_start_minutes,
+                                              day_timerange=day_timerange,
+                                              morning=morning,
+                                              lunch=lunch,
+                                              afternoon=afternoon,
+                                              evening=evening,
+                                              night=night,
+                                              exact_time_timerange=exact_time_timerange,
+                                              produce_calendar_links=produce_calendar_links,
+                                              am_pm=am_pm
                                                )
-            if extraction["result"] == 1:
-                extraction.pop('result', 1)
+            if extraction['score'] != "0":
+                any_success = True
+                extraction.pop('score', "1")
                 texts.append("DATETIME ok.")
                 result.update(extraction)
             else:
-                extraction.pop('result', 0)
+                extraction.pop('score', "0")
                 texts.append("DATETIME found nothing.")
         if "TIME" in entities_analyze:
             extraction = self.datetime_result(q=self.cleaned_q,
@@ -346,40 +356,64 @@ class Extractor:
                                                night=night,
                                                exact_time_timerange=exact_time_timerange,
                                                am_pm=am_pm)
-            if extraction["result"] == 1:
-                extraction.pop('result', 1)
+            if extraction['score'] != "0":
+                any_success = True
+                extraction.pop('score', "1")
                 texts.append("Time OK.")
                 result.update(extraction)
             else:
-                extraction.pop('result', 0)
+                extraction.pop('score', "0")
                 texts.append("TIME found nothing.")
-        result.pop('result', 1)
+        
         if result.get("INTENT_ANSWER") is not None:
             result["INTENT_ANSWER"] = re.sub(',+', ',', re.sub(', +,', ',', re.sub(', +,', ',', re.sub(', +,', ',', result["INTENT_ANSWER"]))))
-        return {"result": result, "text": ' '.join(texts)}
+        if any_success:
+            score = "1"
+        else:
+            score = "0"
+        return {"score": score, "result": result, "text": ' '.join(texts)}
 
-    async def extract_oscar(self, q: str,
+    def extract_oscar(self, q: str,
                       language: str,
-                      oscar_contexts: dict,
                       questions_embeddings: dict[(str, str), np.array],
                       qa_df: pd.DataFrame,
                       completions_model: str,
                       embedding_model: str,
                       variables: dict) -> Dict[str, Union[str,int]]:
         """
-        Question answering prototype
+        Take 'q' and look for the most similar question in qa_df using questions_embedding.
 
-        :param q:
-        :param language:
-        :param variables:
-        :return:
+        Then returns so that one can create a prompt like that:
+
+        prompt = f"{NLP_PRE_PROMPT}
+
+                {NLP_OSCAR_CONTEXT}
+
+                question: {q}
+                answer:"
+
+        for further questions we can start with creating an answer with the prompt:
+
+        prompt = f"{NLP_PRE_PROMPT}
+
+                {NLP_OSCAR_CONTEXT}
+
+                question: {json.loads(NLP_QUESTIONS)[0]}
+                answer:
+
+                question: {q}
+                answer:
+                "
+
+        and so on...
+
+        :return: {result: "0"/"1", NLP_QUESTIONS: "[]", NLP_OSCAR_CONTEXT: 'str', NLP_OSCAR_PRE_PROMPT: 'str'}
         """
-        result = {"result": 0}
+        result = {}
         if variables is None:
             variables = {}
-        now = humanize_arrow(date=arrow.now(), language=language, round_to_minutes=5, absolute_datetime=True, field='time')
-
-        today = humanize_arrow(date=arrow.now(), language=language, round_to_minutes=5, absolute_datetime=True, field='date')
+        now = "Se utile, puoi usare questa informazione: " + self.dictionary.translation_dict("oscar_today", language=language) + humanize_arrow(date=arrow.now(), language=language, round_to_minutes=0, absolute_datetime=True, field='date') + ", " + humanize_arrow(date=arrow.now(), language=language, round_to_minutes=0, absolute_datetime=True, field='time')
+        print(f">>>>>>>>>>>NOW {self.oscar_use_openai_completion}")
 
 #         about_biz = variables.get("OSCAR_BIZ_ABOUT", "Mario, che di cognome fa Alemi, è il co-fondatore di due società: Hahn Banach e Café 124. Café 124 è una società che produce una bevanda di caffè specialty estratto a freddo, il Drink 124. Hahn Banach è la società dietro a MrCall, il servizio di assistenti digitali telefonici")
 #
@@ -407,18 +441,37 @@ class Extractor:
 #         try:
 #             answer = response.get("choices", [])[0].get("text")
 #         except IndexError:
-#             return {"result": 0}
+#             return {"score": "0"}
 
-        answer = answer_question(question=q,
-                                 questions_embeddings=questions_embeddings,
-                                 qa_df=qa_df,
-                                 completions_model=completions_model,
-                                 embedding_model=embedding_model)
+        completion_context = produce_completion_context(question=q,
+                                                        questions_embeddings=questions_embeddings,
+                                                        qa_df=qa_df,
+                                                        embedding_model=embedding_model)
 
-        if answer is None or len(answer.strip()) == 0:
-            return {"result": 0}
-        return {"result": 1, "OSCAR_ANSWER": answer, "text": "OSCAR answered"}
+        if completion_context is None:
+            return {"score": "0"}
+        else:
+            completion_context = self.substitute_template_variables(completion_context, variables)  # e.g. {{HUMANIZED_OPENING_HOURS}}
+            completion_context += ". " + now  # add today date and now time
+            if not self.oscar_use_openai_completion:
+                return {"score": "1",
+                        "NLP_OSCAR_PRE_PROMPT": self.oscar_pre_prompt,
+                        "NLP_OSCAR_CONTEXT": completion_context
+                        }
+            else:
+                prompt = f"""{self.oscar_pre_prompt}
+        
+                    Context: {completion_context}
+        
+                    Question: {q}
+                    Answer:"""
 
+                answer = answer_question(prompt=prompt,
+                                         completions_model=completions_model)
+                if answer is None:
+                    return {"score": "0"}
+                else:
+                    return {"score": "1", "OSCAR_ANSWER": answer}
 
     def extract_people_number(self, q: str,
                               look_for_indicator: bool,
@@ -431,7 +484,7 @@ class Extractor:
         :return:
         """
         self.logger.info(f"Called extract_people_number with query '{q}'")
-        result = {"result": 0}
+        result = {"score": "0"}
         n_people = None
         self.logger.debug(f"PEOPLE: q prima: {q}")
         # for the replacement, better be sure there is only a single space as separator
@@ -443,11 +496,11 @@ class Extractor:
         tokens = q.split()
         tokens, n_indexes, numbers = tokens2numbers(tokens, language)
         if len(numbers) == 0:
-            return {"result": 0}
+            return {"score": "0"}
         else:
             if not look_for_indicator:
                 result["NUMBER_OF_PEOPLE"] = str(numbers[0])
-                result["result"] = 1
+                result["score"] = "1"
                 return result
             else:
                 def _extract_number(i_tokens: str, i_n_indexes, neighbors: dict):
@@ -485,22 +538,22 @@ class Extractor:
                 number_people, new_tokens = _extract_number(i_tokens=tokens, i_n_indexes=n_indexes, neighbors=neighbors)
                 if number_people is not None:
                     self.cleaned_q = ' '.join(new_tokens)
-                    return {"result": 1, "NUMBER_OF_PEOPLE": str(number_people)}
+                    return {"score": "1", "NUMBER_OF_PEOPLE": str(number_people)}
                 else:
-                    return {"result": 0}
+                    return {"score": "0"}
 
     def extract_phone_number(self, q: str,
                              country_alpha2: str,
                              language: str,
                              variables: dict
                              ) -> Dict[str, Union[str,int]]:
-        result = {"result": 0}
+        result = {"score": "0"}
         if variables is None:
             variables = {}
         #numbers = [re.sub(r"\s+", "", x) for x in re.findall('[0-9\s]+', q) if len(x) > 8]
         numbers = [x.number for x in phonenumbers.PhoneNumberMatcher(q, country_alpha2.upper())]
         if len(numbers) == 0:
-            result["result"] = 0
+            result["score"] = "0"
             result["INTENT_INTEGRATION_MESSAGE"] = self.intent_integration_message.get("entity_phone_number_none", {}).get(language, {}).get("first", "")
             result["INTENT_ANSWER"] = self.substitute_template_variables(
                 self.intent_answer.get("entity_phone_number_none").get(language, {}).get("first", ""),
@@ -515,7 +568,7 @@ class Extractor:
             result["EXTRACTED_PHONE_NUMBER"] = extracted_phone_number
             self.logger.debug(f"extract_phone_number: number {extracted_phone_number}, type {extracted_phone_number_type} found")
 
-            result["result"] = 1
+            result["score"] = "1"
             result["INTENT_INTEGRATION_MESSAGE"] = self.intent_integration_message.get("entity_phone_number", {}).get(language, {}).get("first", "")
             result["INTENT_ANSWER"] = self.substitute_template_variables(
                 self.intent_answer.get("entity_phone_number").get(language, {}).get("first", ""),
@@ -764,7 +817,7 @@ class Extractor:
         :param variables: State's variables from the decision table for substitution (eg HUMANIZED_OPENING_HOURS)
         :return:
         """
-        result = {"result": 0}
+        result = {"score": "0"}
         name_understood = False
         if variables is None:
             variables = {}
@@ -816,10 +869,10 @@ class Extractor:
 
         intent_prob_dict = OrderedDict({k: v for k, v in sorted(intent_prob_dict.items(), reverse=True, key=lambda item: item[1])})
         if len(intent_prob_dict) == 0 and result.get("NAME_INDICATOR") is None and result.get("FIRST_NAME") is None:
-            return {"result": 0}
+            return {"score": "0"}
         else:
             if name_understood:
-                result["result"] = 1
+                result["score"] = "1"
                 result["INTENT_INTEGRATION_MESSAGE"] = self.intent_integration_message.get("name_understood", {}).get(language, {}).get("first", "")
                 result["INTENT_ANSWER"] = self.substitute_template_variables(
                     self.intent_answer.get("name_understood").get(language, {}).get("first", ""),
@@ -827,15 +880,15 @@ class Extractor:
                 )
 
             else:
-                result["result"] = 1
+                result["score"] = "1"
                 result["INTENT_INTEGRATION_MESSAGE"] = ""
                 result["INTENT_ANSWER"] = ""
 
             if len(intent_prob_dict) == 0:
-                result["result"] = 1
+                result["score"] = "1"
                 return result
             else:
-                result["result"] = 1
+                result["score"] = "1"
                 result["INTENT_1"], *intent_tail = intent_prob_dict
                 result["INTENT_INTEGRATION_MESSAGE"] += self.intent_integration_message.get(result["INTENT_1"], {}).get(language, {}).get("first", "")
                 result["INTENT_ANSWER"] += self.substitute_template_variables(
@@ -876,7 +929,7 @@ class Extractor:
         :return:  {"FIRST_NAME": "John"}
         """
         self.logger.info(f"Called extract_first_name with query '{q}', language: {language}, use_indicator: {use_indicator}")
-        result = {"result": 0}
+        result = {"score": "0"}
         language = language[:2].lower()
         tokens, n_indexes, numbers = self._clean_phrase(q=q, language=language)
         token2indexes = {}
@@ -886,14 +939,14 @@ class Extractor:
         if not use_indicator:
             names = [w for w in tokens if w in self.first_names_all]
             if len(names) > 0:
-                return {"FIRST_NAME": names[0].capitalize(), "result": 1}
+                return {"FIRST_NAME": names[0].capitalize(), "score": "1"}
             else:
-                return {"result": 0}
+                return {"score": "0"}
         else:
             names = [w for w in tokens if w in self.first_names_lang[language]]
             if len(names) == 0:
                 self.logger.debug(f"No name found")
-                return {"result": 0}
+                return {"score": "0"}
             self.logger.debug(f"Found these names (not filtered yet): {names}")
             first_name = None
             name_indicator = False
@@ -936,11 +989,11 @@ class Extractor:
                             first_name = names[0]
 
         if first_name is None and name_indicator:
-            return {"NAME_INDICATOR": "true", "result": 1}
+            return {"NAME_INDICATOR": "true", "score": "1"}
         elif first_name is not None and name_indicator:
-            return {"FIRST_NAME": first_name.capitalize(), "NAME_INDICATOR": "true", "result": 1}
+            return {"FIRST_NAME": first_name.capitalize(), "NAME_INDICATOR": "true", "score": "1"}
         elif first_name is not None and not name_indicator:
-            return {"FIRST_NAME": first_name.capitalize(), "NAME_INDICATOR": "false", "result": 1}
+            return {"FIRST_NAME": first_name.capitalize(), "NAME_INDICATOR": "false", "score": "1"}
         else:
             return result
 
@@ -1360,7 +1413,7 @@ class Extractor:
         if am_pm is None:
             am_pm = self.am_pm
 
-        result = {"result": 0}
+        result = {"score": "0"}
 
         extracted_day, extracted_time, time_range = self.extract_datetime(
             q=q,
@@ -1481,44 +1534,44 @@ class Extractor:
                         result_outlook_calendar_link = f"https://outlook.office.com/calendar/0/deeplink/compose?{microsoft_params}"
                         result_ms365_calendar_link = f"https://outlook.office.com/calendar/0/deeplink/compose?{microsoft_params}"
             else:
-                return {"result": 0}
+                return {"score": "0"}
 
         if result_final_datetime is not None:
             result.update({"DATETIME": result_final_datetime})
-            result["result"] = 1
+            result["score"] = "1"
         if result_final_datetime_utc is not None:
             result.update({"DATETIME_UTC": result_final_datetime_utc})
-            result["result"] = 1
+            result["score"] = "1"
         if result_just_date is not None:
             result.update({"JUST_DATE": result_just_date})
-            result["result"] = 1
+            result["score"] = "1"
         if result_just_time is not None:
             result.update({"JUST_TIME": result_just_time})
-            result["result"] = 1
+            result["score"] = "1"
         if result_to_time is not None:
             result.update({"TO_TIME": result_to_time})
-            result["result"] = 1
+            result["score"] = "1"
         if result_time_range_minutes is not None:
             result.update({"TIME_RANGE_MINUTES": result_time_range_minutes})
-            result["result"] = 1
+            result["score"] = "1"
         if result_humanized_datetime is not None:
             result.update({"HUMANIZED_DATETIME": result_humanized_datetime})
-            result["result"] = 1
+            result["score"] = "1"
         if result_humanized_just_time is not None:
             result.update({"HUMANIZED_JUST_TIME": result_humanized_just_time})
-            result["result"] = 1
+            result["score"] = "1"
         if result_humanized_just_date is not None:
             result.update({"HUMANIZED_JUST_DATE": result_humanized_just_date})
-            result["result"] = 1
+            result["score"] = "1"
         if result_google_calendar_link is not None:
             result.update({"GOOGLE_CALENDAR_LINK": result_google_calendar_link})
-            result["result"] = 1
+            result["score"] = "1"
         if result_ms365_calendar_link is not None:
             result.update({"MS365_CALENDAR_LINK": result_ms365_calendar_link})
-            result["result"] = 1
+            result["score"] = "1"
         if result_outlook_calendar_link is not None:
             result.update({"OUTLOOK_CALENDAR_LINK": result_outlook_calendar_link})
-            result["result"] = 1
+            result["score"] = "1"
 
         return result
 

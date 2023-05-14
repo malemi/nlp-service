@@ -67,9 +67,10 @@ max_ngrams = config(option='MAX_NGRAMS', cast=int)
 min_ngrams = config(option='MIN_NGRAMS', cast=int)
 probability_threshold = config(option='PROBABILITY_THRESHOLD', cast=float)
 oscar_enabled = config(option='OSCAR_ENABLED', cast=bool)
+oscar_use_openai_completion = config(option='OSCAR_USE_OPENAI_COMPLETION', cast=bool)
+oscar_pre_prompt = config(option='OSCAR_PRE_PROMPT', cast=str)
 use_oscar_cached = config(option='USE_OSCAR_CACHED', cast=bool)
 openai.api_key = config(option='OPENAI_KEY', cast=str)
-oscar_contexts_url = config(option='OSCAR_CONTEXTS', cast=str)
 oscar_qa_url = config(option='OSCAR_QA', cast=str)
 completions_model = config(option='COMPLETIONS_MODEL', cast=str)
 embedding_model = config(option='EMBEDDING_MODEL', cast=str)
@@ -82,7 +83,6 @@ intent_answer = {}
 # {"info_request": {"it": {0: "sembra avere bisogno di informazioni", 1: ", inoltre sembra avere bisogno di informazioni"}},...
 intent_integration_message = {}
 allowed_sectors = {}
-oscar_contexts = {}
 oscar_qa_df: Optional[pd.DataFrame] = None
 questions_embeddings: Optional[dict[(str, str), np.array]] = None
 
@@ -163,8 +163,6 @@ if oscar_enabled:
         except IndexError:
             logger.error("Oscar QA not found.")
     else: # read cached
-        with open(file=data_dir + '/cached_oscar_contexts.json', mode='r') as f:
-            oscar_contexts = json.load(fp=f)
         with open(file=data_dir + '/cached_oscar_qa.pickle', mode='rb') as f:
             oscar_qa_df = pickle.load(file=f)
         with open(file=data_dir + '/answer_embeddings.pickle', mode='rb') as f:
@@ -183,7 +181,8 @@ extractor = Extractor(
     intent_answer=intent_answer,
     intent_integration_message=intent_integration_message,
     allowed_sectors=allowed_sectors,
-    oscar_contexts=oscar_contexts,
+    oscar_use_openai_completion=oscar_use_openai_completion,
+    oscar_pre_prompt=oscar_pre_prompt,
     questions_embeddings=questions_embeddings,
     qa_df=oscar_qa_df,
     completions_model=completions_model,
@@ -300,8 +299,11 @@ def extract_entities(request: NlpRequest = Body(...,
     else:
         entity_types = tuple(request.entity_types)
 
+    if "OSCAR" in entity_types and oscar_enabled is False:
+        return ResponseDict(score="0", text="Oscar is not enabled in the INI file.")
+
     language = request.language[:2]
-    result = extractor.extract_entities(q=request.text,
+    extraction = extractor.extract_entities(q=request.text,
                                         timezone_str=request.timezone_str,
                                         language=language,
                                         country_alpha2=request.country_alpha2,
@@ -313,14 +315,13 @@ def extract_entities(request: NlpRequest = Body(...,
                                         produce_calendar_links=request.produce_calendar_links,
                                         sector=request.sector,
                                         variables=request.variables
-                                        #needed_intents=requests.sector
                                         )
 
-    logger.info(f"nlp result: {result}")
-    if result["result"] is not None:
-        return ResponseDict(score="1", result=result["result"], text=result["text"])
+    logger.info(f"nlp result: {extraction}")
+    if extraction["score"] != "0":
+        return ResponseDict(score="1", result=extraction["result"], text=extraction["text"])
     else:
-        return ResponseDict(score="0", text=result["text"])
+        return ResponseDict(score="0", text=extraction["text"])
 
 
 @app.post("/opening")
