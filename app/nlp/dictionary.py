@@ -461,7 +461,9 @@ class Dictionary:
 
     def translation_dict(self, word: str, language: str):
         v = {
-            "en": {"today": " today ", "tomorrow": " tomorrow ", "at": " at ", "now": " now ", "from_time": " from ", "to_time": " to ",
+            "en": {"if_useful_use": "If useful, you can use this information:",
+                   "oscar_today": "Today's day and time is ",
+                   "today": " today ", "tomorrow": " tomorrow ", "at": " at ", "now": " now ", "from_time": " from ", "to_time": " to ",
                    "and": " and ",
                    "our_opening_hours_are": " our opening hours are ",
                    "we_are_open": " we are open ",
@@ -470,7 +472,9 @@ class Dictionary:
                    "we_will_close": " we will close ",
                    "no_one_can_answer": " but unfortunately no one can answer "
                    },
-            "it": {"today": " oggi ", "tomorrow": " domani ", "at": " alle ", "now": " ora ", "from_time": " dalle ", "to_time": " alle ",
+            "it": {"if_useful_use": "Se utile, puoi usare questa informazione: ",
+                   "oscar_today": "La data e l'ora di adesso sono ",
+                   "today": " oggi ", "tomorrow": " domani ", "at": " alle ", "now": " ora ", "from_time": " dalle ", "to_time": " alle ",
                    "and": " e ",
                    "our_opening_hours_are": " i nostri orari di apertura sono ",
                    "we_are_open": " siamo aperti ",
@@ -478,7 +482,9 @@ class Dictionary:
                    "we_will_open": " apriremo ",
                    "we_will_close": " chiuderemo ",
                    "no_one_can_answer": " ma purtroppo nessuno può rispondere "},
-            "es": {"today": " hoy ", "tomorrow": " mañana ", "at": " a las ", "now": " ahora ", "from_time": " desde las ", "to_time": " hasta las ",
+            "es": {"if_useful_use": "Si es útil, puedes usar esta información: ",
+                   "oscar_today": "Fecha y hora de ahora es ",
+                   "today": " hoy ", "tomorrow": " mañana ", "at": " a las ", "now": " ahora ", "from_time": " desde las ", "to_time": " hasta las ",
                    "and": " y ",
                    "our_opening_hours_are": " nuestro horario de apertura es ",
                    "we_are_open": " estamos abiertos ",
@@ -486,7 +492,9 @@ class Dictionary:
                    "we_will_open": " vamos abrir ",
                    "we_will_close": " vamos serrar ",
                    "no_one_can_answer": " pero desafortunadamente nadie puede contestar "},
-            "fr": {"today": " aujourd'hui ", "tomorrow": " demain ", "at": " a ", "now": " maintenant ", "from_time": " depuis ", "to_time": " jusq'a ",
+            "fr": {"if_useful_use": "Si utile, tu peux utiliser cette information: ",
+                   "oscar_today": "Le jour et l'heure d'aujourd'hui sont ",
+                   "today": " aujourd'hui ", "tomorrow": " demain ", "at": " a ", "now": " maintenant ", "from_time": " depuis ", "to_time": " jusq'a ",
                    "and": " et ",
                    "our_opening_hours_are": " nos heures d'ouverture sont ",
                    "we_are_open": " nous son ouvert ",

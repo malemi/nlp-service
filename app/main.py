@@ -12,7 +12,6 @@ from fastapi import FastAPI, Body, Query, Security, HTTPException, Depends
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
 from humps.camel import case
-import openai
 import numpy as np
 import openai
 import pandas as pd
@@ -67,10 +66,12 @@ max_ngrams = config(option='MAX_NGRAMS', cast=int)
 min_ngrams = config(option='MIN_NGRAMS', cast=int)
 probability_threshold = config(option='PROBABILITY_THRESHOLD', cast=float)
 oscar_enabled = config(option='OSCAR_ENABLED', cast=bool)
-use_oscar_cached = config(option='USE_OSCAR_CACHED', cast=bool)
+oscar_instructions_url = config(option='OSCAR_INSTRUCTIONS_URL', cast=str)
+oscar_use_openai_completion = config(option='OSCAR_USE_OPENAI_COMPLETION', cast=bool)
+use_oscar_qa_cached = config(option='USE_OSCAR_QA_CACHED', cast=bool)
+use_oscar_pre_context_cached = config(option='USE_OSCAR_PRE_CONTEXT_CACHED', cast=bool)
 openai.api_key = config(option='OPENAI_KEY', cast=str)
-oscar_contexts_url = config(option='OSCAR_CONTEXTS', cast=str)
-oscar_qa_url = config(option='OSCAR_QA', cast=str)
+oscar_qa_id_url = json.loads(config(option='OSCAR_QA', cast=str))
 completions_model = config(option='COMPLETIONS_MODEL', cast=str)
 embedding_model = config(option='EMBEDDING_MODEL', cast=str)
 
@@ -82,9 +83,10 @@ intent_answer = {}
 # {"info_request": {"it": {0: "sembra avere bisogno di informazioni", 1: ", inoltre sembra avere bisogno di informazioni"}},...
 intent_integration_message = {}
 allowed_sectors = {}
-oscar_contexts = {}
-oscar_qa_df: Optional[pd.DataFrame] = None
-questions_embeddings: Optional[dict[(str, str), np.array]] = None
+oscar_instructions = None
+oscar_qa_df_dict: Dict[str, pd.DataFrame] = {}
+oscar_questions_embeddings_dict: Dict[str, dict[(str, str), np.array]] = {}
+oscar_answers_embeddings_dict: Dict[str, dict[(str, str), np.array]] = {}
 
 if not use_cached_data:
     logger.info("Downloading training data.")
@@ -136,41 +138,64 @@ else:
         allowed_sectors = json.load(fp=f)
 
 if oscar_enabled:
-    if not use_oscar_cached:
-        # oscar qa
-        logger.info("Downloading Oscar QA.")
-        req = requests.get(oscar_qa_url)
-        url_content = req.content
-        csv_readr = list(csv.DictReader(io.StringIO(codecs.decode(url_content, 'utf-8'))))
-        qa_list = []
-        for qa in csv_readr:
-            for q in qa['question'].split(";"):
-                qa_list.append({'question': q, 'answer': qa['answer']})
+    if not use_oscar_pre_context_cached:
+        logger.info("Downloading pre-context.")
         try:
-            oscar_qa_df = pd.DataFrame(qa_list)
+            req = requests.get(oscar_instructions_url)
+            url_content = req.content
+            csv_readr = list(csv.DictReader(io.StringIO(codecs.decode(url_content, 'utf-8'))))
+            oscar_instructions = csv_readr[0]['instructions']
+            with open(file=data_dir + '/oscar_instructions.pickle', mode='wb') as f:
+                pickle.dump(oscar_instructions, f)
+        except:
+            logger.error(f"Oscar: pre-context file {oscar_instructions_url} wrong or not reachable.")
+    else:
+        with open(file=data_dir + '/oscar_instructions.pickle', mode='rb') as f:
+            oscar_instructions = pickle.load(file=f)
+    if not use_oscar_qa_cached:
+        # oscar qa
+        for user_id, oscar_qa_url in oscar_qa_id_url.items():
+            try:
+                logger.info("Downloading Q&A")
+                req = requests.get(oscar_qa_url)
+                url_content = req.content
+                csv_readr = list(csv.DictReader(io.StringIO(codecs.decode(url_content, 'utf-8'))))
+                qa_list = []
+                for qa in csv_readr:
+                    for q in qa['question'].split(";"):
+                        qa_list.append({'question': q, 'answer': qa['answer']})
 
-            with open(file=data_dir + '/cached_oscar_qa.pickle', mode='wb') as f:
-                pickle.dump(oscar_qa_df, f)
+                oscar_qa_df_dict[user_id] = pd.DataFrame(qa_list)
+                with open(file=data_dir + '/oscar_qa_df_dict.pickle', mode='wb') as f:
+                    pickle.dump(oscar_qa_df_dict, f)
 
-            logger.info("Question embeddings")
-            questions_embeddings = compute_openai_doc_embeddings(df=oscar_qa_df,
-                                                                 field='question',
-                                                                 embedding_model=embedding_model)
+                logger.info("Question embeddings")
+                oscar_questions_embeddings_dict[user_id] = compute_openai_doc_embeddings(df=oscar_qa_df_dict[user_id],
+                                                                                         field='question',
+                                                                                         embedding_model=embedding_model)
+                with open(file=data_dir + '/oscar_questions_embeddings_dict.pickle', mode='wb') as f:
+                    pickle.dump(oscar_questions_embeddings_dict, f)
 
-            with open(file=data_dir + '/questions_embeddings.pickle', mode='wb') as f:
-                pickle.dump(questions_embeddings, f)
+                logger.info("Answers embeddings")
+                oscar_answers_embeddings_dict[user_id] = compute_openai_doc_embeddings(df=oscar_qa_df_dict[user_id],
+                                                                                         field='answer',
+                                                                                         embedding_model=embedding_model)
+                with open(file=data_dir + '/oscar_answers_embeddings_dict.pickle', mode='wb') as f:
+                    pickle.dump(oscar_questions_embeddings_dict, f)
 
-        except IndexError:
-            logger.error("Oscar QA not found.")
+
+            except IndexError:
+                logger.error(f"Oscar: info for user {user_id} not found")
     else: # read cached
-        with open(file=data_dir + '/cached_oscar_contexts.json', mode='r') as f:
-            oscar_contexts = json.load(fp=f)
-        with open(file=data_dir + '/cached_oscar_qa.pickle', mode='rb') as f:
-            oscar_qa_df = pickle.load(file=f)
-        with open(file=data_dir + '/answer_embeddings.pickle', mode='rb') as f:
-            answer_embeddings = pickle.load(file=f)
-        with open(file=data_dir + '/questions_embeddings.pickle', mode='rb') as f:
-            questions_embeddings = pickle.load(file=f)
+        # questions_embeddings: dict[(str, str), np.array],
+        # qa_df: pd.DataFrame,
+
+        with open(file=data_dir + '/oscar_qa_df_dict.pickle', mode='rb') as f:
+            oscar_qa_df_dict = pickle.load(file=f)
+        with open(file=data_dir + '/oscar_questions_embeddings_dict.pickle', mode='rb') as f:
+            oscar_questions_embeddings_dict = pickle.load(file=f)
+        with open(file=data_dir + '/oscar_answers_embeddings_dict.pickle', mode='rb') as f:
+            oscar_answers_embeddings_dict = pickle.load(file=f)
 
 
 extractor = Extractor(
@@ -183,9 +208,10 @@ extractor = Extractor(
     intent_answer=intent_answer,
     intent_integration_message=intent_integration_message,
     allowed_sectors=allowed_sectors,
-    oscar_contexts=oscar_contexts,
-    questions_embeddings=questions_embeddings,
-    qa_df=oscar_qa_df,
+    oscar_qa_df_dict=oscar_qa_df_dict,
+    oscar_questions_embeddings_dict=oscar_questions_embeddings_dict,
+    oscar_use_openai_completion=oscar_use_openai_completion,
+    oscar_instructions=oscar_instructions,
     completions_model=completions_model,
     embedding_model=embedding_model
     )
@@ -300,8 +326,11 @@ def extract_entities(request: NlpRequest = Body(...,
     else:
         entity_types = tuple(request.entity_types)
 
+    if "OSCAR" in entity_types and oscar_enabled is False:
+        return ResponseDict(score="0", text="Oscar is not enabled in the INI file.")
+
     language = request.language[:2]
-    result = extractor.extract_entities(q=request.text,
+    extraction = extractor.extract_entities(q=request.text,
                                         timezone_str=request.timezone_str,
                                         language=language,
                                         country_alpha2=request.country_alpha2,
@@ -313,14 +342,13 @@ def extract_entities(request: NlpRequest = Body(...,
                                         produce_calendar_links=request.produce_calendar_links,
                                         sector=request.sector,
                                         variables=request.variables
-                                        #needed_intents=requests.sector
                                         )
 
-    logger.info(f"nlp result: {result}")
-    if result["result"] is not None:
-        return ResponseDict(score="1", result=result["result"], text=result["text"])
+    logger.info(f"nlp result: {extraction}")
+    if extraction["score"] != "0":
+        return ResponseDict(score="1", result=extraction["result"], text=extraction["text"])
     else:
-        return ResponseDict(score="0", text=result["text"])
+        return ResponseDict(score="0", text=extraction["text"])
 
 
 @app.post("/opening")

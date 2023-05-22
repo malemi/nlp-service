@@ -216,7 +216,7 @@ def check_business_open(periods: list,
         else:
             field = None
             at = ""
-
+        #TODO humanized_status_datetime lo facciamo un po' più scarno ma direttamente nella DT. humanized_next_change_status_datetime per ora deve restare qui perché è più complesso
         if is_open_datetime:
             humanized_status_datetime = humanize_arrow(date, language=language, absolute_datetime=False) + dictionary.translation_dict(word="we_are_open", language=language)
 
@@ -234,8 +234,8 @@ def check_business_open(periods: list,
         result = {"OPEN_DATETIME": str(is_open_datetime).lower(),
                   "OPEN_STATUS_CHANGE_DATETIME": change_status_datetime.format("YYYY-MM-DDTHH:mm"),
                   "OPEN_DAY": str(is_open_day).lower(),
-                  "HUMANIZED_STATUS_DATETIME": humanized_status_datetime,
-                  "HUMANIZED_STATUS_DAY": humanized_status_day,
+                  #"HUMANIZED_STATUS_DATETIME": humanized_status_datetime,
+                  #"HUMANIZED_STATUS_DAY": humanized_status_day,
                   "HUMANIZED_NEXT_CHANGE_STATUS_DATETIME": humanized_next_change_status_datetime
                   }
 
