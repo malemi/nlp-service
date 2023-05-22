@@ -1,8 +1,10 @@
+import json
+from json import JSONDecodeError
+
 import numpy as np
 import openai
 import pandas as pd
-from typing import Optional
-import pickle
+from typing import Optional, Dict
 
 
 def get_openai_embedding(text: str, embedding_model: str) -> list[float]:
@@ -86,7 +88,7 @@ def produce_completion_context(question: str,
 
 
 def answer_question(prompt: str,
-                    completions_model: str) -> Optional[str]:
+                    completions_model: str) -> Dict[str, str]:
 
     response = openai.Completion.create(
         model=completions_model,
@@ -99,10 +101,20 @@ def answer_question(prompt: str,
     )
     if len(response['choices']) > 0:
         ans = response['choices'][0]['text']
-        if "NO ANSWER" in ans:
-            return None
-        else:
-            return response['choices'][0]['text']
-    else:
-        return None
+        # "\n\nOSCAR_FIRST_NAME: \nOSCAR_SURNAME: \nOSCAR_ANSWER: Mi scusi, non ho capito. Pu\u00f2 ripetere la sua richiesta?\nOSCAR_INTENT: no_answer"
+        result = {}
+        # Update result
+        try:
+            result = json.loads(ans)
+        except JSONDecodeError:
+            print(f"Answer from LLM not parsable: \n{ans}")
+            [result.update({v.split(':')[0]:  v.split(':')[1].strip()}) for v in ans.splitlines() if len(v)>0  and len(v.split(':')[1].strip())>0]
 
+        if result.get('OSCAR_INTENT') is None:
+            return {"score": "0", "text": f"Intent not produced"}
+        elif result['OSCAR_INTENT'].lower() in ('', 'no_answer', 'no answer') or result.get("OSCAR_ANSWER", "") == "":
+            return {"score": "0", "text": f"No answer"}
+        else:
+            mess = {"score": "1", "text": "OscarGPT produced correct variables"}
+            mess.update(result)
+            return mess

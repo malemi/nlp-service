@@ -1,6 +1,7 @@
 import json
 import math
 import re
+import pickle
 
 import dateparser
 import arrow
@@ -15,8 +16,6 @@ from langid.langid import LanguageIdentifier, model
 from typing import Optional, Tuple, List, Dict, Union
 from collections import defaultdict, OrderedDict
 
-import numpy as np
-import pandas as pd
 from utils.llm_functions import answer_question, produce_completion_context
 
 class Extractor:
@@ -63,10 +62,10 @@ class Extractor:
                  intent_answer: dict,
                  intent_integration_message: dict,
                  allowed_sectors: dict,
+                 oscar_qa_df_dict: dict,
+                 oscar_questions_embeddings_dict: dict,
                  oscar_use_openai_completion: bool,
-                 oscar_pre_prompt: str,
-                 questions_embeddings: dict[(str, str), np.array],
-                 qa_df: pd.DataFrame,
+                 oscar_instructions: Optional[str],
                  completions_model: str,
                  embedding_model: str,
                  min_ngrams: int = 2,
@@ -83,7 +82,7 @@ class Extractor:
         self.logger.addHandler(ch)
         self.logger.debug("Extractor: instantiated.")
 
-        # Default values:
+        # Default variables:
         self.round_to_minutes = 5
         self.day = (9, 0, 0)  # from 9am, but time_range=0 bc we don't accept this time -too broad
         self.morning = (9, 0, 4*60)  # dalle 09:00 alle 13:00 (+4 ore)
@@ -105,10 +104,10 @@ class Extractor:
                                   "INTENT"}
 
         self.phone_types = {PhoneNumberType.MOBILE: "mobile", PhoneNumberType.FIXED_LINE: "fixed_line",
-                       PhoneNumberType.PERSONAL_NUMBER: "personal_number", PhoneNumberType.PAGER: "pager",
-                       PhoneNumberType.PREMIUM_RATE: "premium_rate", PhoneNumberType.SHARED_COST: "shared_cost",
-                       PhoneNumberType.TOLL_FREE: "toll_free", PhoneNumberType.UAN: "uan",
-                       PhoneNumberType.UNKNOWN: "unknown", PhoneNumberType.VOIP: "voip"}
+                            PhoneNumberType.PERSONAL_NUMBER: "personal_number", PhoneNumberType.PAGER: "pager",
+                            PhoneNumberType.PREMIUM_RATE: "premium_rate", PhoneNumberType.SHARED_COST: "shared_cost",
+                            PhoneNumberType.TOLL_FREE: "toll_free", PhoneNumberType.UAN: "uan",
+                            PhoneNumberType.UNKNOWN: "unknown", PhoneNumberType.VOIP: "voip"}
 
         self.intent_training_data = intent_training_data
         self.intent_answer = intent_answer
@@ -120,9 +119,9 @@ class Extractor:
                 self.allowed_intents_per_sector.setdefault(sector, []).append(intent)
 
         self.oscar_use_openai_completion = oscar_use_openai_completion
-        self.oscar_pre_prompt = oscar_pre_prompt
-        self.questions_embeddings = questions_embeddings
-        self.qa_df = qa_df
+        self.oscar_pre_prompt = oscar_instructions
+        self.oscar_questions_embeddings_dict = oscar_questions_embeddings_dict
+        self.oscar_qa_df_dict = oscar_qa_df_dict
         self.completions_model = completions_model
         self.embedding_model = embedding_model
 
@@ -190,7 +189,7 @@ class Extractor:
             return {"score": "0", "text": f"Language '{language}' not supported"}
 
         result: Dict[str, str] = {}
-        any_success = False 
+        any_success = False
 
         self.cleaned_q = q
         if detect_language:
@@ -216,20 +215,18 @@ class Extractor:
         if "OSCAR" in entities_analyze:
             extraction = self.extract_oscar(q=q,
                                             language=language,
-                                            questions_embeddings=self.questions_embeddings,
-                                            qa_df=self.qa_df,
                                             completions_model=self.completions_model,
                                             embedding_model=self.embedding_model,
                                             variables=variables
                                             )
             if extraction['score'] != "0":
                 extraction.pop('score', "1")
-                texts.append("OSCAR answered.")
+                texts.append(extraction.pop("text", "OSCAR answered. "))
                 any_success = True
                 result.update(extraction)
             else:
                 extraction.pop('score', "0")
-                texts.append("OSCAR did not answer.")
+                texts.append(extraction.pop("text", "OSCAR did not answer. "))
 
         if "FIRST_NAME" in entities_analyze:
             extraction = self.extract_first_name(q=q,
@@ -238,11 +235,11 @@ class Extractor:
             if extraction['score'] != "0":
                 any_success = True
                 extraction.pop('score', "1")
-                texts.append("Name found.")
+                texts.append(extraction.pop("text", "Name found."))
                 result.update(extraction)
             else:
                 extraction.pop('score', "0")
-                texts.append("FIRST_NAME found nothing.")
+                texts.append(extraction.pop("text", "FIRST_NAME found nothing."))
 
         if "FIRST_NAME_LONG_TEXT" in entities_analyze:
             extraction = self.extract_first_name(q=q,
@@ -251,11 +248,11 @@ class Extractor:
             if extraction['score'] != "0":
                 any_success = True
                 extraction.pop('score', "1")
-                texts.append("Name found in long text.")
+                texts.append(extraction.pop("text", "Name found in long text."))
                 result.update(extraction)
             else:
                 extraction.pop('score', "0")
-                texts.append("FIRST_NAME_LONG_TEXT found nothing.")
+                texts.append(extraction.pop("text", "FIRST_NAME_LONG_TEXT found nothing."))
 
         if "INTENT" in entities_analyze:
             if sector is not None:
@@ -270,11 +267,11 @@ class Extractor:
             if extraction['score'] != "0":
                 any_success = True
                 extraction.pop('score', "1")
-                texts.append("Extraction of intent worked.")
+                texts.append(extraction.pop("text", "Extraction of intent worked."))
                 result.update(extraction)
             else:
                 extraction.pop('score', "0")
-                texts.append("INTENT found nothing.")
+                texts.append(extraction.pop("text", "INTENT found nothing."))
 
         if "PEOPLE_NUMBER" in entities_analyze:
             # look for "... *per* 3 persone" only if we expect something else with numbers
@@ -285,11 +282,11 @@ class Extractor:
             if extraction['score'] != "0":
                 any_success = True
                 extraction.pop('score', "1")
-                texts.append("Found number of people.")
+                texts.append(extraction.pop("text", "Found number of people."))
                 result.update(extraction)
             else:
                 extraction.pop('score', "0")
-                texts.append("PEOPLE_NUMBER found nothing.")
+                texts.append(extraction.pop("text", "PEOPLE_NUMBER found nothing."))
 
         if "PHONE_NUMBER" in entities_analyze:
             # Need always the country code
@@ -303,10 +300,11 @@ class Extractor:
                 if extraction['score'] != "0":
                     any_success = True
                     extraction.pop('score', "1")
-                    texts.append(f"Phone number found with {country_alpha2}.")
+                    texts.append(extraction.pop("text", f"Phone number found with {country_alpha2}."))
+                    result.update(extraction)
                 else:
                     extraction.pop('score', "0")
-                    texts.append("PHONE_NUMBER found nothing.")
+                    texts.append(extraction.pop("text", "PHONE_NUMBER found nothing."))
                 for k,v in extraction.items():
                     if k == "INTENT_ANSWER" and result.get("INTENT_ANSWER") is not None:
                         result["INTENT_ANSWER"] += v
@@ -314,7 +312,7 @@ class Extractor:
                         result["INTENT_INTEGRATION_MESSAGE"] += ", " + v
                     else:
                         result[k] = v
-#                    result.update(extraction)
+        #                    result.update(extraction)
 
         if "DATETIME" in entities_analyze:
             extraction = self.datetime_result(q=self.cleaned_q,
@@ -332,39 +330,39 @@ class Extractor:
                                               exact_time_timerange=exact_time_timerange,
                                               produce_calendar_links=produce_calendar_links,
                                               am_pm=am_pm
-                                               )
+                                              )
             if extraction['score'] != "0":
                 any_success = True
                 extraction.pop('score', "1")
-                texts.append("DATETIME ok.")
+                texts.append(extraction.pop("text", "DATETIME ok."))
                 result.update(extraction)
             else:
                 extraction.pop('score', "0")
-                texts.append("DATETIME found nothing.")
+                texts.append(extraction.pop("text", "DATETIME found nothing."))
         if "TIME" in entities_analyze:
             extraction = self.datetime_result(q=self.cleaned_q,
-                                               timezone_str=timezone_str,
-                                               language=language,
-                                               extract_date=False,
-                                               day_start_hour=day_start_hour,
-                                               day_start_minutes=day_start_minutes,
-                                               day_timerange=day_timerange,
-                                               morning=morning,
-                                               lunch=lunch,
-                                               afternoon=afternoon,
-                                               evening=evening,
-                                               night=night,
-                                               exact_time_timerange=exact_time_timerange,
-                                               am_pm=am_pm)
+                                              timezone_str=timezone_str,
+                                              language=language,
+                                              extract_date=False,
+                                              day_start_hour=day_start_hour,
+                                              day_start_minutes=day_start_minutes,
+                                              day_timerange=day_timerange,
+                                              morning=morning,
+                                              lunch=lunch,
+                                              afternoon=afternoon,
+                                              evening=evening,
+                                              night=night,
+                                              exact_time_timerange=exact_time_timerange,
+                                              am_pm=am_pm)
             if extraction['score'] != "0":
                 any_success = True
                 extraction.pop('score', "1")
-                texts.append("Time OK.")
+                texts.append(extraction.pop("text", "Time OK."))
                 result.update(extraction)
             else:
                 extraction.pop('score', "0")
-                texts.append("TIME found nothing.")
-        
+                texts.append(extraction.pop("text", "TIME found nothing."))
+
         if result.get("INTENT_ANSWER") is not None:
             result["INTENT_ANSWER"] = re.sub(',+', ',', re.sub(', +,', ',', re.sub(', +,', ',', re.sub(', +,', ',', result["INTENT_ANSWER"]))))
         if any_success:
@@ -375,127 +373,134 @@ class Extractor:
 
     def extract_oscar(self, q: str,
                       language: str,
-                      questions_embeddings: dict[(str, str), np.array],
-                      qa_df: pd.DataFrame,
                       completions_model: str,
                       embedding_model: str,
                       variables: dict) -> Dict[str, Union[str,int]]:
         """
         Take 'q' and look for the most similar question in qa_df using questions_embedding.
 
-        Then returns so that one can create a prompt like that:
 
-        prompt = f"{NLP_PRE_PROMPT}
 
-                {NLP_OSCAR_CONTEXT}
+        Then returns a prompt to be sent to a LLM completion endpoint.
 
-                question: {q}
-                answer:"
+        Variables used:
 
-        for further questions we can start with creating an answer with the prompt:
+        OSCAR_CONTEXT: the context of the previous interaction. Mandatory if there were previous interactions
+        OSCAR_CONVERSATION_ARRAY: a string representing a JSON: '[["Q1", "A1"], ["Q2", "A2"]]'. Mandatory if there were previous interactions
+        BUSINESS_ID: mandatory
+        FINAL_WELCOME_MESSAGE: mandatory
+        SERVICE_NUMBER: mandatory
 
-        prompt = f"{NLP_PRE_PROMPT}
+        OSCAR_FIRSTNAME:
+        OSCAR_SURNAME:
 
-                {NLP_OSCAR_CONTEXT}
+        And returns the following variables:
 
-                question: {json.loads(NLP_QUESTIONS)[0]}
-                answer:
-
-                question: {q}
-                answer:
-                "
-
-        and so on...
-
-        :return: {result: "0"/"1", NLP_QUESTIONS: "[]", NLP_OSCAR_CONTEXT: 'str', NLP_OSCAR_PRE_PROMPT: 'str'}
+        :return: {result: "0"/"1", NLP_QUESTIONS: "[]", NLP_OSCAR_CONTEXT: 'str', NLP_OSCAR_PROMPT: 'str', OSCAR_SURNAME: 'str'}
         """
-        result = {}
         past_conversation = None
         nlp_oscar_context = None
-        if variables is None:
-            variables = {}
-            conversation_array = []
+        if variables.get("BUSINESS_ID") is None:
+            return {"score": "0", "text": "Oscar: BUSINESS_ID missing in variables. "}
+        elif variables.get("SERVICE_NUMBER") is None:
+            return {"score": "0", "text": "Oscar: SERVICE_NUMBER missing in variables. "}
+        elif variables.get("FINAL_WELCOME_MESSAGE") is None and len(json.loads(variables.get("OSCAR_CONVERSATION_ARRAY", "[]"))) == 0:
+            return {"score": "0", "text": "Oscar: FINAL_WELCOME_MESSAGE missing in variables and OSCAR_CONVERSATION_ARRAY empty. "}
         else:
-            conversation_array = json.loads(variables.get("CONVERSATION_ARRAY", "[]"))
+            business_id = variables["BUSINESS_ID"]
+            if self.oscar_questions_embeddings_dict.get(business_id) is None or self.oscar_qa_df_dict.get(business_id) is None:
+                return {"score": "0", "text": f"Oscar: no embeddings or Q&A for ID {business_id}. "}
+            conversation_array = json.loads(variables.get("OSCAR_CONVERSATION_ARRAY", "[]"))
             if len(conversation_array) > 0:
                 past_conversation = ""
                 for qa in conversation_array:
-                    past_conversation += f"\nQuestion: {qa[0]}\nAnswer: {qa[1]}"
-            nlp_oscar_context = variables.get("NLP_OSCAR_CONTEXT")
+                    past_conversation += f"\nRepresentative: {qa[0]}\nCustomer: {qa[1]}"
+            nlp_oscar_context = variables.get("OSCAR_CONTEXT", "")
 
         now = self.dictionary.translation_dict("if_useful_use", language=language) + self.dictionary.translation_dict("oscar_today", language=language) + humanize_arrow(date=arrow.now(), language=language, round_to_minutes=0, absolute_datetime=True, field='date') + ", " + humanize_arrow(date=arrow.now(), language=language, round_to_minutes=0, absolute_datetime=True, field='time')
 
         completion_context = produce_completion_context(question=q,
-                                                        questions_embeddings=questions_embeddings,
-                                                        qa_df=qa_df,
+                                                        questions_embeddings=self.oscar_questions_embeddings_dict[business_id],
+                                                        qa_df=self.oscar_qa_df_dict[business_id],
                                                         embedding_model=embedding_model)
 
-        # We havent found any similar question. In this case if
+        oscar_pre_prompt = self.substitute_template_variables(self.oscar_pre_prompt, variables)  # e.g. {{HUMANIZED_OPENING_HOURS}}
+        # We haven't found any similar question. In this case if
         # we have a past conversation, let's just continue with the same context
         if completion_context is None:
-            if nlp_oscar_context is None:
+            # First iteration and no context extracted
+            if past_conversation is None:
                 return {"score": "0"}
+            # 2nd+ iteration, use the context provided (nlp_oscar_context)
             else:
-                if past_conversation is not None:
-                    prompt = f"""{self.oscar_pre_prompt}
-            
-                        Context: {nlp_oscar_context}
-            
-                        {past_conversation}
-                        Question: {q}
-                        Answer:"""
-                else:  # should never happen...
-                    prompt = f"""{self.oscar_pre_prompt}
-            
-                        Context: {nlp_oscar_context}
-            
-                        Question: {q}
-                        Answer:"""
+                context = nlp_oscar_context
+                prompt = f"""{oscar_pre_prompt}
+
+{context}
+
+{past_conversation}
+
+Customer: {q}
+
+Produce a JSON structure with all variables."""
         else:
             completion_context = self.substitute_template_variables(completion_context, variables)  # e.g. {{HUMANIZED_OPENING_HOURS}}
             completion_context += ". " + now  # add today date and now time
             if past_conversation is not None:
+                context = completion_context
+                prompt = f"""{oscar_pre_prompt}
 
-                prompt = f"""{self.oscar_pre_prompt}
-        
-                    Context: {completion_context}
+{context}
 
-                    {past_conversation}
-                    Question: {q}
-                    Answer:"""
+{past_conversation}
+Customer: {q}
+
+Produce a JSON structure with all variables."""
             else:
-                prompt = f"""{self.oscar_pre_prompt}
-        
-                    Context: {completion_context}
+                context = completion_context
+                prompt = f"""{oscar_pre_prompt}
 
-                    Question: {q}
-                    Answer:"""
+{context}
+
+Representative: {variables.get("FINAL_WELCOME_MESSAGE")}
+Customer: {q}
+
+Produce a JSON structure with all variables."""
 
         if not self.oscar_use_openai_completion:
             return {"score": "1",
-                    "NLP_OSCAR_PRE_PROMPT": self.oscar_pre_prompt,
-                    "NLP_OSCAR_CONTEXT": completion_context,
-                    "NLP_OSCAR_PROMPT": prompt
+                    "OSCAR_CONTEXT": context,
+                    "OSCAR_PROMPT": prompt,
+                    "OSCAR_FIRST_NAME": variables.get("OSCAR_FIRST_NAME", ""),
+                    "OSCAR_SURNAME": variables.get("OSCAR_SURNAME", "")
                     }
         else:
             # Ask OpenAI for an answer
-            answer = answer_question(prompt=prompt,
-                                     completions_model=completions_model)
-            if answer is None:
-                return {"score": "0",
-                        "NLP_OSCAR_PRE_PROMPT": self.oscar_pre_prompt,
-                        "NLP_OSCAR_CONTEXT": completion_context,
-                        "NLP_OSCAR_PROMPT": prompt
-                        }
+            print(f"PROMPT.........   \n{prompt}")
+            openai_result = answer_question(prompt=prompt,
+                                            completions_model=completions_model)
+            if openai_result["score"] == "0":
+                result = {
+                    "OSCAR_PRE_PROMPT": oscar_pre_prompt,
+                    "OSCAR_CONTEXT": context,
+                    "OSCAR_PROMPT": prompt,
+                }
+                result.update(openai_result)
+                return result
             else:
-                conversation_array.append([q, answer])
+                openai_result = answer_question(prompt=prompt,
+                                                completions_model=completions_model)
 
-                return {"score": "1",
-                        "NLP_OSCAR_PRE_PROMPT": self.oscar_pre_prompt,
-                        "NLP_OSCAR_CONTEXT": completion_context,
-                        "NLP_OSCAR_PROMPT": prompt,
-                        "CONVERSATION_ARRAY": json.dumps(conversation_array),
-                        "NLP_OSCAR_ANSWER": answer}
+                conversation_array.append([q, openai_result["OSCAR_ANSWER"]])
+
+                result = {
+                    "OSCAR_PRE_PROMPT": oscar_pre_prompt,
+                    "OSCAR_CONTEXT": context,
+                    "OSCAR_PROMPT": prompt,
+                    "OSCAR_CONVERSATION_ARRAY": json.dumps(conversation_array)
+                }
+                result.update(openai_result)
+                return result
 
     def extract_people_number(self, q: str,
                               look_for_indicator: bool,
@@ -646,7 +651,7 @@ class Extractor:
 
         for intent in intent_sentences.keys():
             if intent not in self.allowed_sectors_per_intent.keys():
-                self.logger.error(f"!!!!!!!!!!!!!!!!!!!!  Not allowed intent: {intent}, skipping.")
+                self.logger.error(f"Intent {intent} is not allowed, skipping.")
                 continue
             for sentence in intent_sentences[intent]:
                 # print(f"intent {intent}, sentence '{sentence}'")
@@ -877,7 +882,7 @@ class Extractor:
             probabilities[intent] = 1.0 - Extractor.complementary_conjunction(pl)
         self.logger.debug(f"Probabilities: {probabilities}, threshold: {self.probability_threshold}")
 
-        # v > max([float(p) for p in probabilities.values()])/2. because if an intent's prob is very high, the other intent is most probably a false negative unless it has high prob too
+        # v > max([float(p) for p in probabilities.variables()])/2. because if an intent's prob is very high, the other intent is most probably a false negative unless it has high prob too
         intent_prob_dict = {k: v for k, v in sorted(probabilities.items(), key=lambda item: item[1], reverse=True) if v > self.probability_threshold and v > max([float(p) for p in probabilities.values()])/2.}
 
         if extract_name:
@@ -928,7 +933,7 @@ class Extractor:
                     if result["INTENT_1"].split("_")[0] != result["INTENT_2"].split("_")[0]:
                         result["INTENT_INTEGRATION_MESSAGE"] += " " + self.intent_integration_message.get(result["INTENT_2"], {}).get(language, {}).get("second", "")
                         result["INTENT_ANSWER"] += " " + self.substitute_template_variables(self.intent_answer.get(result["INTENT_2"], {}).get(language, {}).get("second", ""),
-                        variables)
+                                                                                            variables)
                         result["INTENT_ANSWER_BOOL"] = "true"
                 return result
 
@@ -1196,9 +1201,9 @@ class Extractor:
             self.logger.debug(f"Found relative time query: {q_relative_time}")
 
             extracted_day = Extractor.arrow_get(dateparser.parse(q_relative_time,
-                                                languages=[language],
-                                                settings={'RETURN_AS_TIMEZONE_AWARE': True}),
-                                timezone_str)
+                                                                 languages=[language],
+                                                                 settings={'RETURN_AS_TIMEZONE_AWARE': True}),
+                                                timezone_str)
             extracted_time = extracted_day
             time_range = exact_time_timerange
 
@@ -1271,17 +1276,17 @@ class Extractor:
                 q_just_date = ' '.join(tokens)
             self.logger.debug(f"q_just_date: {q_just_date}")
             extracted_day = Extractor.arrow_get(dateparser.parse(q_just_date,
-                                                                                    languages=[language],
-                                                                                    settings={'RETURN_AS_TIMEZONE_AWARE': True}),
-                                                                   timezone_str)
+                                                                 languages=[language],
+                                                                 settings={'RETURN_AS_TIMEZONE_AWARE': True}),
+                                                timezone_str)
             if extracted_day is not None:
                 fix_past_future = True
 
         # self.logger.debug(f">>>>>>>>>  Timing 30 {(arrow.now() - start_function).microseconds}")
         # start_function = arrow.now()
         self.logger.debug(f"weekday_position: {weekday_position}, past_adverb_position: {past_adverb_position}, "
-                      f"this_week_adverb_position: {this_week_adverb_position}, next_week_adverb_position: {next_week_adverb_position},"
-                      f"month_position: {month_position}")
+                          f"this_week_adverb_position: {this_week_adverb_position}, next_week_adverb_position: {next_week_adverb_position},"
+                          f"month_position: {month_position}")
 
         if extracted_day is not None and fix_past_future:
             # check the past
@@ -1504,10 +1509,10 @@ class Extractor:
                     # Add: &body=DESCRIPTION&location=LOCATION&subject=TITLE
                     result_outlook_calendar_link = f"https://outlook.office.com/calendar/0/deeplink/compose?{microsoft_params}"
                     result_ms365_calendar_link = f"https://outlook.office.com/calendar/0/deeplink/compose?{microsoft_params}"
-# site:
-# https://outlook.office.com/calendar/0/deeplink/compose?enddt=2021-06-04T21%3A45%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt=2021-06-04T21%3A30%3A00%2B00%3A00
-#   https://outlook.live.com/calendar/0/deeplink/compose?enddt=2021-06-03T18%3A45%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt=2021-06-03T18%3A15%3A00%2B00%3A00
-# https://outlook.office.com/calendar/0/deeplink/compose?enddt=2021-06-04T21%3A45%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt=2021-06-04T21%3A30%3A00%2B00%3A00
+            # site:
+            # https://outlook.office.com/calendar/0/deeplink/compose?enddt=2021-06-04T21%3A45%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt=2021-06-04T21%3A30%3A00%2B00%3A00
+            #   https://outlook.live.com/calendar/0/deeplink/compose?enddt=2021-06-03T18%3A45%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt=2021-06-03T18%3A15%3A00%2B00%3A00
+            # https://outlook.office.com/calendar/0/deeplink/compose?enddt=2021-06-04T21%3A45%3A00%2B00%3A00&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&startdt=2021-06-04T21%3A30%3A00%2B00%3A00
             else:
                 result_just_date = extracted_day.format("YYYY-MM-DD")
                 result_humanized_just_date = humanize_arrow(date=extracted_day.to(timezone_str),
@@ -1651,8 +1656,8 @@ class Extractor:
                 time_range = self.exact_time_timerange
             # "at twenty two thirty
             elif (token2index[str(numbers[0])] + 1 == token2index[str(numbers[1])] and
-                    numbers[0] % 10 == 0 and 0 < numbers[1] < 10 and
-                    20 < numbers[0] + numbers[1] < 25):
+                  numbers[0] % 10 == 0 and 0 < numbers[1] < 10 and
+                  20 < numbers[0] + numbers[1] < 25):
                 hour = numbers[0] + numbers[1]
                 minute = numbers[2]
                 time_range = self.exact_time_timerange
@@ -1795,27 +1800,28 @@ class Extractor:
         else:
             return None, None
 
-    def substitute_template_variables(self, s: str, values: dict) -> str:
+    def substitute_template_variables(self, s: str, variables: dict) -> str:
         """
-        values = {"PIPPO": "Topo"}
-        "They are {{PIPPO=}}, {{TIZIO=Tizio}}, and {{PLUTO=}}" returns "They are Topo, Tizio, and "
+        variables = {'PIPPO': 'Topo', 'TIZIO': '', 'ORAZIO': 'Clara'}
 
-        NB The '=' in the template must always be present.
+        s = 'They are {{PIPPO}}, {{TIZIO=Tizio}}, {{PLUTO=}}, {{MINNI}}, {{ORAZIO=Puzzone}}'
+
+        substitute_template_variables(s, variables)
+        'They are Topo, Tizio, , {{MINNI}}, Clara'
 
         """
-        if bool(re.search(r"[^=]}}", s)):
-            self.logger.warning(f"Check all templates in {s} have a default like {{{{NAME=Pippo}}}}")
-        templates = [part.split("=")[0] for part in s.split("{{")[1:]]
-        try:
-            defaults = [part.split("=")[1].split('}}')[0] for part in s.split("{{")[1:]]
-        except IndexError:
-            #self.logger.error(f"Template variables in intent_answer (google doc) should always have the default '=}}}}'  !!!")
-            s = s.replace("}}", "=}}")
-            defaults = [part.split("=")[1].split('}}')[0] for part in s.split("{{")[1:]]
-            templates = [part.split("=")[0] for part in s.split("{{")[1:]]
-
-        for i, v in enumerate(templates):
-            s = s.replace(f"{{{{{v}={defaults[i]}}}}}", values.get(v, defaults[i]))
+        for p in [part.split('}}')[0] for part in s.split("{{")[1:]]:
+            sp = p.split("=")
+            if len(sp) == 1:
+                if variables.get(sp[0]) is not None:
+                    if variables.get(sp[0], '') != '':
+                        s = s.replace(f"{{{{{sp[0]}}}}}", variables[sp[0]])
+            else:
+                if variables.get(sp[0]) is not None:
+                    if variables.get(sp[0], '') != '':
+                        s = s.replace(f"{{{{{sp[0]}={sp[1]}}}}}", variables[sp[0]])
+                    else:
+                        s = s.replace(f"{{{{{sp[0]}={sp[1]}}}}}", sp[1])
+                else:
+                    s = s.replace(f"{{{{{sp[0]}={sp[1]}}}}}", sp[1])
         return s
-
-
