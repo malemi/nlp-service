@@ -176,12 +176,12 @@ if oscar_enabled:
                 with open(file=data_dir + '/oscar_questions_embeddings_dict.pickle', mode='wb') as f:
                     pickle.dump(oscar_questions_embeddings_dict, f)
 
-                logger.info("Answers embeddings")
-                oscar_answers_embeddings_dict[user_id] = compute_openai_doc_embeddings(df=oscar_qa_df_dict[user_id],
-                                                                                         field='answer',
-                                                                                         embedding_model=embedding_model)
-                with open(file=data_dir + '/oscar_answers_embeddings_dict.pickle', mode='wb') as f:
-                    pickle.dump(oscar_questions_embeddings_dict, f)
+                # logger.info("Answers embeddings")
+                # oscar_answers_embeddings_dict[user_id] = compute_openai_doc_embeddings(df=oscar_qa_df_dict[user_id],
+                #                                                                          field='answer',
+                #                                                                          embedding_model=embedding_model)
+                # with open(file=data_dir + '/oscar_answers_embeddings_dict.pickle', mode='wb') as f:
+                #     pickle.dump(oscar_questions_embeddings_dict, f)
 
 
             except IndexError:
@@ -194,8 +194,8 @@ if oscar_enabled:
             oscar_qa_df_dict = pickle.load(file=f)
         with open(file=data_dir + '/oscar_questions_embeddings_dict.pickle', mode='rb') as f:
             oscar_questions_embeddings_dict = pickle.load(file=f)
-        with open(file=data_dir + '/oscar_answers_embeddings_dict.pickle', mode='rb') as f:
-            oscar_answers_embeddings_dict = pickle.load(file=f)
+        # with open(file=data_dir + '/oscar_answers_embeddings_dict.pickle', mode='rb') as f:
+        #     oscar_answers_embeddings_dict = pickle.load(file=f)
 
 
 extractor = Extractor(
