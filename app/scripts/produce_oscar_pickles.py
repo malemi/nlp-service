@@ -14,6 +14,7 @@ assert path.exists(INI_FILE), f"{INI_FILE} does not exist"
 
 config = Config(RepositoryIni(INI_FILE))
 embedding_model = config(option='EMBEDDING_MODEL', cast=str)
+oscar_qa = config(option='OSCAR_QA', cast=str)
 
 
 def csv_to_dict(csv_file):
@@ -61,10 +62,4 @@ def main(url, biz_name=None):
 
 
 if __name__ == "__main__":
-
-    if len(sys.argv) == 3:
-        main(sys.argv[1], sys.argv[2])
-    elif len(sys.argv) == 2:
-        main(sys.argv[1])
-    else:
-        print("Please provide a Google Spreadsheet URL as an argument")
+    main(oscar_qa)

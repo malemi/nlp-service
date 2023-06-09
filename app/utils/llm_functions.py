@@ -60,7 +60,8 @@ def order_document_sections_by_query_similarity(query: str,
 def produce_completion_context(question: str,
                                questions_embeddings: dict[(str, str), np.array],
                                qa_df: pd.DataFrame,
-                               embedding_model: str) -> Optional[str]:
+                               embedding_model: str,
+                               embedding_threshold: float) -> Optional[str]:
     """
     Check similarity with all questions in qa_df through embedding distance with question_embeddings,
     then return the answers
@@ -74,10 +75,10 @@ def produce_completion_context(question: str,
 
     # If two different questions are very similar,
     # we take both of them
-    if float(docs[0][0]) > 0.85:
+    if float(docs[0][0]) > embedding_threshold:
         # print(f"Found first context, sim = {docs[0][0]}")
         context = qa_df.iloc[docs[0][1]].answer
-        if float(docs[1][0]) > 0.9:
+        if float(docs[1][0]) > (embedding_threshold + 1.) / 2:
             # print(f"Found second context, sim = {docs[1][0]}")
             context += ". " + qa_df.iloc[docs[1][1]].answer
     else:

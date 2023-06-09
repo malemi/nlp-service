@@ -68,6 +68,7 @@ class Extractor:
                  oscar_instructions: Optional[str],
                  completions_model: str,
                  embedding_model: str,
+                 embedding_threshold: float,
                  min_ngrams: int = 2,
                  max_ngrams: int = 4,
                  probability_threshold: float = 0.5
@@ -124,6 +125,7 @@ class Extractor:
         self.oscar_qa_df_dict = oscar_qa_df_dict
         self.completions_model = completions_model
         self.embedding_model = embedding_model
+        self.embedding_threshold = embedding_threshold
 
         self.identifier = LanguageIdentifier.from_modelstring(model, norm_probs=True)
         # From https://github.com/philipperemy/name-dataset
@@ -414,15 +416,19 @@ class Extractor:
             if len(conversation_array) > 0:
                 past_conversation = ""
                 for qa in conversation_array:
-                    past_conversation += f"\nRepresentative: {qa[0]}\nCustomer: {qa[1]}"
+                    if len(qa[0]) > 0:
+                        past_conversation += f"\n Customer: {qa[0]}"
+                    if len(qa[1]) > 0:
+                        past_conversation += f"\n Representative: {qa[1]}"
             nlp_oscar_context = variables.get("OSCAR_CONTEXT", "")
 
-        now = self.dictionary.translation_dict("if_useful_use", language=language) + self.dictionary.translation_dict("oscar_today", language=language) + humanize_arrow(date=arrow.now(), language=language, round_to_minutes=0, absolute_datetime=True, field='date') + ", " + humanize_arrow(date=arrow.now(), language=language, round_to_minutes=0, absolute_datetime=True, field='time')
+        now = self.dictionary.translation_dict("if_useful_use", language=language) + self.dictionary.translation_dict("oscar_today", language=language) + humanize_arrow(date=arrow.now(variables.get("TIMEZONE_STR", "local")), language=language, round_to_minutes=0, absolute_datetime=True, field='date') + ", " + humanize_arrow(date=arrow.now(), language=language, round_to_minutes=0, absolute_datetime=True, field='time')
 
         completion_context = produce_completion_context(question=q,
                                                         questions_embeddings=self.oscar_questions_embeddings_dict[business_id],
                                                         qa_df=self.oscar_qa_df_dict[business_id],
-                                                        embedding_model=embedding_model)
+                                                        embedding_model=embedding_model,
+                                                        embedding_threshold=self.embedding_threshold)
 
         oscar_pre_prompt = self.substitute_template_variables(self.oscar_pre_prompt, variables)  # e.g. {{HUMANIZED_OPENING_HOURS}}
         # We haven't found any similar question. In this case if
@@ -436,13 +442,13 @@ class Extractor:
                 context = nlp_oscar_context
                 prompt = f"""{oscar_pre_prompt}
 
-{context}
+ {context}
 
-{past_conversation}
+ {past_conversation}
 
-Customer: {q}
+ Customer: {q}
 
-Produce a JSON structure with all variables."""
+ Produce a JSON structure with all variables."""
         else:
             completion_context = self.substitute_template_variables(completion_context, variables)  # e.g. {{HUMANIZED_OPENING_HOURS}}
             completion_context += ". " + now  # add today date and now time
@@ -450,12 +456,12 @@ Produce a JSON structure with all variables."""
                 context = completion_context
                 prompt = f"""{oscar_pre_prompt}
 
-{context}
+ {context}
 
-{past_conversation}
-Customer: {q}
+ {past_conversation}
+ Customer: {q}
 
-Produce a JSON structure with all variables."""
+ Produce a JSON structure with all variables."""
             else:
                 context = completion_context
                 prompt = f"""{oscar_pre_prompt}
@@ -484,6 +490,7 @@ Produce a JSON structure with all variables."""
                     "OSCAR_PRE_PROMPT": oscar_pre_prompt,
                     "OSCAR_CONTEXT": context,
                     "OSCAR_PROMPT": prompt,
+                    "OSCAR_CONVERSATION_ARRAY":  json.dumps(conversation_array)
                 }
                 result.update(openai_result)
                 return result

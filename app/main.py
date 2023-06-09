@@ -74,6 +74,7 @@ openai.api_key = config(option='OPENAI_KEY', cast=str)
 oscar_qa_id_url = json.loads(config(option='OSCAR_QA', cast=str))
 completions_model = config(option='COMPLETIONS_MODEL', cast=str)
 embedding_model = config(option='EMBEDDING_MODEL', cast=str)
+embedding_threshold = config(option='EMBEDDING_THRESHOLD', cast=float)
 
 
 # {"it": {"intent1": ["sentence1", "sentence2", ...]}, "es": {"intent1": [...]}, "en"..}
@@ -213,7 +214,8 @@ extractor = Extractor(
     oscar_use_openai_completion=oscar_use_openai_completion,
     oscar_instructions=oscar_instructions,
     completions_model=completions_model,
-    embedding_model=embedding_model
+    embedding_model=embedding_model,
+    embedding_threshold=embedding_threshold
     )
 
 app = FastAPI()
