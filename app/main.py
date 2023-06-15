@@ -319,8 +319,8 @@ def extract_entities(request: NlpRequest = Body(...,
     if not auth.is_valid:
         logger.error(f"Unauthorized token: {auth.key}")
         raise HTTPException(status_code=403, detail="Unauthorized")
-    logger.info(f"request.text: {request.text}")
-    logger.info(f"request.variables: {request.variables}")
+    logger.info(f"request.variables: {json.dumps(request.variables)}")
+    logger.info(f"request: {request.text}")
 
     # Atoms have problems with lists...
     if len(request.entity_types) == 1:
