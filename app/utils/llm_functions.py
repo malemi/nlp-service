@@ -5,6 +5,7 @@ import numpy as np
 import openai
 import pandas as pd
 from typing import Optional, Dict
+from logging import Logger
 
 
 def get_openai_embedding(text: str, embedding_model: str) -> list[float]:
@@ -61,7 +62,8 @@ def produce_completion_context(question: str,
                                questions_embeddings: dict[(str, str), np.array],
                                qa_df: pd.DataFrame,
                                embedding_model: str,
-                               embedding_threshold: float) -> Optional[str]:
+                               embedding_threshold: float,
+                               logger: Logger) -> Optional[str]:
     """
     Check similarity with all questions in qa_df through embedding distance with question_embeddings,
     then return the answers
@@ -71,7 +73,7 @@ def produce_completion_context(question: str,
                                                        embedding_model=embedding_model
                                                        )
 
-    print([(f"sim {r[0]}", f"question: {qa_df.iloc[r[1]].question}", f"answer: {qa_df.iloc[r[1]].answer}") for r in docs[:5]])
+    logger.info([(f"sim {r[0]}", f"question: {qa_df.iloc[r[1]].question}", f"answer: {qa_df.iloc[r[1]].answer}") for r in docs[:5]])
 
     # If two different questions are very similar,
     # we take both of them

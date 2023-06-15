@@ -18,6 +18,7 @@ from collections import defaultdict, OrderedDict
 
 from utils.llm_functions import answer_question, produce_completion_context
 
+
 class Extractor:
     """
 
@@ -428,7 +429,9 @@ class Extractor:
                                                         questions_embeddings=self.oscar_questions_embeddings_dict[business_id],
                                                         qa_df=self.oscar_qa_df_dict[business_id],
                                                         embedding_model=embedding_model,
-                                                        embedding_threshold=self.embedding_threshold)
+                                                        embedding_threshold=self.embedding_threshold,
+                                                        logger=self.logger)
+
 
         oscar_pre_prompt = self.substitute_template_variables(self.oscar_pre_prompt, variables)  # e.g. {{HUMANIZED_OPENING_HOURS}}
         # We haven't found any similar question. In this case if
@@ -482,7 +485,7 @@ Produce a JSON structure with all variables."""
                     }
         else:
             # Ask OpenAI for an answer
-            print(f"PROMPT.........   \n{prompt}")
+            self.logger.info(f"PROMPT a OpenAI:   \n{prompt}")
             openai_result = answer_question(prompt=prompt,
                                             completions_model=completions_model)
             if openai_result["score"] == "0":
