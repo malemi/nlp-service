@@ -402,7 +402,6 @@ class Extractor:
         :return: {result: "0"/"1", NLP_QUESTIONS: "[]", NLP_OSCAR_CONTEXT: 'str', NLP_OSCAR_PROMPT: 'str', OSCAR_SURNAME: 'str'}
         """
         past_conversation = None
-        nlp_oscar_context = None
         if variables.get("BUSINESS_ID") is None:
             return {"score": "0", "text": "Oscar: BUSINESS_ID missing in variables. "}
         elif variables.get("SERVICE_NUMBER") is None:
@@ -435,12 +434,12 @@ class Extractor:
 
         oscar_pre_prompt = self.substitute_template_variables(self.oscar_pre_prompt, variables)  # e.g. {{HUMANIZED_OPENING_HOURS}}
         # We haven't found any similar question. In this case if
-        # we have a past conversation, let's just continue with the same context
+        # we have a meaningful past conversation, let's just continue with the same context
         if completion_context is None:
-            # First iteration and no context extracted
-            if past_conversation is None:
-                return {"score": "0"}
-            # 2nd+ iteration, use the context provided (nlp_oscar_context)
+            # Context has never been extracted
+            if len(nlp_oscar_context) == 0:
+                return {"score": "0", "text": "Oscar: No similar question found, and no previous context. "}
+            # Context was previously extracted (nlp_oscar_context)
             else:
                 context = nlp_oscar_context
                 prompt = f"""{oscar_pre_prompt}

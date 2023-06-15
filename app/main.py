@@ -350,7 +350,7 @@ def extract_entities(request: NlpRequest = Body(...,
     if extraction["score"] != "0":
         return ResponseDict(score="1", result=extraction["result"], text=extraction["text"])
     else:
-        return ResponseDict(score="0", text=extraction["text"])
+        return ResponseDict(score="0", text=extraction["text"], result={})
 
 
 @app.post("/opening")
