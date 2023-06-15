@@ -744,6 +744,45 @@ Produce a JSON structure with all variables."""
         else:
             return Extractor.complementary_conjunction(l[1:]) * (1. - l[0])
 
+    def compute_intent_probabilities(self, q, language, training: bool, allowed_intents) -> Dict[str, float]:
+        print(q)
+        n_ngrams, cardinality_dict = self.extract_ngrams(q=q, language=language, training=training)
+
+        self.logger.debug(f"extract_intent: n_ngrams: {n_ngrams} for {language}.")
+        # When we encounter a positive in the n-grams set this increases
+        # the probability that the intent must be considered.
+        # Specifically, as usual
+        # P(I | n) = P (n | I) x P(I) / P(n)
+        probabilities_dict: Dict[str, List[float]] = {}   # {intent: [P(intent | ngram1), P(intent | ngram2), ...]}
+
+        for n, ngrams in n_ngrams.items():
+            for ngram in ngrams:
+                ngram_probability = self.probabilities_language_ngram_intent.get(language, {}).get(ngram)
+                if ngram_probability is not None:
+                    # print(f">>>> {ngram} searched in probabilities_language_ngram_intent")
+                    for intent, p in self.probabilities_language_ngram_intent[language][ngram].items():
+                        self.logger.debug(f"ngram: {ngram}, intent {intent}, p {p}")
+                        if p > 0 and intent in allowed_intents:
+                            probabilities_dict.setdefault(intent, []).append(p)
+        probabilities = {}  # {intent: probability}
+
+        # self.logger.debug(f"Probabilities list: {probabilities_dict}")
+        for intent, pl in probabilities_dict.items():
+            # self.logger.debug(f"Looking for identity for {tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))}")
+            # if self.ngram_tuple_intent.get(language, {}).get(tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))) == intent:
+            #     self.logger.debug(f"{tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))} has identity in {intent}, boosting by 0.9")
+            #     pl.append(0.9)
+            probabilities[intent] = 1.0 - Extractor.complementary_conjunction(pl)
+        return probabilities
+
+    def compute_intent_similarity(self, q, language, training: bool, allowed_intents) -> Dict[str, float]:
+        """
+        Same as `compute_intent_probabilities`, but should return cosine similarity between embedding vectors of
+        intent_training_data and embedding vector of query ``q
+        """
+        # TODO: implementation
+        raise NotImplementedError("Blame Michele")
+
     def extract_ngrams(self, q: str,
                        language: str,
                        training: bool) -> tuple[dict[[int, str], list[str]], dict[str, int]]:
@@ -861,34 +900,7 @@ Produce a JSON structure with all variables."""
             variables = {}
         if allowed_intents is None:
             allowed_intents = set(self.allowed_sectors_per_intent.keys())
-
-        n_ngrams, cardinality_dict = self.extract_ngrams(q=q, language=language, training=False)
-
-        self.logger.debug(f"extract_intent: n_ngrams: {n_ngrams} for {language}.")
-        # When we encounter a positive in the n-grams set this increases
-        # the probability that the intent must be considered.
-        # Specifically, as usual
-        # P(I | n) = P (n | I) x P(I) / P(n)
-        probabilities_dict: Dict[str, List[float]] = {}   # {intent: [P(intent | ngram1), P(intent | ngram2), ...]}
-
-        for n, ngrams in n_ngrams.items():
-            for ngram in ngrams:
-                ngram_probability = self.probabilities_language_ngram_intent.get(language, {}).get(ngram)
-                if ngram_probability is not None:
-                    # print(f">>>> {ngram} searched in probabilities_language_ngram_intent")
-                    for intent, p in self.probabilities_language_ngram_intent[language][ngram].items():
-                        self.logger.debug(f"ngram: {ngram}, intent {intent}, p {p}")
-                        if p > 0 and intent in allowed_intents:
-                            probabilities_dict.setdefault(intent, []).append(p)
-        probabilities = {}  # {intent: probability}
-
-        # self.logger.debug(f"Probabilities list: {probabilities_dict}")
-        for intent, pl in probabilities_dict.items():
-            # self.logger.debug(f"Looking for identity for {tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))}")
-            # if self.ngram_tuple_intent.get(language, {}).get(tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))) == intent:
-            #     self.logger.debug(f"{tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))} has identity in {intent}, boosting by 0.9")
-            #     pl.append(0.9)
-            probabilities[intent] = 1.0 - Extractor.complementary_conjunction(pl)
+        probabilities = self.compute_intent_probabilities(q=q, language=language, training=False, allowed_intents=allowed_intents)
         self.logger.debug(f"Probabilities: {probabilities}, threshold: {self.probability_threshold}")
 
         # v > max([float(p) for p in probabilities.variables()])/2. because if an intent's prob is very high, the other intent is most probably a false negative unless it has high prob too
