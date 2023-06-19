@@ -450,8 +450,6 @@ class Extractor:
 
  {past_conversation}
 
- Customer: {q}
-
  Produce a JSON structure with all variables."""
         else:
             completion_context = self.substitute_template_variables(completion_context, variables)  # e.g. {{HUMANIZED_OPENING_HOURS}}
@@ -463,7 +461,6 @@ class Extractor:
  {context}
 
  {past_conversation}
- Customer: {q}
 
  Produce a JSON structure with all variables."""
             else:
