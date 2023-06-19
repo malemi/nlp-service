@@ -412,6 +412,8 @@ class Extractor:
             business_id = variables["BUSINESS_ID"]
             if self.oscar_questions_embeddings_dict.get(business_id) is None or self.oscar_qa_df_dict.get(business_id) is None:
                 return {"score": "0", "text": f"Oscar: no embeddings or Q&A for ID {business_id}. "}
+            self.logger.info(f"Conversation array: {variables.get('OSCAR_CONVERSATION_ARRAY', '[]')}")
+            self.logger.info(f"OSCAR_CONTEXT: {variables.get('OSCAR_CONTEXT', '--Empty--')}")
             conversation_array = json.loads(variables.get("OSCAR_CONVERSATION_ARRAY", "[]"))
             if len(conversation_array) > 0:
                 past_conversation = ""
