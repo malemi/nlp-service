@@ -11,6 +11,7 @@ from phonenumbers import PhoneNumberType
 from utils.w2n import tokens2numbers
 from utils.humanize_arrow import humanize_arrow, humanize_opening_hours
 import logging
+import numpy
 from nlp.dictionary import Dictionary
 from langid.langid import LanguageIdentifier, model
 from typing import Optional, Tuple, List, Dict, Union
@@ -60,6 +61,7 @@ class Extractor:
                  logger_level,
                  name_file_prefix: str,
                  intent_training_data: dict,
+                 smart_intent_training_data: dict,
                  intent_answer: dict,
                  intent_integration_message: dict,
                  allowed_sectors: dict,
@@ -103,7 +105,8 @@ class Extractor:
                                   "TIME",
                                   "PEOPLE_NUMBER",
                                   "PHONE_NUMBER",
-                                  "INTENT"}
+                                  "INTENT",
+                                  "SMART_INTENT"}
 
         self.phone_types = {PhoneNumberType.MOBILE: "mobile", PhoneNumberType.FIXED_LINE: "fixed_line",
                             PhoneNumberType.PERSONAL_NUMBER: "personal_number", PhoneNumberType.PAGER: "pager",
@@ -112,6 +115,7 @@ class Extractor:
                             PhoneNumberType.UNKNOWN: "unknown", PhoneNumberType.VOIP: "voip"}
 
         self.intent_training_data = intent_training_data
+        self.smart_intent_training_data = smart_intent_training_data
         self.intent_answer = intent_answer
         self.intent_integration_message = intent_integration_message
         self.allowed_sectors_per_intent = allowed_sectors
@@ -257,7 +261,7 @@ class Extractor:
                 extraction.pop('score', "0")
                 texts.append(extraction.pop("text", "FIRST_NAME_LONG_TEXT found nothing."))
 
-        if "INTENT" in entities_analyze:
+        if ("INTENT" in entities_analyze) or ("SMART_INTENT" in entities_analyze):
             if sector is not None:
                 allowed_intents = self.allowed_intents_per_sector[sector]
             else:
@@ -266,7 +270,8 @@ class Extractor:
                                              language=language,
                                              allowed_intents=allowed_intents,
                                              extract_name=True,
-                                             variables=variables)
+                                             variables=variables,
+                                             smart_intent=("SMART_INTENT" in entities_analyze))
             if extraction['score'] != "0":
                 any_success = True
                 extraction.pop('score', "1")
@@ -777,11 +782,25 @@ Produce a JSON structure with all variables."""
 
     def compute_intent_similarity(self, q, language, training: bool, allowed_intents) -> Dict[str, float]:
         """
-        Same as `compute_intent_probabilities`, but should return cosine similarity between embedding vectors of
-        intent_training_data and embedding vector of query ``q
+        Same as `compute_intent_probabilities`, but returns cosine similarity between embedding vectors of
+        intent_training_data and embedding vector of query `q`
         """
-        # TODO: implementation
-        raise NotImplementedError("Blame Michele")
+        query_vector = numpy.random.rand(512)  # TODO: this should be the actual query vector retrieved from OpenAI!!!
+        normalized_query_vector = query_vector / numpy.linalg.norm(query_vector)
+        # stack all vectors from self.smart_intent_training_data
+        intents = []
+        training_vectors = []
+        for intent, vectors in self.smart_intent_training_data[language].items():
+            intents += [intent] * vectors.shape[0]
+            training_vectors.append(vectors)
+        training_vectors = numpy.vstack(training_vectors)
+        self.logger.debug("training_vectors.shape={}".format(training_vectors.shape))
+        cosine_similarities = numpy.dot(training_vectors, normalized_query_vector)
+        intent_similarities = {}
+        self.logger.debug(list(zip(intents, cosine_similarities)))
+        for intent, similarity in zip(intents, cosine_similarities):
+            intent_similarities[intent] = max(intent_similarities.get(intent, -1), similarity)
+        return intent_similarities
 
     def extract_ngrams(self, q: str,
                        language: str,
@@ -884,7 +903,8 @@ Produce a JSON structure with all variables."""
                        language: str,
                        allowed_intents: Optional[tuple],
                        extract_name: bool,
-                       variables: Optional[dict]) -> Dict[str, Union[str,int]]:
+                       variables: Optional[dict],
+                       smart_intent: bool = False) -> Dict[str, Union[str,int]]:
         """
 
         :param q:
@@ -892,6 +912,7 @@ Produce a JSON structure with all variables."""
         :param allowed_intents:
         :param extract_name:
         :param variables: State's variables from the decision table for substitution (eg HUMANIZED_OPENING_HOURS)
+        :param smart_intent: If set to True, computes intent probabilities based on sentence embedding similarities
         :return:
         """
         result = {"score": "0"}
@@ -900,7 +921,8 @@ Produce a JSON structure with all variables."""
             variables = {}
         if allowed_intents is None:
             allowed_intents = set(self.allowed_sectors_per_intent.keys())
-        probabilities = self.compute_intent_probabilities(q=q, language=language, training=False, allowed_intents=allowed_intents)
+        compute_intent_score = self.compute_intent_similarity if smart_intent else self.compute_intent_probabilities
+        probabilities = compute_intent_score(q=q, language=language, training=False, allowed_intents=allowed_intents)
         self.logger.debug(f"Probabilities: {probabilities}, threshold: {self.probability_threshold}")
 
         # v > max([float(p) for p in probabilities.variables()])/2. because if an intent's prob is very high, the other intent is most probably a false negative unless it has high prob too

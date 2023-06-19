@@ -60,6 +60,7 @@ name_file_prefix = config(option='NAME_FILE_PREFIX', cast=str)
 use_cached_data = config(option='USE_CACHED_DATA', cast=bool)
 data_dir = config(option='DATA_DIR', cast=str)
 data_training_urls = json.loads(config(option='INTENT_TRAINING_DATA', cast=str))
+smart_intent_data_training_urls = json.loads(config(option='SMART_INTENT_TRAINING_DATA', cast=str))
 intent_messages_url = config(option='INTENT_MESSAGES', cast=str)
 allowed_sectors_url = config(option='ALLOWED_SECTORS', cast=str)
 max_ngrams = config(option='MAX_NGRAMS', cast=int)
@@ -79,6 +80,8 @@ embedding_threshold = config(option='EMBEDDING_THRESHOLD', cast=float)
 
 # {"it": {"intent1": ["sentence1", "sentence2", ...]}, "es": {"intent1": [...]}, "en"..}
 intent_training_data = {}
+# {"it": {"intent1": numpy.array([embedding_sent_1, embedding_sent_2, ...])}, "es": {"intent1": [...]}, "en"...}
+smart_intent_training_data = {}
 # {"info_request": {"it": {0: "cercheremo di farle sapere quanto prima, ", 1: "e cercheremo di farle sapere quanto prima."}},...
 intent_answer = {}
 # {"info_request": {"it": {0: "sembra avere bisogno di informazioni", 1: ", inoltre sembra avere bisogno di informazioni"}},...
@@ -91,7 +94,7 @@ oscar_answers_embeddings_dict: Dict[str, dict[(str, str), np.array]] = {}
 
 if not use_cached_data:
     logger.info("Downloading training data.")
-    # Training data:
+    # Intent training data:
     for language, url in data_training_urls.items():
         intent_training_data[language] = {}
         req = requests.get(url)
@@ -103,6 +106,25 @@ if not use_cached_data:
 
     with open(file=data_dir + '/cached_intent_training_data.json', mode='w') as f:
         json.dump(intent_training_data, f)
+
+    # "Smart" Intent training data (uses sentence embeddings):
+    for language, url in smart_intent_data_training_urls.items():
+        smart_intent_training_data[language] = {}
+        req = requests.get(url)
+        url_content = req.content
+        csv_readr = list(csv.DictReader(io.StringIO(codecs.decode(url_content, 'utf-8'))))
+        for row in csv_readr:
+            if len(row["sentence"]) > 0:
+                intent_name = row["intent"]
+                sentence_embedding = np.random.rand(1, 512)  # TODO: call service to compute the actual vectors!!!
+                # if using cosine similarity, normalize vectors for faster computation
+                normalized_embedding = sentence_embedding / np.linalg.norm(sentence_embedding)
+                intent_embeddings = smart_intent_training_data[language].get(intent_name, None)
+                # the following part will be changed in the real implementation using proper vectors.
+                smart_intent_training_data[language][intent_name] = np.vstack([intent_embeddings, normalized_embedding]) if intent_embeddings is not None else normalized_embedding
+
+    with open(file=data_dir + '/cached_smart_intent_training_data.pickle', mode='wb') as f:
+        pickle.dump(smart_intent_training_data, f)
 
     # messages:
     req = requests.get(intent_messages_url)
@@ -131,6 +153,8 @@ else:
     logger.info("Using cached training data.")
     with open(file=data_dir + '/cached_intent_training_data.json', mode='r') as f:
         intent_training_data = json.load(fp=f)
+    with open(file=data_dir + '/cached_smart_intent_training_data.pickle', mode='rb') as f:
+        smart_intent_training_data = pickle.load(f)
     with open(file=data_dir + '/cached_intent_answer.json', mode='r') as f:
         intent_answer = json.load(fp=f)
     with open(file=data_dir + '/cached_intent_integration_message.json', mode='r') as f:
@@ -206,6 +230,7 @@ extractor = Extractor(
     max_ngrams=max_ngrams,
     probability_threshold=probability_threshold,
     intent_training_data=intent_training_data,
+    smart_intent_training_data=smart_intent_training_data,
     intent_answer=intent_answer,
     intent_integration_message=intent_integration_message,
     allowed_sectors=allowed_sectors,
