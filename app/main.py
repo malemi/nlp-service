@@ -20,7 +20,7 @@ import pickle
 
 from nlp.extractor import Extractor
 from utils.humanize_arrow import check_business_open, humanize_opening_hours
-from utils.llm_functions import compute_openai_doc_embeddings
+from utils.llm_functions import compute_openai_doc_embeddings, get_openai_embedding
 
 api_key = APIKeyHeader(name="key")
 
@@ -114,9 +114,10 @@ if not use_cached_data:
         url_content = req.content
         csv_readr = list(csv.DictReader(io.StringIO(codecs.decode(url_content, 'utf-8'))))
         for row in csv_readr:
-            if len(row["sentence"]) > 0:
+            sentence = row["sentence"]
+            if len(sentence) > 0:
                 intent_name = row["intent"]
-                sentence_embedding = np.random.rand(1, 512)  # TODO: call service to compute the actual vectors!!!
+                sentence_embedding = get_openai_embedding(sentence, embedding_model)
                 # if using cosine similarity, normalize vectors for faster computation
                 normalized_embedding = sentence_embedding / np.linalg.norm(sentence_embedding)
                 intent_embeddings = smart_intent_training_data[language].get(intent_name, None)

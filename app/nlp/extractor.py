@@ -17,7 +17,7 @@ from langid.langid import LanguageIdentifier, model
 from typing import Optional, Tuple, List, Dict, Union
 from collections import defaultdict, OrderedDict
 
-from utils.llm_functions import answer_question, produce_completion_context
+from utils.llm_functions import answer_question, produce_completion_context, get_openai_embedding
 
 
 class Extractor:
@@ -785,7 +785,7 @@ Produce a JSON structure with all variables."""
         Same as `compute_intent_probabilities`, but returns cosine similarity between embedding vectors of
         intent_training_data and embedding vector of query `q`
         """
-        query_vector = numpy.random.rand(512)  # TODO: this should be the actual query vector retrieved from OpenAI!!!
+        query_vector = get_openai_embedding(q, self.embedding_model)
         normalized_query_vector = query_vector / numpy.linalg.norm(query_vector)
         # stack all vectors from self.smart_intent_training_data
         intents = []
