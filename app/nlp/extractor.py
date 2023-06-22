@@ -792,7 +792,7 @@ Produce a JSON structure with all variables."""
         self.logger.debug("training_vectors.shape={}".format(training_vectors.shape))
         cosine_similarities = numpy.dot(training_vectors, normalized_query_vector)
         intent_similarities = {}
-        self.logger.debug(list(zip(intents, cosine_similarities)))
+        # self.logger.debug(list(zip(intents, cosine_similarities)))
         for intent, similarity in zip(intents, cosine_similarities):
             intent_similarities[intent] = max(intent_similarities.get(intent, -1), similarity)
         return intent_similarities
