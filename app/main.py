@@ -80,7 +80,7 @@ embedding_threshold = config(option='EMBEDDING_THRESHOLD', cast=float)
 
 # {"it": {"intent1": ["sentence1", "sentence2", ...]}, "es": {"intent1": [...]}, "en"..}
 intent_training_data = {}
-# {"it": {"intent1": numpy.array([embedding_sent_1, embedding_sent_2, ...])}, "es": {"intent1": [...]}, "en"...}
+# {"it": {"intent_labels": [intent1, intent1, intent2, intent2, intent3, ...], "intent_matrix": numpy.array([embedding_intent1_1, embedding_intent1_2, embedding_intent2_1, embedding_intent2_2, embedding_intent3_1])}, "es": {"intent_labels": [...], "intent_matrix": numpy.array(...)}, "en"...}
 smart_intent_training_data = {}
 # {"info_request": {"it": {0: "cercheremo di farle sapere quanto prima, ", 1: "e cercheremo di farle sapere quanto prima."}},...
 intent_answer = {}
@@ -120,10 +120,10 @@ if not use_cached_data:
                 sentence_embedding = np.array(get_openai_embedding(sentence, embedding_model))
                 # if using cosine similarity, normalize vectors for faster computation
                 normalized_embedding = sentence_embedding / np.linalg.norm(sentence_embedding)
-                intent_embeddings = smart_intent_training_data[language].get(intent_name, None)
-                # the following part will be changed in the real implementation using proper vectors.
-                smart_intent_training_data[language][intent_name] = np.vstack([intent_embeddings, normalized_embedding]) if intent_embeddings is not None else normalized_embedding
-
+                smart_intent_training_data[language]["intent_labels"] = smart_intent_training_data[language].get("intent_labels", []) + [intent_name]
+                intent_matrix = smart_intent_training_data[language].get("intent_matrix", None)
+                smart_intent_training_data[language]["intent_matrix"] = np.vstack([intent_matrix, normalized_embedding]) if intent_matrix is not None else normalized_embedding
+        assert len(smart_intent_training_data[language].get("intent_labels", [])) == smart_intent_training_data[language].get("intent_matrix", np.array([])).shape[0], "Mismatch between intent labels and number of intent sentence embeddings for language {}".format(language)
     with open(file=data_dir + '/cached_smart_intent_training_data.pickle', mode='wb') as f:
         pickle.dump(smart_intent_training_data, f)
 

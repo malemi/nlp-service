@@ -787,13 +787,8 @@ Produce a JSON structure with all variables."""
         """
         query_vector = numpy.array(get_openai_embedding(q, self.embedding_model))
         normalized_query_vector = query_vector / numpy.linalg.norm(query_vector)
-        # stack all vectors from self.smart_intent_training_data
-        intents = []
-        training_vectors = []
-        for intent, vectors in self.smart_intent_training_data[language].items():
-            intents += [intent] * vectors.shape[0]
-            training_vectors.append(vectors)
-        training_vectors = numpy.vstack(training_vectors)
+        intents = self.smart_intent_training_data[language].get("intent_labels", [])
+        training_vectors = self.smart_intent_training_data[language].get("intent_matrix", numpy.array([]))
         self.logger.debug("training_vectors.shape={}".format(training_vectors.shape))
         cosine_similarities = numpy.dot(training_vectors, normalized_query_vector)
         intent_similarities = {}
