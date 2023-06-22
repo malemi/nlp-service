@@ -117,7 +117,7 @@ if not use_cached_data:
             sentence = row["sentence"]
             if len(sentence) > 0:
                 intent_name = row["intent"]
-                sentence_embedding = get_openai_embedding(sentence, embedding_model)
+                sentence_embedding = np.array(get_openai_embedding(sentence, embedding_model))
                 # if using cosine similarity, normalize vectors for faster computation
                 normalized_embedding = sentence_embedding / np.linalg.norm(sentence_embedding)
                 intent_embeddings = smart_intent_training_data[language].get(intent_name, None)

@@ -785,7 +785,7 @@ Produce a JSON structure with all variables."""
         Same as `compute_intent_probabilities`, but returns cosine similarity between embedding vectors of
         intent_training_data and embedding vector of query `q`
         """
-        query_vector = get_openai_embedding(q, self.embedding_model)
+        query_vector = numpy.array(get_openai_embedding(q, self.embedding_model))
         normalized_query_vector = query_vector / numpy.linalg.norm(query_vector)
         # stack all vectors from self.smart_intent_training_data
         intents = []
