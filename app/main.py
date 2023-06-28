@@ -82,6 +82,29 @@ embedding_threshold = config(option='EMBEDDING_THRESHOLD', cast=float)
 intent_training_data = {}
 # {"it": {"intent_labels": [intent1, intent1, intent2, intent2, intent3, ...], "intent_matrix": numpy.array([embedding_intent1_1, embedding_intent1_2, embedding_intent2_1, embedding_intent2_2, embedding_intent3_1])}, "es": {"intent_labels": [...], "intent_matrix": numpy.array(...)}, "en"...}
 smart_intent_training_data = {}
+"""
+for "Smart Oscar", I use a format that allows me to numpy.vstack embedding vectors with the BASE vectors when searching.
+If one of these matches, the intent in the output will be "oscar".
+{
+    "it": {
+        "business_id_1": [
+            {
+                "embeddings": numpy.array([embedding11, embedding12, ...]),
+                "answer": "Puoi configurare il sistema in modo che mister coll risponda solo in certe occasioni, per esempio quando..."
+            },
+            {
+                "embeddings": numpy.array([embedding21, embedding22, ...]),
+                "answer": "<answer2>"
+            },
+            ...
+        ],
+        "business_id_2": [
+            ...
+        ]
+    }
+}
+"""
+smart_oscar_training_data = {}
 # {"info_request": {"it": {0: "cercheremo di farle sapere quanto prima, ", 1: "e cercheremo di farle sapere quanto prima."}},...
 intent_answer = {}
 # {"info_request": {"it": {0: "sembra avere bisogno di informazioni", 1: ", inoltre sembra avere bisogno di informazioni"}},...
@@ -110,28 +133,39 @@ if not use_cached_data:
     # "Smart" Intent training data (uses sentence embeddings):
     for language, url in smart_intent_data_training_urls.items():
         smart_intent_training_data[language] = {}
+        smart_oscar_training_data[language] = {}
         req = requests.get(url)
         url_content = req.content
         csv_readr = list(csv.DictReader(io.StringIO(codecs.decode(url_content, 'utf-8'))))
         for row in csv_readr:
-            if row["business_id"] != "__BASE__":
-                # we skip here intents with specific business ids
-                continue
             sentences = row["sentences"].split(";")
             intent_name = row["intent"]
-            for sentence in sentences:
-                if len(sentence) > 0:
-                    sentence_embedding = np.array(get_openai_embedding(sentence, embedding_model))
-                    # if using cosine similarity, normalize vectors for faster computation
-                    normalized_embedding = sentence_embedding / np.linalg.norm(sentence_embedding)
-                    smart_intent_training_data[language]["intent_labels"] = smart_intent_training_data[language].get("intent_labels", []) + [intent_name]
-                    intent_matrix = smart_intent_training_data[language].get("intent_matrix", None)
-                    smart_intent_training_data[language]["intent_matrix"] = np.vstack([intent_matrix, normalized_embedding]) if intent_matrix is not None else normalized_embedding
+            business_id = row["business_id"]
+            if business_id == "__BASE__":
+                # store in variable smart_intent_training_data
+                for sentence in sentences:
+                    if len(sentence) > 0:
+                        sentence_embedding = np.array(get_openai_embedding(sentence, embedding_model))
+                        # if using cosine similarity, normalize vectors for faster computation
+                        normalized_embedding = sentence_embedding / np.linalg.norm(sentence_embedding)
+                        smart_intent_training_data[language]["intent_labels"] = smart_intent_training_data[language].get("intent_labels", []) + [intent_name]
+                        intent_matrix = smart_intent_training_data[language].get("intent_matrix", None)
+                        smart_intent_training_data[language]["intent_matrix"] = np.vstack([intent_matrix, normalized_embedding]) if intent_matrix is not None else normalized_embedding
+            else:
+                # store in variable smart_oscar_training_data
+                intent_matrix = None
+                for sentence in sentences:
+                    if len(sentence) > 0:
+                        sentence_embedding = np.array(get_openai_embedding(sentence, embedding_model))
+                        # if using cosine similarity, normalize vectors for faster computation
+                        normalized_embedding = sentence_embedding / np.linalg.norm(sentence_embedding)
+                        intent_matrix = np.vstack([intent_matrix, normalized_embedding]) if intent_matrix is not None else normalized_embedding
+                smart_oscar_training_data[language][business_id] = smart_oscar_training_data[language].get(business_id, []) + [{"embeddings": intent_matrix, "answer": row["answer"]}]
         assert len(smart_intent_training_data[language].get("intent_labels", [])) == smart_intent_training_data[language].get("intent_matrix", np.array([])).shape[0], "Mismatch between intent labels and number of intent sentence embeddings for language {}".format(language)
     with open(file=data_dir + '/cached_smart_intent_training_data.pickle', mode='wb') as f:
         pickle.dump(smart_intent_training_data, f)
-
-    # messages:
+    with open(file=data_dir + '/cached_smart_oscar_training_data.pickle', mode='wb') as f:
+        pickle.dump(smart_oscar_training_data, f)
     req = requests.get(intent_messages_url)
     url_content = req.content
     csv_readr = list(csv.DictReader(io.StringIO(codecs.decode(url_content, 'utf-8'))))
@@ -160,6 +194,8 @@ else:
         intent_training_data = json.load(fp=f)
     with open(file=data_dir + '/cached_smart_intent_training_data.pickle', mode='rb') as f:
         smart_intent_training_data = pickle.load(f)
+    with open(file=data_dir + '/cached_smart_oscar_training_data.pickle', mode='rb') as f:
+        smart_oscar_training_data = pickle.load(f)
     with open(file=data_dir + '/cached_intent_answer.json', mode='r') as f:
         intent_answer = json.load(fp=f)
     with open(file=data_dir + '/cached_intent_integration_message.json', mode='r') as f:
