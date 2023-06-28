@@ -114,15 +114,19 @@ if not use_cached_data:
         url_content = req.content
         csv_readr = list(csv.DictReader(io.StringIO(codecs.decode(url_content, 'utf-8'))))
         for row in csv_readr:
-            sentence = row["sentence"]
-            if len(sentence) > 0:
-                intent_name = row["intent"]
-                sentence_embedding = np.array(get_openai_embedding(sentence, embedding_model))
-                # if using cosine similarity, normalize vectors for faster computation
-                normalized_embedding = sentence_embedding / np.linalg.norm(sentence_embedding)
-                smart_intent_training_data[language]["intent_labels"] = smart_intent_training_data[language].get("intent_labels", []) + [intent_name]
-                intent_matrix = smart_intent_training_data[language].get("intent_matrix", None)
-                smart_intent_training_data[language]["intent_matrix"] = np.vstack([intent_matrix, normalized_embedding]) if intent_matrix is not None else normalized_embedding
+            if row["business_id"] != "__BASE__":
+                # we skip here intents with specific business ids
+                continue
+            sentences = row["sentences"].split(";")
+            intent_name = row["intent"]
+            for sentence in sentences:
+                if len(sentence) > 0:
+                    sentence_embedding = np.array(get_openai_embedding(sentence, embedding_model))
+                    # if using cosine similarity, normalize vectors for faster computation
+                    normalized_embedding = sentence_embedding / np.linalg.norm(sentence_embedding)
+                    smart_intent_training_data[language]["intent_labels"] = smart_intent_training_data[language].get("intent_labels", []) + [intent_name]
+                    intent_matrix = smart_intent_training_data[language].get("intent_matrix", None)
+                    smart_intent_training_data[language]["intent_matrix"] = np.vstack([intent_matrix, normalized_embedding]) if intent_matrix is not None else normalized_embedding
         assert len(smart_intent_training_data[language].get("intent_labels", [])) == smart_intent_training_data[language].get("intent_matrix", np.array([])).shape[0], "Mismatch between intent labels and number of intent sentence embeddings for language {}".format(language)
     with open(file=data_dir + '/cached_smart_intent_training_data.pickle', mode='wb') as f:
         pickle.dump(smart_intent_training_data, f)
