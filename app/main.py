@@ -272,6 +272,7 @@ extractor = Extractor(
     probability_threshold=probability_threshold,
     intent_training_data=intent_training_data,
     smart_intent_training_data=smart_intent_training_data,
+    smart_oscar_training_data=smart_oscar_training_data,
     intent_answer=intent_answer,
     intent_integration_message=intent_integration_message,
     allowed_sectors=allowed_sectors,

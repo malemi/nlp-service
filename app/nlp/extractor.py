@@ -62,6 +62,7 @@ class Extractor:
                  name_file_prefix: str,
                  intent_training_data: dict,
                  smart_intent_training_data: dict,
+                 smart_oscar_training_data: dict,
                  intent_answer: dict,
                  intent_integration_message: dict,
                  allowed_sectors: dict,
@@ -116,6 +117,7 @@ class Extractor:
 
         self.intent_training_data = intent_training_data
         self.smart_intent_training_data = smart_intent_training_data
+        self.smart_oscar_training_data = smart_oscar_training_data
         self.intent_answer = intent_answer
         self.intent_integration_message = intent_integration_message
         self.allowed_sectors_per_intent = allowed_sectors
@@ -780,22 +782,32 @@ Produce a JSON structure with all variables."""
             probabilities[intent] = 1.0 - Extractor.complementary_conjunction(pl)
         return probabilities
 
-    def compute_intent_similarity(self, q, language, training: bool, allowed_intents) -> Dict[str, float]:
+    def compute_intent_similarity(self, query_vector, language, allowed_intents) -> Dict[str, float]:
         """
         Same as `compute_intent_probabilities`, but returns cosine similarity between embedding vectors of
         intent_training_data and embedding vector of query `q`
         """
-        query_vector = numpy.array(get_openai_embedding(q, self.embedding_model))
-        normalized_query_vector = query_vector / numpy.linalg.norm(query_vector)
         intents = self.smart_intent_training_data[language].get("intent_labels", [])
         training_vectors = self.smart_intent_training_data[language].get("intent_matrix", numpy.array([]))
         self.logger.debug("training_vectors.shape={}".format(training_vectors.shape))
-        cosine_similarities = numpy.dot(training_vectors, normalized_query_vector)
+        cosine_similarities = numpy.dot(training_vectors, query_vector)
         intent_similarities = {}
         # self.logger.debug(list(zip(intents, cosine_similarities)))
         for intent, similarity in zip(intents, cosine_similarities):
             intent_similarities[intent] = max(intent_similarities.get(intent, -1), similarity)
         return intent_similarities
+
+    def compute_oscar_intent_similarity(self, query_vector, language: str, business_id: str):
+        """
+        Computes similarities between query vector and oscar training data
+        """
+        business_specific_oscar_intents = self.smart_oscar_training_data[language].get(business_id, [])
+        out = {}
+        for oscar_intent in business_specific_oscar_intents:
+            intent_score = numpy.dot(oscar_intent["embeddings"], query_vector).max()
+            answer = oscar_intent.get("answer", None)
+            out[answer] = intent_score
+        return out
 
     def extract_ngrams(self, q: str,
                        language: str,
@@ -916,8 +928,32 @@ Produce a JSON structure with all variables."""
             variables = {}
         if allowed_intents is None:
             allowed_intents = set(self.allowed_sectors_per_intent.keys())
-        compute_intent_score = self.compute_intent_similarity if smart_intent else self.compute_intent_probabilities
-        probabilities = compute_intent_score(q=q, language=language, training=False, allowed_intents=allowed_intents)
+        if smart_intent:
+            query_vector = numpy.array(get_openai_embedding(q, self.embedding_model))
+            normalized_query_vector = query_vector / numpy.linalg.norm(query_vector)
+            probabilities = self.compute_intent_similarity(query_vector=normalized_query_vector, language=language, allowed_intents=allowed_intents)
+            self.logger.debug("probabilities: {}".format(probabilities))
+            business_id = variables.get("BUSINESS_ID", None)
+            if business_id:
+                oscar_probabilities = self.compute_oscar_intent_similarity(query_vector=normalized_query_vector, language=language, business_id=business_id)
+                self.logger.debug("oscar_probabilities: {}".format(oscar_probabilities))
+                if not oscar_probabilities:
+                    pass
+                else:
+                    oscar_intents_sorted = sorted(oscar_probabilities.items(), key=lambda x: x[1], reverse=True)
+                    oscar_best_match_answer, oscar_best_match_similarity = oscar_intents_sorted[0]
+                    # return oscar intent if similarity is > than the one computed for base intents and > than threshold
+                    if oscar_best_match_similarity > max([*probabilities.values(), self.probability_threshold]):
+                        self.logger.debug(oscar_intents_sorted[0][0])
+                        return {
+                            "score": "1",
+                            "INTENT_1": "oscar",
+                            "INTENT_ANSWER": self.substitute_template_variables(oscar_best_match_answer, variables),
+                            "OSCAR_FIRST_NAME": variables.get("OSCAR_FIRST_NAME", ""),
+                            "OSCAR_SURNAME": variables.get("OSCAR_SURNAME", "")
+                        }
+        else:
+            probabilities = self.compute_intent_probabilities(q=q, language=language, training=False, allowed_intents=allowed_intents)
         self.logger.debug(f"Probabilities: {probabilities}, threshold: {self.probability_threshold}")
 
         # v > max([float(p) for p in probabilities.variables()])/2. because if an intent's prob is very high, the other intent is most probably a false negative unless it has high prob too
