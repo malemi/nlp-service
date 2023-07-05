@@ -473,7 +473,7 @@ Produce a JSON structure with all variables."""
         max_tokens = int(4000 - len(prompt) / 3)
         if not self.oscar_use_openai_completion:
             return {"score": "1",
-                    "OSCAR_MAX_TOKENS": max_tokens,
+                    "OSCAR_MAX_TOKENS": str(max_tokens),
                     "OSCAR_CONTEXT": context,
                     "OSCAR_PROMPT": prompt,
                     "OSCAR_FIRST_NAME": variables.get("OSCAR_FIRST_NAME", ""),
