@@ -404,8 +404,6 @@ class Extractor:
         past_conversation = None
         if variables.get("BUSINESS_ID") is None:
             return {"score": "0", "text": "Oscar: BUSINESS_ID missing in variables. "}
-        elif variables.get("SERVICE_NUMBER") is None:
-            return {"score": "0", "text": "Oscar: SERVICE_NUMBER missing in variables. "}
         elif variables.get("FINAL_WELCOME_MESSAGE") is None and len(json.loads(variables.get("OSCAR_CONVERSATION_ARRAY", "[]"))) == 0:
             return {"score": "0", "text": "Oscar: FINAL_WELCOME_MESSAGE missing in variables and OSCAR_CONVERSATION_ARRAY empty. "}
         else:
