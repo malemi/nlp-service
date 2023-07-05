@@ -16,7 +16,7 @@ from langid.langid import LanguageIdentifier, model
 from typing import Optional, Tuple, List, Dict, Union
 from collections import defaultdict, OrderedDict
 
-from utils.llm_functions import answer_question, produce_completion_context
+from utils.llm_functions import oscar_answer_question, produce_completion_context
 
 
 class Extractor:
@@ -121,7 +121,7 @@ class Extractor:
                 self.allowed_intents_per_sector.setdefault(sector, []).append(intent)
 
         self.oscar_use_openai_completion = oscar_use_openai_completion
-        self.oscar_pre_prompt = oscar_instructions
+        self.oscar_instructions = oscar_instructions
         self.oscar_questions_embeddings_dict = oscar_questions_embeddings_dict
         self.oscar_qa_df_dict = oscar_qa_df_dict
         self.completions_model = completions_model
@@ -433,8 +433,7 @@ class Extractor:
                                                         embedding_threshold=self.embedding_threshold,
                                                         logger=self.logger)
 
-
-        oscar_pre_prompt = self.substitute_template_variables(self.oscar_pre_prompt, variables)  # e.g. {{HUMANIZED_OPENING_HOURS}}
+        oscar_instructions = self.substitute_template_variables(self.oscar_instructions, variables)  # e.g. {{HUMANIZED_OPENING_HOURS}}
         # We haven't found any similar question. In this case if
         # we have a meaningful past conversation, let's just continue with the same context
         if completion_context is None:
@@ -444,7 +443,7 @@ class Extractor:
             # Context was previously extracted (nlp_oscar_context)
             else:
                 context = nlp_oscar_context
-                prompt = f"""{oscar_pre_prompt}
+                prompt = f"""{oscar_instructions}
 
  {context}
 
@@ -456,7 +455,7 @@ class Extractor:
             completion_context += ". " + now  # add today date and now time
             if past_conversation is not None:
                 context = completion_context
-                prompt = f"""{oscar_pre_prompt}
+                prompt = f"""{oscar_instructions}
 
  {context}
 
@@ -465,7 +464,7 @@ class Extractor:
  Produce a JSON structure with all variables."""
             else:
                 context = completion_context
-                prompt = f"""{oscar_pre_prompt}
+                prompt = f"""{oscar_instructions}
 
 {context}
 
@@ -473,9 +472,10 @@ Representative: {variables.get("FINAL_WELCOME_MESSAGE")}
 Customer: {q}
 
 Produce a JSON structure with all variables."""
-
+        max_tokens = int(4000 - len(prompt) / 3)
         if not self.oscar_use_openai_completion:
             return {"score": "1",
+                    "OSCAR_MAX_TOKENS": max_tokens,
                     "OSCAR_CONTEXT": context,
                     "OSCAR_PROMPT": prompt,
                     "OSCAR_FIRST_NAME": variables.get("OSCAR_FIRST_NAME", ""),
@@ -484,11 +484,12 @@ Produce a JSON structure with all variables."""
         else:
             # Ask OpenAI for an answer
             self.logger.info(f"PROMPT a OpenAI:   \n{prompt}")
-            openai_result = answer_question(prompt=prompt,
-                                            completions_model=completions_model)
+            openai_result = oscar_answer_question(prompt=prompt,
+                                            completions_model=completions_model,
+                                            max_tokens=max_tokens)
             if openai_result["score"] == "0":
                 result = {
-                    "OSCAR_PRE_PROMPT": oscar_pre_prompt,
+                    "OSCAR_PRE_PROMPT": oscar_instructions,
                     "OSCAR_CONTEXT": context,
                     "OSCAR_PROMPT": prompt,
                     "OSCAR_CONVERSATION_ARRAY":  json.dumps(conversation_array)
@@ -496,13 +497,13 @@ Produce a JSON structure with all variables."""
                 result.update(openai_result)
                 return result
             else:
-                openai_result = answer_question(prompt=prompt,
+                openai_result = oscar_answer_question(prompt=prompt,
                                                 completions_model=completions_model)
 
                 conversation_array.append([q, openai_result["OSCAR_ANSWER"]])
 
                 result = {
-                    "OSCAR_PRE_PROMPT": oscar_pre_prompt,
+                    "OSCAR_PRE_PROMPT": oscar_instructions,
                     "OSCAR_CONTEXT": context,
                     "OSCAR_PROMPT": prompt,
                     "OSCAR_CONVERSATION_ARRAY": json.dumps(conversation_array)

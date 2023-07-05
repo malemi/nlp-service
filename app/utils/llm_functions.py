@@ -90,14 +90,15 @@ def produce_completion_context(question: str,
     return context
 
 
-def answer_question(prompt: str,
-                    completions_model: str) -> Dict[str, str]:
+def oscar_answer_question(prompt: str,
+                          completions_model: str,
+                          max_tokens: int) -> Dict[str, str]:
 
     response = openai.Completion.create(
         model=completions_model,
         prompt=prompt,
         temperature=0,
-        max_tokens=500,
+        max_tokens=max_tokens,
         top_p=0,
         frequency_penalty=0,
         presence_penalty=0.31

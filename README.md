@@ -86,7 +86,7 @@ docker run --name nlp-container -p 8999:80 services/nlp-image:v0.1.0
 ```
 PORT=7999
 HOST=localhost
-KEY=simple_key
+KEY=jdo238er7fhhssd8sd76
 # Check:
 curl -X GET  "http://${HOST}:${PORT}/"
 ```
