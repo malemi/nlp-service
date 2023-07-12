@@ -141,6 +141,8 @@ if not use_cached_data:
             sentences = row["sentences"].split(";")
             intent_name = row["intent"]
             business_id = row["business_id"]
+            integration_message = row["intent_integration_message"]
+            answer = row["answer"]
             if business_id == "__BASE__":
                 # store in variable smart_intent_training_data
                 for sentence in sentences:
@@ -151,6 +153,15 @@ if not use_cached_data:
                         smart_intent_training_data[language]["intent_labels"] = smart_intent_training_data[language].get("intent_labels", []) + [intent_name]
                         intent_matrix = smart_intent_training_data[language].get("intent_matrix", None)
                         smart_intent_training_data[language]["intent_matrix"] = np.vstack([intent_matrix, normalized_embedding]) if intent_matrix is not None else normalized_embedding
+                # store intent_integration messages (no integration messages stored when business ID is present, see below)
+                if integration_message:
+                    intent_integration_message[intent_name] = intent_integration_message.get(intent_name, {}) | {
+                        language: json.loads(integration_message)}
+                # store intent answer (it is stored differently for oscar intents)
+                if answer:
+                    intent_answer[intent_name] = intent_answer.get(intent_name, {}) | {
+                        language: json.loads(answer)
+                    }
             else:
                 # store in variable smart_oscar_training_data
                 intent_matrix = None
@@ -160,19 +171,12 @@ if not use_cached_data:
                         # if using cosine similarity, normalize vectors for faster computation
                         normalized_embedding = sentence_embedding / np.linalg.norm(sentence_embedding)
                         intent_matrix = np.vstack([intent_matrix, normalized_embedding]) if intent_matrix is not None else normalized_embedding
-                smart_oscar_training_data[language][business_id] = smart_oscar_training_data[language].get(business_id, []) + [{"embeddings": intent_matrix, "answer": row["answer"]}]
+                smart_oscar_training_data[language][business_id] = smart_oscar_training_data[language].get(business_id, []) + [{"embeddings": intent_matrix, "answer": answer}]
         assert len(smart_intent_training_data[language].get("intent_labels", [])) == smart_intent_training_data[language].get("intent_matrix", np.array([])).shape[0], "Mismatch between intent labels and number of intent sentence embeddings for language {}".format(language)
     with open(file=data_dir + '/cached_smart_intent_training_data.pickle', mode='wb') as f:
         pickle.dump(smart_intent_training_data, f)
     with open(file=data_dir + '/cached_smart_oscar_training_data.pickle', mode='wb') as f:
         pickle.dump(smart_oscar_training_data, f)
-    req = requests.get(intent_messages_url)
-    url_content = req.content
-    csv_readr = list(csv.DictReader(io.StringIO(codecs.decode(url_content, 'utf-8'))))
-    for row in csv_readr:
-        intent_answer[row["intent"]] = json.loads(row["intent_answer"])
-        intent_integration_message[row["intent"]] = json.loads(row["intent_integration_message"])
-
     with open(file=data_dir + '/cached_intent_answer.json', mode='w') as f:
         json.dump(intent_answer, f)
     with open(file=data_dir + '/cached_intent_integration_message.json', mode='w') as f:
