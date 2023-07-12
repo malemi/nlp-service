@@ -262,26 +262,29 @@ class Extractor:
             else:
                 extraction.pop('score', "0")
                 texts.append(extraction.pop("text", "FIRST_NAME_LONG_TEXT found nothing."))
-
-        if ("INTENT" in entities_analyze) or ("SMART_INTENT" in entities_analyze):
+        use_smart_intent = "SMART_INTENT" in entities_analyze
+        if ("INTENT" in entities_analyze) or use_smart_intent:
             if sector is not None:
                 allowed_intents = self.allowed_intents_per_sector[sector]
             else:
                 allowed_intents = None
-            extraction = self.extract_intent(q=q,
-                                             language=language,
-                                             allowed_intents=allowed_intents,
-                                             extract_name=True,
-                                             variables=variables,
-                                             smart_intent=("SMART_INTENT" in entities_analyze))
+            extract_intent_function, intent_extraction_type = (
+            self.extract_smart_intent, "smart intent") if use_smart_intent else (self.extract_intent, "intent")
+            extraction = extract_intent_function(
+                q=q,
+                language=language,
+                allowed_intents=allowed_intents,
+                extract_name=True,
+                variables=variables,
+            )
             if extraction['score'] != "0":
                 any_success = True
                 extraction.pop('score', "1")
-                texts.append(extraction.pop("text", "Extraction of intent worked."))
+                texts.append(extraction.pop("text", f"Extraction of {intent_extraction_type} worked."))
                 result.update(extraction)
             else:
                 extraction.pop('score', "0")
-                texts.append(extraction.pop("text", "INTENT found nothing."))
+                texts.append(extraction.pop("text", f"{intent_extraction_type.capitalize()} found nothing."))
 
         if "PEOPLE_NUMBER" in entities_analyze:
             # look for "... *per* 3 persone" only if we expect something else with numbers
@@ -911,8 +914,7 @@ Produce a JSON structure with all variables."""
                        language: str,
                        allowed_intents: Optional[tuple],
                        extract_name: bool,
-                       variables: Optional[dict],
-                       smart_intent: bool = False) -> Dict[str, Union[str,int]]:
+                       variables: Optional[dict]) -> Dict[str, Union[str,int]]:
         """
 
         :param q:
@@ -920,7 +922,6 @@ Produce a JSON structure with all variables."""
         :param allowed_intents:
         :param extract_name:
         :param variables: State's variables from the decision table for substitution (eg HUMANIZED_OPENING_HOURS)
-        :param smart_intent: If set to True, computes intent probabilities based on sentence embedding similarities
         :return:
         """
         result = {"score": "0"}
@@ -929,35 +930,7 @@ Produce a JSON structure with all variables."""
             variables = {}
         if allowed_intents is None:
             allowed_intents = set(self.allowed_sectors_per_intent.keys())
-        if smart_intent:
-            query_vector = numpy.array(get_openai_embedding(q, self.embedding_model))
-            normalized_query_vector = query_vector / numpy.linalg.norm(query_vector)
-            probabilities = self.compute_intent_similarity(query_vector=normalized_query_vector, language=language, allowed_intents=allowed_intents)
-            self.logger.debug("probabilities: {}".format(probabilities))
-            business_id = variables.get("BUSINESS_ID", None)
-            if business_id:
-                oscar_probabilities = self.compute_oscar_intent_similarity(query_vector=normalized_query_vector, language=language, business_id=business_id)
-                self.logger.debug("oscar_probabilities: {}".format(oscar_probabilities))
-                if not oscar_probabilities:
-                    pass
-                else:
-                    oscar_intents_sorted = sorted(oscar_probabilities.items(), key=lambda x: x[1], reverse=True)
-                    oscar_best_match_answer, oscar_best_match_similarity = oscar_intents_sorted[0]
-                    # return oscar intent if similarity is > than the one computed for base intents and > than threshold
-                    if oscar_best_match_similarity > max([*probabilities.values(), self.probability_threshold]):
-                        self.logger.debug(oscar_intents_sorted[0][0])
-                        return {
-                            "score": "1",
-                            "INTENT_1": "oscar",
-                            "INTENT_ANSWER": self.substitute_template_variables(oscar_best_match_answer, variables),
-                            "OSCAR_FIRST_NAME": variables.get("OSCAR_FIRST_NAME", ""),
-                            "OSCAR_SURNAME": variables.get("OSCAR_SURNAME", "")
-                        }
-            else:
-                self.logger.error("No BUSINESS_ID found in variables")
-                return {"score": "0", "text": "Missing BUSINESS_ID"}
-        else:
-            probabilities = self.compute_intent_probabilities(q=q, language=language, training=False, allowed_intents=allowed_intents)
+        probabilities = self.compute_intent_probabilities(q=q, language=language, training=False, allowed_intents=allowed_intents)
         self.logger.debug(f"Probabilities: {probabilities}, threshold: {self.probability_threshold}")
 
         # v > max([float(p) for p in probabilities.variables()])/2. because if an intent's prob is very high, the other intent is most probably a false negative unless it has high prob too
@@ -1009,6 +982,116 @@ Produce a JSON structure with all variables."""
                         result["INTENT_INTEGRATION_MESSAGE"] += " " + self.intent_integration_message.get(result["INTENT_2"], {}).get(language, {}).get("second", "")
                         result["INTENT_ANSWER"] += " " + self.substitute_template_variables(self.intent_answer.get(result["INTENT_2"], {}).get(language, {}).get("second", ""),
                                                                                             variables)
+                        result["INTENT_ANSWER_BOOL"] = "true"
+                return result
+
+    def extract_smart_intent(self, q: str,
+                             language: str,
+                             allowed_intents: Optional[tuple],
+                             extract_name: bool,
+                             variables: Optional[dict]) -> Dict[str, Union[str, int]]:
+        """
+
+        :param q:
+        :param language:
+        :param allowed_intents:
+        :param extract_name:
+        :param variables: State's variables from the decision table for substitution (eg HUMANIZED_OPENING_HOURS)
+        :return:
+        """
+        result = {"score": "0"}
+        name_understood = False
+        if variables is None:
+            variables = {}
+        if allowed_intents is None:
+            allowed_intents = set(self.allowed_sectors_per_intent.keys())
+        query_vector = numpy.array(get_openai_embedding(q, self.embedding_model))
+        normalized_query_vector = query_vector / numpy.linalg.norm(query_vector)
+        probabilities = self.compute_intent_similarity(query_vector=normalized_query_vector, language=language,
+                                                       allowed_intents=allowed_intents)
+        self.logger.debug("probabilities: {}".format(probabilities))
+        business_id = variables.get("BUSINESS_ID", None)
+        if business_id:
+            oscar_probabilities = self.compute_oscar_intent_similarity(query_vector=normalized_query_vector,
+                                                                       language=language, business_id=business_id)
+            self.logger.debug("oscar_probabilities: {}".format(oscar_probabilities))
+            if not oscar_probabilities:
+                pass
+            else:
+                oscar_intents_sorted = sorted(oscar_probabilities.items(), key=lambda x: x[1], reverse=True)
+                oscar_best_match_answer, oscar_best_match_similarity = oscar_intents_sorted[0]
+                # return oscar intent if similarity is > than the one computed for base intents and > than threshold
+                if oscar_best_match_similarity > max([*probabilities.values(), self.probability_threshold]):
+                    self.logger.debug(oscar_intents_sorted[0][0])
+                    return {
+                        "score": "1",
+                        "INTENT_1": "oscar",
+                        "INTENT_ANSWER": self.substitute_template_variables(oscar_best_match_answer, variables),
+                        "OSCAR_FIRST_NAME": variables.get("OSCAR_FIRST_NAME", ""),
+                        "OSCAR_SURNAME": variables.get("OSCAR_SURNAME", "")
+                    }
+        else:
+            self.logger.error("No BUSINESS_ID found in variables")
+            return {"score": "0", "text": "Missing BUSINESS_ID"}
+        self.logger.debug(f"Probabilities: {probabilities}, threshold: {self.probability_threshold}")
+
+        # v > max([float(p) for p in probabilities.variables()])/2. because if an intent's prob is very high, the other intent is most probably a false negative unless it has high prob too
+        intent_prob_dict = {k: v for k, v in sorted(probabilities.items(), key=lambda item: item[1], reverse=True) if
+                            v > self.probability_threshold and v > max([float(p) for p in probabilities.values()]) / 2.}
+
+        if extract_name:
+            # TODO: refactor this to avoid code duplication - define self.maybe_add_name_info(result, q, language) -> (name_understood, updated_result)
+            name_result = self.extract_first_name(q=q, language=language, use_indicator=True)
+            if name_result is not None:
+                if name_result.get("NAME_INDICATOR") is not None:
+                    result["NAME_INDICATOR"] = name_result["NAME_INDICATOR"]
+                if name_result.get("FIRST_NAME") is not None:
+                    result["FIRST_NAME"] = name_result["FIRST_NAME"]
+                    name_understood = True
+                # else:
+                #     intent_prob_dict = ["name_not_understood"] + [i for i in intent_prob_dict if i != "name_not_understood"]
+
+        # TODO: refactor this to avoid duplication - define self.build_extract_intent_output(intent_prob_dict, result, name_understood, variables, language)
+        intent_prob_dict = OrderedDict(
+            {k: v for k, v in sorted(intent_prob_dict.items(), reverse=True, key=lambda item: item[1])})
+        if len(intent_prob_dict) == 0 and result.get("NAME_INDICATOR") is None and result.get("FIRST_NAME") is None:
+            return {"score": "0"}
+        else:
+            result["score"] = "1"
+            if name_understood:
+                result["INTENT_INTEGRATION_MESSAGE"] = self.intent_integration_message.get("name_understood", {}).get(
+                    language, {}).get("first", "")
+                result["INTENT_ANSWER"] = self.substitute_template_variables(
+                    self.intent_answer.get("name_understood").get(language, {}).get("first", ""),
+                    variables
+                )
+
+            else:
+                result["INTENT_INTEGRATION_MESSAGE"] = ""
+                result["INTENT_ANSWER"] = ""
+
+            if len(intent_prob_dict) == 0:
+                return result
+            else:
+                result["INTENT_1"], *intent_tail = intent_prob_dict
+                result["INTENT_INTEGRATION_MESSAGE"] += self.intent_integration_message.get(result["INTENT_1"], {}).get(
+                    language, {}).get("first", "")
+                result["INTENT_ANSWER"] += self.substitute_template_variables(
+                    self.intent_answer.get(result["INTENT_1"], {}).get(language, {}).get("first", ""),
+                    variables
+                )
+
+                if len(intent_tail) > 0:
+                    result["INTENT_2"] = intent_tail[0]
+                    # Better not to have appointment_forgotten and appointment_create together
+                    # or "request_information" and "request_openingtime" or "request_quotation"
+                    # If that's the case, no second integration
+                    if result["INTENT_1"].split("_")[0] != result["INTENT_2"].split("_")[0]:
+                        result["INTENT_INTEGRATION_MESSAGE"] += " " + self.intent_integration_message.get(
+                            result["INTENT_2"], {}).get(language, {}).get("second", "")
+                        result["INTENT_ANSWER"] += " " + self.substitute_template_variables(
+                            self.intent_answer.get(result["INTENT_2"], {}).get(language, {}).get("second", ""),
+                            variables)
                         result["INTENT_ANSWER_BOOL"] = "true"
                 return result
 
