@@ -794,7 +794,8 @@ Produce a JSON structure with all variables."""
         intent_similarities = {}
         # self.logger.debug(list(zip(intents, cosine_similarities)))
         for intent, similarity in zip(intents, cosine_similarities):
-            intent_similarities[intent] = max(intent_similarities.get(intent, -1), similarity)
+            if intent in allowed_intents:
+                intent_similarities[intent] = max(intent_similarities.get(intent, -1), similarity)
         return intent_similarities
 
     def compute_oscar_intent_similarity(self, query_vector, language: str, business_id: str):
