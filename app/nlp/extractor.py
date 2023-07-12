@@ -937,15 +937,7 @@ Produce a JSON structure with all variables."""
         intent_prob_dict = {k: v for k, v in sorted(probabilities.items(), key=lambda item: item[1], reverse=True) if v > self.probability_threshold and v > max([float(p) for p in probabilities.values()])/2.}
 
         if extract_name:
-            name_result = self.extract_first_name(q=q, language=language, use_indicator=True)
-            if name_result is not None:
-                if name_result.get("NAME_INDICATOR") is not None:
-                    result["NAME_INDICATOR"] = name_result["NAME_INDICATOR"]
-                if name_result.get("FIRST_NAME") is not None:
-                    result["FIRST_NAME"] = name_result["FIRST_NAME"]
-                    name_understood = True
-                # else:
-                #     intent_prob_dict = ["name_not_understood"] + [i for i in intent_prob_dict if i != "name_not_understood"]
+            name_understood, result = self._maybe_add_name_info(result, q, language)
 
         intent_prob_dict = OrderedDict({k: v for k, v in sorted(intent_prob_dict.items(), reverse=True, key=lambda item: item[1])})
         if len(intent_prob_dict) == 0 and result.get("NAME_INDICATOR") is None and result.get("FIRST_NAME") is None:
@@ -1040,16 +1032,7 @@ Produce a JSON structure with all variables."""
                             v > self.probability_threshold and v > max([float(p) for p in probabilities.values()]) / 2.}
 
         if extract_name:
-            # TODO: refactor this to avoid code duplication - define self.maybe_add_name_info(result, q, language) -> (name_understood, updated_result)
-            name_result = self.extract_first_name(q=q, language=language, use_indicator=True)
-            if name_result is not None:
-                if name_result.get("NAME_INDICATOR") is not None:
-                    result["NAME_INDICATOR"] = name_result["NAME_INDICATOR"]
-                if name_result.get("FIRST_NAME") is not None:
-                    result["FIRST_NAME"] = name_result["FIRST_NAME"]
-                    name_understood = True
-                # else:
-                #     intent_prob_dict = ["name_not_understood"] + [i for i in intent_prob_dict if i != "name_not_understood"]
+            name_understood, result = self._maybe_add_name_info(result, q, language)
 
         # TODO: refactor this to avoid duplication - define self.build_extract_intent_output(intent_prob_dict, result, name_understood, variables, language)
         intent_prob_dict = OrderedDict(
@@ -1183,6 +1166,19 @@ Produce a JSON structure with all variables."""
             return {"FIRST_NAME": first_name.capitalize(), "NAME_INDICATOR": "false", "score": "1"}
         else:
             return result
+
+    def _maybe_add_name_info(self, result: Dict, q, language) -> Tuple[bool, Dict]:
+        name_understood = False
+        name_result = self.extract_first_name(q=q, language=language, use_indicator=True)
+        if name_result is not None:
+            if name_result.get("NAME_INDICATOR") is not None:
+                result["NAME_INDICATOR"] = name_result["NAME_INDICATOR"]
+            if name_result.get("FIRST_NAME") is not None:
+                result["FIRST_NAME"] = name_result["FIRST_NAME"]
+                name_understood = True
+            # else:
+            #     intent_prob_dict = ["name_not_understood"] + [i for i in intent_prob_dict if i != "name_not_understood"]
+        return name_understood, result
 
     def _substitute_day_setters_dateparser(self, tokens: List,
                                            token2index: dict,
