@@ -933,49 +933,17 @@ Produce a JSON structure with all variables."""
         probabilities = self.compute_intent_probabilities(q=q, language=language, training=False, allowed_intents=allowed_intents)
         self.logger.debug(f"Probabilities: {probabilities}, threshold: {self.probability_threshold}")
 
-        # v > max([float(p) for p in probabilities.variables()])/2. because if an intent's prob is very high, the other intent is most probably a false negative unless it has high prob too
-        intent_prob_dict = {k: v for k, v in sorted(probabilities.items(), key=lambda item: item[1], reverse=True) if v > self.probability_threshold and v > max([float(p) for p in probabilities.values()])/2.}
-
         if extract_name:
             name_understood, result = self._maybe_add_name_info(result, q, language)
 
-        intent_prob_dict = OrderedDict({k: v for k, v in sorted(intent_prob_dict.items(), reverse=True, key=lambda item: item[1])})
-        if len(intent_prob_dict) == 0 and result.get("NAME_INDICATOR") is None and result.get("FIRST_NAME") is None:
-            return {"score": "0"}
-        else:
-            result["score"] = "1"
-            if name_understood:
-                result["INTENT_INTEGRATION_MESSAGE"] = self.intent_integration_message.get("name_understood", {}).get(language, {}).get("first", "")
-                result["INTENT_ANSWER"] = self.substitute_template_variables(
-                    self.intent_answer.get("name_understood").get(language, {}).get("first", ""),
-                    variables
-                )
-
-            else:
-                result["INTENT_INTEGRATION_MESSAGE"] = ""
-                result["INTENT_ANSWER"] = ""
-
-            if len(intent_prob_dict) == 0:
-                return result
-            else:
-                result["INTENT_1"], *intent_tail = intent_prob_dict
-                result["INTENT_INTEGRATION_MESSAGE"] += self.intent_integration_message.get(result["INTENT_1"], {}).get(language, {}).get("first", "")
-                result["INTENT_ANSWER"] += self.substitute_template_variables(
-                    self.intent_answer.get(result["INTENT_1"], {}).get(language, {}).get("first", ""),
-                    variables
-                )
-
-                if len(intent_tail) > 0:
-                    result["INTENT_2"] = intent_tail[0]
-                    # Better not to have appointment_forgotten and appointment_create together
-                    # or "request_information" and "request_openingtime" or "request_quotation"
-                    # If that's the case, no second integration
-                    if result["INTENT_1"].split("_")[0] != result["INTENT_2"].split("_")[0]:
-                        result["INTENT_INTEGRATION_MESSAGE"] += " " + self.intent_integration_message.get(result["INTENT_2"], {}).get(language, {}).get("second", "")
-                        result["INTENT_ANSWER"] += " " + self.substitute_template_variables(self.intent_answer.get(result["INTENT_2"], {}).get(language, {}).get("second", ""),
-                                                                                            variables)
-                        result["INTENT_ANSWER_BOOL"] = "true"
-                return result
+        extraction_output = self._build_extract_intent_output(
+            probabilities,
+            result,
+            name_understood,
+            variables,
+            language
+        )
+        return extraction_output
 
     def extract_smart_intent(self, q: str,
                              language: str,
@@ -1027,14 +995,30 @@ Produce a JSON structure with all variables."""
             return {"score": "0", "text": "Missing BUSINESS_ID"}
         self.logger.debug(f"Probabilities: {probabilities}, threshold: {self.probability_threshold}")
 
-        # v > max([float(p) for p in probabilities.variables()])/2. because if an intent's prob is very high, the other intent is most probably a false negative unless it has high prob too
-        intent_prob_dict = {k: v for k, v in sorted(probabilities.items(), key=lambda item: item[1], reverse=True) if
-                            v > self.probability_threshold and v > max([float(p) for p in probabilities.values()]) / 2.}
-
         if extract_name:
             name_understood, result = self._maybe_add_name_info(result, q, language)
 
-        # TODO: refactor this to avoid duplication - define self.build_extract_intent_output(intent_prob_dict, result, name_understood, variables, language)
+        extraction_output = self._build_extract_intent_output(
+            probabilities,
+            result,
+            name_understood,
+            variables,
+            language
+        )
+        return extraction_output
+
+    def _build_extract_intent_output(
+            self,
+            probabilities,
+            result,
+            name_understood,
+            variables,
+            language
+    ) -> Dict[str, str | int]:
+        # v > max([float(p) for p in probabilities.variables()])/2. because if an intent's prob is very high,
+        # the other intent is most probably a false negative unless it has high prob too
+        intent_prob_dict = {k: v for k, v in sorted(probabilities.items(), key=lambda item: item[1], reverse=True) if
+                            v > self.probability_threshold and v > max([float(p) for p in probabilities.values()]) / 2.}
         intent_prob_dict = OrderedDict(
             {k: v for k, v in sorted(intent_prob_dict.items(), reverse=True, key=lambda item: item[1])})
         if len(intent_prob_dict) == 0 and result.get("NAME_INDICATOR") is None and result.get("FIRST_NAME") is None:
