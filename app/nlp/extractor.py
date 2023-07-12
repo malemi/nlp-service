@@ -952,6 +952,9 @@ Produce a JSON structure with all variables."""
                             "OSCAR_FIRST_NAME": variables.get("OSCAR_FIRST_NAME", ""),
                             "OSCAR_SURNAME": variables.get("OSCAR_SURNAME", "")
                         }
+            else:
+                self.logger.error("No BUSINESS_ID found in variables")
+                return {"score": "0", "text": "Missing BUSINESS_ID"}
         else:
             probabilities = self.compute_intent_probabilities(q=q, language=language, training=False, allowed_intents=allowed_intents)
         self.logger.debug(f"Probabilities: {probabilities}, threshold: {self.probability_threshold}")
@@ -974,8 +977,8 @@ Produce a JSON structure with all variables."""
         if len(intent_prob_dict) == 0 and result.get("NAME_INDICATOR") is None and result.get("FIRST_NAME") is None:
             return {"score": "0"}
         else:
+            result["score"] = "1"
             if name_understood:
-                result["score"] = "1"
                 result["INTENT_INTEGRATION_MESSAGE"] = self.intent_integration_message.get("name_understood", {}).get(language, {}).get("first", "")
                 result["INTENT_ANSWER"] = self.substitute_template_variables(
                     self.intent_answer.get("name_understood").get(language, {}).get("first", ""),
@@ -983,15 +986,12 @@ Produce a JSON structure with all variables."""
                 )
 
             else:
-                result["score"] = "1"
                 result["INTENT_INTEGRATION_MESSAGE"] = ""
                 result["INTENT_ANSWER"] = ""
 
             if len(intent_prob_dict) == 0:
-                result["score"] = "1"
                 return result
             else:
-                result["score"] = "1"
                 result["INTENT_1"], *intent_tail = intent_prob_dict
                 result["INTENT_INTEGRATION_MESSAGE"] += self.intent_integration_message.get(result["INTENT_1"], {}).get(language, {}).get("first", "")
                 result["INTENT_ANSWER"] += self.substitute_template_variables(
