@@ -86,10 +86,17 @@ docker run --name nlp-container -p 8999:80 services/nlp-image:v0.1.0
 ```
 PORT=7999
 HOST=localhost
-KEY=simple_key
+KEY=jdo238er7fhhssd8sd76
 # Check:
 curl -X GET  "http://${HOST}:${PORT}/"
 ```
+
+On test env:
+PORT=7999
+HOST=localhost
+KEY=jdo238er7fhhssd8sd76
+
+
 
 Name Long Text:
 ```bash
@@ -222,7 +229,7 @@ because Oscar checks if the question is in a different context. As it is, it giv
 
 
 ### Intent:
- 
+
 ```
 curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract"  -H 'Content-Type: application/json' -d '{"text": "quando siete aperti",  "language": "it", "entity_types": ["INTENT"], "day_start_hour": 12 , "timezone_str": "Europe/Rome", "sector": "health", "variables": {"HUMANIZED_OPENING_HOURS": "I nostri orari di apertura sono  lunedì, martedì, mercoledì, giovedì, venerdì dalle  ore 10  alle  ore 14  e   dalle  ore 15  alle  ore 19. sabato, domenica Chiuso"}}' | json_pp
 ```

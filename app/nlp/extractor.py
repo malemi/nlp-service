@@ -17,8 +17,7 @@ from langid.langid import LanguageIdentifier, model
 from typing import Optional, Tuple, List, Dict, Union
 from collections import defaultdict, OrderedDict
 
-from utils.llm_functions import answer_question, produce_completion_context, get_openai_embedding
-
+from utils.llm_functions import oscar_answer_question, produce_completion_context, get_openai_embedding
 
 class Extractor:
     """
@@ -127,7 +126,7 @@ class Extractor:
                 self.allowed_intents_per_sector.setdefault(sector, []).append(intent)
 
         self.oscar_use_openai_completion = oscar_use_openai_completion
-        self.oscar_pre_prompt = oscar_instructions
+        self.oscar_instructions = oscar_instructions
         self.oscar_questions_embeddings_dict = oscar_questions_embeddings_dict
         self.oscar_qa_df_dict = oscar_qa_df_dict
         self.completions_model = completions_model
@@ -414,14 +413,14 @@ class Extractor:
         past_conversation = None
         if variables.get("BUSINESS_ID") is None:
             return {"score": "0", "text": "Oscar: BUSINESS_ID missing in variables. "}
-        elif variables.get("SERVICE_NUMBER") is None:
-            return {"score": "0", "text": "Oscar: SERVICE_NUMBER missing in variables. "}
         elif variables.get("FINAL_WELCOME_MESSAGE") is None and len(json.loads(variables.get("OSCAR_CONVERSATION_ARRAY", "[]"))) == 0:
             return {"score": "0", "text": "Oscar: FINAL_WELCOME_MESSAGE missing in variables and OSCAR_CONVERSATION_ARRAY empty. "}
         else:
             business_id = variables["BUSINESS_ID"]
             if self.oscar_questions_embeddings_dict.get(business_id) is None or self.oscar_qa_df_dict.get(business_id) is None:
                 return {"score": "0", "text": f"Oscar: no embeddings or Q&A for ID {business_id}. "}
+            self.logger.info(f"Conversation array: {variables.get('OSCAR_CONVERSATION_ARRAY', '[]')}")
+            self.logger.info(f"OSCAR_CONTEXT: {variables.get('OSCAR_CONTEXT', '--Empty--')}")
             conversation_array = json.loads(variables.get("OSCAR_CONVERSATION_ARRAY", "[]"))
             if len(conversation_array) > 0:
                 past_conversation = ""
@@ -441,8 +440,7 @@ class Extractor:
                                                         embedding_threshold=self.embedding_threshold,
                                                         logger=self.logger)
 
-
-        oscar_pre_prompt = self.substitute_template_variables(self.oscar_pre_prompt, variables)  # e.g. {{HUMANIZED_OPENING_HOURS}}
+        oscar_instructions = self.substitute_template_variables(self.oscar_instructions, variables)  # e.g. {{HUMANIZED_OPENING_HOURS}}
         # We haven't found any similar question. In this case if
         # we have a meaningful past conversation, let's just continue with the same context
         if completion_context is None:
@@ -452,13 +450,11 @@ class Extractor:
             # Context was previously extracted (nlp_oscar_context)
             else:
                 context = nlp_oscar_context
-                prompt = f"""{oscar_pre_prompt}
+                prompt = f"""{oscar_instructions}
 
  {context}
 
  {past_conversation}
-
- Customer: {q}
 
  Produce a JSON structure with all variables."""
         else:
@@ -466,17 +462,16 @@ class Extractor:
             completion_context += ". " + now  # add today date and now time
             if past_conversation is not None:
                 context = completion_context
-                prompt = f"""{oscar_pre_prompt}
+                prompt = f"""{oscar_instructions}
 
  {context}
 
  {past_conversation}
- Customer: {q}
 
  Produce a JSON structure with all variables."""
             else:
                 context = completion_context
-                prompt = f"""{oscar_pre_prompt}
+                prompt = f"""{oscar_instructions}
 
 {context}
 
@@ -484,9 +479,10 @@ Representative: {variables.get("FINAL_WELCOME_MESSAGE")}
 Customer: {q}
 
 Produce a JSON structure with all variables."""
-
+        max_tokens = int(4000 - len(prompt) / 3)
         if not self.oscar_use_openai_completion:
             return {"score": "1",
+                    "OSCAR_MAX_TOKENS": str(max_tokens),
                     "OSCAR_CONTEXT": context,
                     "OSCAR_PROMPT": prompt,
                     "OSCAR_FIRST_NAME": variables.get("OSCAR_FIRST_NAME", ""),
@@ -495,11 +491,12 @@ Produce a JSON structure with all variables."""
         else:
             # Ask OpenAI for an answer
             self.logger.info(f"PROMPT a OpenAI:   \n{prompt}")
-            openai_result = answer_question(prompt=prompt,
-                                            completions_model=completions_model)
+            openai_result = oscar_answer_question(prompt=prompt,
+                                            completions_model=completions_model,
+                                            max_tokens=max_tokens)
             if openai_result["score"] == "0":
                 result = {
-                    "OSCAR_PRE_PROMPT": oscar_pre_prompt,
+                    "OSCAR_PRE_PROMPT": oscar_instructions,
                     "OSCAR_CONTEXT": context,
                     "OSCAR_PROMPT": prompt,
                     "OSCAR_CONVERSATION_ARRAY":  json.dumps(conversation_array)
@@ -507,13 +504,13 @@ Produce a JSON structure with all variables."""
                 result.update(openai_result)
                 return result
             else:
-                openai_result = answer_question(prompt=prompt,
+                openai_result = oscar_answer_question(prompt=prompt,
                                                 completions_model=completions_model)
 
                 conversation_array.append([q, openai_result["OSCAR_ANSWER"]])
 
                 result = {
-                    "OSCAR_PRE_PROMPT": oscar_pre_prompt,
+                    "OSCAR_PRE_PROMPT": oscar_instructions,
                     "OSCAR_CONTEXT": context,
                     "OSCAR_PROMPT": prompt,
                     "OSCAR_CONVERSATION_ARRAY": json.dumps(conversation_array)
@@ -1014,7 +1011,7 @@ Produce a JSON structure with all variables."""
             name_understood,
             variables,
             language
-    ) -> Dict[str, str | int]:
+    ) -> Dict[str, Union[str, int]]:
         # v > max([float(p) for p in probabilities.variables()])/2. because if an intent's prob is very high,
         # the other intent is most probably a false negative unless it has high prob too
         intent_prob_dict = {k: v for k, v in sorted(probabilities.items(), key=lambda item: item[1], reverse=True) if
