@@ -391,8 +391,6 @@ class Extractor:
         """
         Take 'q' and look for the most similar question in qa_df using questions_embedding.
 
-
-
         Then returns a prompt to be sent to a LLM completion endpoint.
 
         Variables used:

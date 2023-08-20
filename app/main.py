@@ -115,7 +115,7 @@ oscar_questions_embeddings_dict: Dict[str, dict[(str, str), np.array]] = {}
 oscar_answers_embeddings_dict: Dict[str, dict[(str, str), np.array]] = {}
 
 if not use_cached_data:
-    logger.info("Downloading training data.")
+    logger.info("Downloading bayes training data.")
     # Intent training data:
     for language, url in data_training_urls.items():
         intent_training_data[language] = {}
@@ -130,6 +130,7 @@ if not use_cached_data:
         json.dump(intent_training_data, f)
 
     # "Smart" Intent training data (uses sentence embeddings):
+    logger.info("Downloading embeddings training data.")
     for language, url in smart_intent_data_training_urls.items():
         smart_intent_training_data[language] = {}
         smart_oscar_training_data[language] = {}
@@ -142,7 +143,7 @@ if not use_cached_data:
             business_id = row["business_id"]
             integration_message = row["intent_integration_message"]
             answer = row["answer"]
-            if business_id == "__BASE__":
+            if business_id == "__EMBEDDINGS__":
                 # store in variable smart_intent_training_data
                 for sentence in sentences:
                     if len(sentence) > 0:
