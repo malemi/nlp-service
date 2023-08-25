@@ -74,6 +74,7 @@ openai.api_key = config(option='OPENAI_KEY', cast=str)
 oscar_qa_id_url = json.loads(config(option='OSCAR_QA', cast=str))
 completions_model = config(option='COMPLETIONS_MODEL', cast=str)
 embedding_model = config(option='EMBEDDING_MODEL', cast=str)
+encoding_name = config(option='ENCODING_NAME', cast=str)
 embedding_threshold = config(option='EMBEDDING_THRESHOLD', cast=float)
 
 
@@ -85,25 +86,27 @@ smart_intent_training_data = {}
 for "Smart Oscar", I use a format that allows me to numpy.vstack embedding vectors with the BASE vectors when searching.
 If one of these matches, the intent in the output will be "oscar".
 {
-    "it": {
-        "business_id_1": [
+    "it": [
             {
-                "embeddings": numpy.array([embedding11, embedding12, ...]),
-                "answer": "Puoi configurare il sistema in modo che mister coll risponda solo in certe occasioni, per esempio quando..."
+                "embedding": numpy.array([embedding11]),
+                "sentence": "come configuro?",
+                "intent_type": "business_id_1",
+                "answer": "Puoi configurare il sistema in modo che mister coll risponda solo in certe occasioni, per esempio quando...",
+                "intent_name": "configure",
+                "intent_id": "123",
             },
             {
-                "embeddings": numpy.array([embedding21, embedding22, ...]),
-                "answer": "<answer2>"
+                "embedding": numpy.array([embedding21]),
+                "intent_type": "__EMBEDDINGS__",
+                "answer": "<answer2>",
+                ...
             },
-            ...
-        ],
-        "business_id_2": [
             ...
         ]
-    }
 }
 """
 smart_oscar_training_data = {}
+embedding_training_data = {}  #mario sostituisce smart_intent_training_data e smart_oscar_training_data
 # {"info_request": {"it": {0: "cercheremo di farle sapere quanto prima, ", 1: "e cercheremo di farle sapere quanto prima."}},...
 intent_answer = {}
 # {"info_request": {"it": {0: "sembra avere bisogno di informazioni", 1: ", inoltre sembra avere bisogno di informazioni"}},...
@@ -132,27 +135,54 @@ if not use_cached_data:
     # "Smart" Intent training data (uses sentence embeddings):
     logger.info("Downloading embeddings training data.")
     for language, url in smart_intent_data_training_urls.items():
+        embedding_training_data[language] = []
         smart_intent_training_data[language] = {}
         smart_oscar_training_data[language] = {}
         req = requests.get(url)
         url_content = req.content
         csv_readr = list(csv.DictReader(io.StringIO(codecs.decode(url_content, 'utf-8'))))
         for row in csv_readr:
-            sentences = row["sentences"].split(";")
-            intent_name = row["intent"]
-            business_id = row["business_id"]
-            integration_message = row["intent_integration_message"]
-            answer = row["answer"]
+            try:
+                business_id = row["business_id"]
+                if business_id == "__EXTERNAL__":
+                    continue
+                sentences = [s.strip() for s in row["sentences"].strip().strip(";").split(";")]
+                intent_id = row["intent_id"]
+                intent_name = row["intent_name"]
+                integration_message = row["intent_integration_message"]
+                answer = row["answer"]
+            except KeyError:
+                # Sometimes CSV produced by google doc contains lines, beyond the last one, with empty fields
+                logger.warning(f"Error reading next line")
+                continue
+            logger.info(f"Producing embeddings for intent ID {intent_id}")
+            embeddings_data = openai.Embedding.create(input=sentences, model=embedding_model)
+
+            #embeddings = np.array([np.array(e) for e in openai.Embedding.create(input=sentences, model=embedding_model)])
+
+            for i, e in enumerate(embeddings_data["data"]):
+                embedding_training_data[language].append(
+                    {
+                        "embedding": e['embedding'],
+                        "sentence": sentences[i],
+                        "intent_type": business_id,
+                        "intent_id": row["intent_id"],
+                        "intent_name": row["intent_name"],
+                        "integration_message": row["intent_integration_message"],
+                        "answer": row["answer"]
+                    }
+                )
             if business_id == "__EMBEDDINGS__":
                 # store in variable smart_intent_training_data
                 for sentence in sentences:
                     if len(sentence) > 0:
                         sentence_embedding = np.array(get_openai_embedding(sentence, embedding_model))
                         # if using cosine similarity, normalize vectors for faster computation
-                        normalized_embedding = sentence_embedding / np.linalg.norm(sentence_embedding)
+                        # @michele they are already normalized (https://platform.openai.com/docs/guides/embeddings/which-distance-function-should-i-use)
+                        # normalized_embedding = sentence_embedding / np.linalg.norm(sentence_embedding)
                         smart_intent_training_data[language]["intent_labels"] = smart_intent_training_data[language].get("intent_labels", []) + [intent_name]
                         intent_matrix = smart_intent_training_data[language].get("intent_matrix", None)
-                        smart_intent_training_data[language]["intent_matrix"] = np.vstack([intent_matrix, normalized_embedding]) if intent_matrix is not None else normalized_embedding
+                        smart_intent_training_data[language]["intent_matrix"] = np.vstack([intent_matrix, sentence_embedding]) if intent_matrix is not None else sentence_embedding
                 # store intent_integration messages (no integration messages stored when business ID is present, see below)
                 if integration_message:
                     intent_integration_message[intent_name] = intent_integration_message.get(intent_name, {}) | {
@@ -169,10 +199,15 @@ if not use_cached_data:
                     if len(sentence) > 0:
                         sentence_embedding = np.array(get_openai_embedding(sentence, embedding_model))
                         # if using cosine similarity, normalize vectors for faster computation
-                        normalized_embedding = sentence_embedding / np.linalg.norm(sentence_embedding)
-                        intent_matrix = np.vstack([intent_matrix, normalized_embedding]) if intent_matrix is not None else normalized_embedding
+                        # already normalized
+                        # normalized_embedding = sentence_embedding / np.linalg.norm(sentence_embedding)
+                        intent_matrix = np.vstack([intent_matrix, sentence_embedding]) if intent_matrix is not None else sentence_embedding
                 smart_oscar_training_data[language][business_id] = smart_oscar_training_data[language].get(business_id, []) + [{"embeddings": intent_matrix, "answer": answer}]
         assert len(smart_intent_training_data[language].get("intent_labels", [])) == smart_intent_training_data[language].get("intent_matrix", np.array([])).shape[0], "Mismatch between intent labels and number of intent sentence embeddings for language {}".format(language)
+    for language in embedding_training_data.keys():
+        embedding_training_data[language] = pd.DataFrame(embedding_training_data[language])
+    with open(file=data_dir + '/cached_embedding_training_data.pickle', mode='wb') as f:
+        pickle.dump(embedding_training_data, f)
     with open(file=data_dir + '/cached_smart_intent_training_data.pickle', mode='wb') as f:
         pickle.dump(smart_intent_training_data, f)
     with open(file=data_dir + '/cached_smart_oscar_training_data.pickle', mode='wb') as f:
@@ -195,11 +230,13 @@ if not use_cached_data:
 else:
     logger.info("Using cached training data.")
     with open(file=data_dir + '/cached_intent_training_data.json', mode='r') as f:
-        intent_training_data = json.load(fp=f)
+        intent_training_data = json.load(f)
     with open(file=data_dir + '/cached_smart_intent_training_data.pickle', mode='rb') as f:
         smart_intent_training_data = pickle.load(f)
     with open(file=data_dir + '/cached_smart_oscar_training_data.pickle', mode='rb') as f:
         smart_oscar_training_data = pickle.load(f)
+    with open(file=data_dir + '/cached_embedding_training_data.pickle', mode='rb') as f:
+        embedding_training_data = pickle.load(f)
     with open(file=data_dir + '/cached_intent_answer.json', mode='r') as f:
         intent_answer = json.load(fp=f)
     with open(file=data_dir + '/cached_intent_integration_message.json', mode='r') as f:
@@ -275,6 +312,7 @@ extractor = Extractor(
     max_ngrams=max_ngrams,
     probability_threshold=probability_threshold,
     intent_training_data=intent_training_data,
+    embedding_training_data=embedding_training_data,
     smart_intent_training_data=smart_intent_training_data,
     smart_oscar_training_data=smart_oscar_training_data,
     intent_answer=intent_answer,

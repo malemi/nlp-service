@@ -6,6 +6,8 @@ import openai
 import pandas as pd
 from typing import Optional, Dict
 from logging import Logger
+import tiktoken
+from typing import List, Dict
 
 
 def get_openai_embedding(text: str, embedding_model: str) -> list[float]:
@@ -67,6 +69,14 @@ def produce_completion_context(question: str,
     """
     Check similarity with all questions in qa_df through embedding distance with question_embeddings,
     then return the answers
+
+    :param question:
+    :param questions_embeddings:
+    :param qa_df:
+    :param embedding_model:
+    :param embedding_threshold:
+    :param logger:
+    :return:
     """
     docs = order_document_sections_by_query_similarity(query=question,
                                                        queries_embeddings=questions_embeddings,
@@ -122,3 +132,65 @@ def oscar_answer_question(prompt: str,
             mess = {"score": "1", "text": "OscarGPT produced correct variables"}
             mess.update(result)
             return mess
+
+
+def num_tokens_from_string(string: str, encoding_name: str) -> int:
+    """Returns the number of tokens in a text string."""
+    encoding = tiktoken.get_encoding(encoding_name)
+    num_tokens = len(encoding.encode(string))
+    return num_tokens
+
+
+def get_best_intent(df: pd.DataFrame,
+                    query_embedding: np.array,
+                    threshold: float,
+                    accepted_types: List[str],
+                    filter: bool = True) -> Optional[List[Dict[str, str]]]:
+    """
+    Get the intent_name for embeddings which have dot product above a threshold and belong to accepted_ids.
+
+    NB df["embeddings"] contains numpy arrays as values
+
+    :param df: a dataframe with 3 columns: "embedding", "intent_type" and any other. "embeddings" is a numpy array. intent_type is a string
+    :param query_embedding: a numpy array
+    :param threshold: minimum accepted value of the dot product for the output
+    :param accepted_types: list of accepted intent_type
+    :param filter: only return one intent per distance
+    :returns: a list containing the intent_name of the rows where the dot product between query_embedding and the arrays composing df["embeddings"] is above "threshold" and for which df["intent_type"] is in accepted_types
+    """
+
+    # Filter df based on accepted_types
+    filtered_df = df[df["intent_type"].isin(accepted_types)]
+
+    # Compute dot products
+    dot_products = np.dot(np.vstack(filtered_df["embedding"].values), query_embedding)
+    filtered_df['dot_product'] = dot_products
+
+    # Filter based on threshold
+    best_intents_df = filtered_df[filtered_df['dot_product'] > threshold]
+
+    if best_intents_df.empty:
+        return None
+
+    if filter:
+        idx = best_intents_df.groupby('intent_name')['dot_product'].transform(max) == best_intents_df['dot_product']
+        best_intents_df = best_intents_df[idx]
+
+    if best_intents_df.shape[0] > 1:
+
+        if df.iloc[0]["intent_type"] == "__EMBEDDINGS__":
+            # Filter df based on "__EMBEDDINGS__"
+            best_intents_df = best_intents_df[best_intents_df["intent_type"] == "__EMBEDDINGS__"]
+            best_intents_df = best_intents_df.iloc[:2]
+
+        else:
+            # If first row's "business_id" is not "__EMBEDDINGS__", return only that row
+            best_intents_df = df.iloc[[0]]
+
+    # Exclude 'embeddings' column and create list of dictionaries with required data
+    result_columns = [col for col in best_intents_df.columns if col != "embedding"]
+
+    result = best_intents_df[result_columns].sort_values(by='dot_product', ascending=False).to_dict(orient='records')
+
+    return result
+

@@ -9,3 +9,5 @@ humps>=0.2.2
 phonenumbers
 openai
 pandas
+numpy
+tiktoken

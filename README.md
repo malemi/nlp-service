@@ -1,7 +1,5 @@
 #TODO
 
-DONE problemi quando si mettono n-grammi lunghi (cfr se_avevate_tempo_per, ha p>1)
-* estrazione numeri telefono (Paola)
 * estrazione mail
 
 # Scope

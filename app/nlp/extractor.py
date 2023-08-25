@@ -1,7 +1,7 @@
 import json
 import math
 import re
-import pickle
+import openai
 
 import dateparser
 import arrow
@@ -17,7 +17,7 @@ from langid.langid import LanguageIdentifier, model
 from typing import Optional, Tuple, List, Dict, Union
 from collections import defaultdict, OrderedDict
 
-from utils.llm_functions import oscar_answer_question, produce_completion_context, get_openai_embedding
+from utils.llm_functions import oscar_answer_question, produce_completion_context, get_best_intent
 
 class Extractor:
     """
@@ -60,6 +60,7 @@ class Extractor:
                  logger_level,
                  name_file_prefix: str,
                  intent_training_data: dict,
+                 embedding_training_data: dict,
                  smart_intent_training_data: dict,
                  smart_oscar_training_data: dict,
                  intent_answer: dict,
@@ -79,6 +80,7 @@ class Extractor:
 
         self.logger = logging.getLogger('Extractor')
         self.logger.setLevel(logger_level)
+        self.logger_level = logger_level
         ch = logging.StreamHandler()
         ch.setLevel(logging.DEBUG)
         formatter = logging.Formatter('%(levelname)s:   %(message)s') #   -    %(asctime)s')
@@ -115,6 +117,7 @@ class Extractor:
                             PhoneNumberType.UNKNOWN: "unknown", PhoneNumberType.VOIP: "voip"}
 
         self.intent_training_data = intent_training_data
+        self.embedding_training_data = embedding_training_data
         self.smart_intent_training_data = smart_intent_training_data
         self.smart_oscar_training_data = smart_oscar_training_data
         self.intent_answer = intent_answer
@@ -731,16 +734,16 @@ Produce a JSON structure with all variables."""
     @staticmethod
     def complementary_conjunction(l: list):
         """
-        Union of probabilities
+        Union of distances
 
         :param l:
         :return: 1 - (1 - l[0]) * (1 - l[1]) * (1 - l[2]) ...
         """
-        # probabilities = np.array([], dtype=np.float32)
+        # distances = np.array([], dtype=np.float32)
         # Precision problems
         # for p in l:
-        #     probabilities = np.append(probabilities, 1. - p)
-        #     return 1. - probabilities.prod()
+        #     distances = np.append(distances, 1. - p)
+        #     return 1. - distances.prod()
         l = [p for p in l if p > 0.0]
         if len(l) == 0:
             return 0.0
@@ -750,7 +753,9 @@ Produce a JSON structure with all variables."""
             return Extractor.complementary_conjunction(l[1:]) * (1. - l[0])
 
     def compute_intent_probabilities(self, q, language, training: bool, allowed_intents) -> Dict[str, float]:
-        print(q)
+        """
+        :return: {"intent_1": p1, "intent_2": p2...}
+        """
         n_ngrams, cardinality_dict = self.extract_ngrams(q=q, language=language, training=training)
 
         self.logger.debug(f"extract_intent: n_ngrams: {n_ngrams} for {language}.")
@@ -780,13 +785,17 @@ Produce a JSON structure with all variables."""
             probabilities[intent] = 1.0 - Extractor.complementary_conjunction(pl)
         return probabilities
 
-    def compute_intent_similarity(self, query_vector, language, allowed_intents) -> Dict[str, float]:
+    def compute_intent_similarity(self, query_vector, language, allowed_intents) -> OrderedDict[str, float]:
         """
         Same as `compute_intent_probabilities`, but returns cosine similarity between embedding vectors of
         intent_training_data and embedding vector of query `q`
+
+        :return: {"intent_1": dist1, "intent_2": dist2...}
         """
+
         intents = self.smart_intent_training_data[language].get("intent_labels", [])
         training_vectors = self.smart_intent_training_data[language].get("intent_matrix", numpy.array([]))
+
         self.logger.debug("training_vectors.shape={}".format(training_vectors.shape))
         cosine_similarities = numpy.dot(training_vectors, query_vector)
         intent_similarities = {}
@@ -794,6 +803,7 @@ Produce a JSON structure with all variables."""
         for intent, similarity in zip(intents, cosine_similarities):
             if intent in allowed_intents:
                 intent_similarities[intent] = max(intent_similarities.get(intent, -1), similarity)
+        intent_similarities = OrderedDict({k: v for k, v in sorted(intent_similarities.items(), key=lambda item: item[1], reverse=True)})
         return intent_similarities
 
     def compute_oscar_intent_similarity(self, query_vector, language: str, business_id: str):
@@ -925,13 +935,14 @@ Produce a JSON structure with all variables."""
             variables = {}
         if allowed_intents is None:
             allowed_intents = set(self.allowed_sectors_per_intent.keys())
+        self.logger.debug(f"Allowd intents: {allowed_intents}")
         probabilities = self.compute_intent_probabilities(q=q, language=language, training=False, allowed_intents=allowed_intents)
         self.logger.debug(f"Probabilities: {probabilities}, threshold: {self.probability_threshold}")
 
         if extract_name:
             name_understood, result = self._maybe_add_name_info(result, q, language)
 
-        extraction_output = self._build_extract_intent_output(
+        extraction_output = self._build_extract_intent_output_bayes(
             probabilities,
             result,
             name_understood,
@@ -956,45 +967,63 @@ Produce a JSON structure with all variables."""
         """
         result = {"score": "0"}
         name_understood = False
+        business_id = variables.get("BUSINESS_ID")
+        if business_id is None:
+            self.logger.error("No BUSINESS_ID found in variables")
+            return {"score": "0", "text": "Missing BUSINESS_ID"}
         if variables is None:
             variables = {}
         if allowed_intents is None:
             allowed_intents = set(self.allowed_sectors_per_intent.keys())
-        query_vector = numpy.array(get_openai_embedding(q, self.embedding_model))
-        normalized_query_vector = query_vector / numpy.linalg.norm(query_vector)
-        probabilities = self.compute_intent_similarity(query_vector=normalized_query_vector, language=language,
-                                                       allowed_intents=allowed_intents)
-        self.logger.debug("probabilities: {}".format(probabilities))
-        business_id = variables.get("BUSINESS_ID", None)
-        if business_id:
-            oscar_probabilities = self.compute_oscar_intent_similarity(query_vector=normalized_query_vector,
-                                                                       language=language, business_id=business_id)
-            self.logger.debug("oscar_probabilities: {}".format(oscar_probabilities))
-            if not oscar_probabilities:
-                pass
-            else:
-                oscar_intents_sorted = sorted(oscar_probabilities.items(), key=lambda x: x[1], reverse=True)
-                oscar_best_match_answer, oscar_best_match_similarity = oscar_intents_sorted[0]
-                # return oscar intent if similarity is > than the one computed for base intents and > than threshold
-                if oscar_best_match_similarity > max([*probabilities.values(), self.probability_threshold]):
-                    self.logger.debug(oscar_intents_sorted[0][0])
-                    return {
-                        "score": "1",
-                        "INTENT_1": "oscar",
-                        "INTENT_ANSWER": self.substitute_template_variables(oscar_best_match_answer, variables),
-                        "OSCAR_FIRST_NAME": variables.get("OSCAR_FIRST_NAME", ""),
-                        "OSCAR_SURNAME": variables.get("OSCAR_SURNAME", "")
-                    }
-        else:
-            self.logger.error("No BUSINESS_ID found in variables")
-            return {"score": "0", "text": "Missing BUSINESS_ID"}
-        self.logger.debug(f"Probabilities: {probabilities}, threshold: {self.probability_threshold}")
+        self.logger.debug(f"Allowed intents: {allowed_intents}")
+        query_vector = numpy.array(openai.Embedding.create(input=q, model=self.embedding_model)["data"][0]["embedding"])
+
+        list_final_intents = get_best_intent(df=self.embedding_training_data[language],
+                                             query_embedding=query_vector,
+                                             threshold=self.embedding_threshold,
+                                             accepted_types=["__EMBEDDINGS__", business_id])
+        if list_final_intents is None:
+            return {"score": "0", "text": "No intent found"}
+
+        distances = OrderedDict({})
+        for e in list_final_intents:
+            self.logger.debug(f"Intent: {e['intent_name']}, sentence: {e['sentence']}, distance: {e['dot_product']}")
+            distances[e['intent_name']] = e['dot_product']
+        print(f">>>>> {distances}")
+        # distances = self.compute_intent_similarity(query_vector=query_vector, language=language,
+        #                                                allowed_intents=allowed_intents)
+        #
+        # self.logger.debug(f"Embedding distance: {distances}, threshold: {self.embedding_threshold}")
+        #
+        # oscar_probabilities = self.compute_oscar_intent_similarity(query_vector=query_vector,
+        #                                                            language=language,
+        #                                                            business_id=business_id)
+        # if not oscar_probabilities:
+        #     pass
+        # else:
+        #     oscar_intents_sorted = sorted(oscar_probabilities.items(), key=lambda x: x[1], reverse=True)
+        #     self.logger.debug(f"Oscar embedding distance: {oscar_intents_sorted[:5]}")
+        #     oscar_best_match_answer, oscar_best_match_similarity = oscar_intents_sorted[0]
+        #     # return oscar intent if similarity is > than the one computed for base intents and > than threshold
+        #     if oscar_best_match_similarity > max([*distances.values(), self.probability_threshold]):
+        #         self.logger.debug(f"Found good Oscar match: {oscar_intents_sorted[0][0]}")
+        #         #TODO Should maybe use _build_extract_intent_output so it can extract name if needed?
+        #         #TODO It would be nice to have as INTENT_1 an identifier of the intent instead of "oscar"
+        #         return {
+        #             "score": "1",
+        #             "INTENT_1": "oscar",
+        #             "INTENT_ANSWER": self.substitute_template_variables(oscar_best_match_answer, variables),
+        #             "OSCAR_FIRST_NAME": variables.get("OSCAR_FIRST_NAME", ""),
+        #             "OSCAR_SURNAME": variables.get("OSCAR_SURNAME", "")
+        #         }
+        #
+        # #self.logger.debug(f"Probabilities: {distances}, threshold: {self.probability_threshold}")
 
         if extract_name:
             name_understood, result = self._maybe_add_name_info(result, q, language)
 
-        extraction_output = self._build_extract_intent_output(
-            probabilities,
+        extraction_output = self._build_extract_intent_output_bayes(
+            distances,
             result,
             name_understood,
             variables,
@@ -1002,7 +1031,7 @@ Produce a JSON structure with all variables."""
         )
         return extraction_output
 
-    def _build_extract_intent_output(
+    def _build_extract_intent_output_bayes(
             self,
             probabilities,
             result,
@@ -1010,12 +1039,75 @@ Produce a JSON structure with all variables."""
             variables,
             language
     ) -> Dict[str, Union[str, int]]:
-        # v > max([float(p) for p in probabilities.variables()])/2. because if an intent's prob is very high,
-        # the other intent is most probably a false negative unless it has high prob too
-        intent_prob_dict = {k: v for k, v in sorted(probabilities.items(), key=lambda item: item[1], reverse=True) if
-                            v > self.probability_threshold and v > max([float(p) for p in probabilities.values()]) / 2.}
-        intent_prob_dict = OrderedDict(
-            {k: v for k, v in sorted(intent_prob_dict.items(), reverse=True, key=lambda item: item[1])})
+
+        intent_prob_dict = OrderedDict({k: v for k, v in sorted(probabilities.items(), key=lambda item: item[1], reverse=True) if
+                            v > self.probability_threshold})
+
+        if len(intent_prob_dict) == 0 and result.get("NAME_INDICATOR") is None and result.get("FIRST_NAME") is None:
+            return {"score": "0"}
+        else:
+            result["score"] = "1"
+            if name_understood:
+                result["INTENT_INTEGRATION_MESSAGE"] = self.intent_integration_message.get("name_understood", {}).get(
+                    language, {}).get("first", "")
+                result["INTENT_ANSWER"] = self.substitute_template_variables(
+                    self.intent_answer.get("name_understood").get(language, {}).get("first", ""),
+                    variables
+                )
+
+            else:
+                result["INTENT_INTEGRATION_MESSAGE"] = ""
+                result["INTENT_ANSWER"] = ""
+
+            if len(intent_prob_dict) == 0:
+                return result
+            else:
+                result["INTENT_1"], *intent_tail = intent_prob_dict
+                result["INTENT_INTEGRATION_MESSAGE"] += self.intent_integration_message.get(result["INTENT_1"], {}).get(
+                    language, {}).get("first", "")
+                result["INTENT_ANSWER"] += self.substitute_template_variables(
+                    self.intent_answer.get(result["INTENT_1"], {}).get(language, {}).get("first", ""),
+                    variables
+                )
+
+                if len(intent_tail) > 0:
+                    result["INTENT_2"] = intent_tail[0]
+                    # Better not to have appointment_forgotten and appointment_create together
+                    # or "request_information" and "request_openingtime" or "request_quotation"
+                    # If that's the case, no second integration
+                    if result["INTENT_1"].split("_")[0] != result["INTENT_2"].split("_")[0]:
+                        result["INTENT_INTEGRATION_MESSAGE"] += " " + self.intent_integration_message.get(
+                            result["INTENT_2"], {}).get(language, {}).get("second", "")
+                        result["INTENT_ANSWER"] += " " + self.substitute_template_variables(
+                            self.intent_answer.get(result["INTENT_2"], {}).get(language, {}).get("second", ""),
+                            variables)
+                        result["INTENT_ANSWER_BOOL"] = "true"
+                return result
+
+    def _build_extract_intent_output_embeddings(
+            self,
+            distances,
+            preliminary_result,
+            name_understood,
+            variables,
+            language
+    ) -> Dict[str, Union[str, int]]:
+        """
+        Accept a list of dicts with distance, intent_name, answer and intent_integration_message.
+
+        From that builds a dict with "INTENT_INTEGRATION_MESSAGE", "INTENT_ANSWER", "INTENT_1", "INTENT_2" and "INTENT_ANSWER_BOOL"
+
+        :param distances:
+        :param preliminary_result: e.g. in case a name has already been extracted.
+        :param name_understood:
+        :param variables:
+        :param language:
+        :return:
+        """
+
+        intent_prob_dict = OrderedDict({k: v for k, v in sorted(distances.items(), key=lambda item: item[1], reverse=True) if
+                                        v > self.probability_threshold})
+
         if len(intent_prob_dict) == 0 and result.get("NAME_INDICATOR") is None and result.get("FIRST_NAME") is None:
             return {"score": "0"}
         else:
@@ -1070,12 +1162,12 @@ Produce a JSON structure with all variables."""
 
         return tokens, n_indexes, numbers
 
-    def extract_first_name(self, q: str, language: str, use_indicator: bool=False)  -> Dict[str, Union[str,int]]:
+    def extract_first_name(self, q: str, language: str, use_indicator: bool = False) -> Dict[str, Union[str,int]]:
         """
         :param q:
         :param language:
         :param use_indicator: look for "sono ...", "mi chiamo..."
-        :return:  {"FIRST_NAME": "John"}
+        :return:  {"FIRST_NAME": "John", "NAME_INDICATOR": "true", "score": "1"}
         """
         self.logger.info(f"Called extract_first_name with query '{q}', language: {language}, use_indicator: {use_indicator}")
         result = {"score": "0"}
@@ -1147,6 +1239,9 @@ Produce a JSON structure with all variables."""
             return result
 
     def _maybe_add_name_info(self, result: Dict, q, language) -> Tuple[bool, Dict]:
+        """
+        :result: (name_understood, result with key-value "NAME_INDICATOR" and "FIRST_NAME" if...)
+         """
         name_understood = False
         name_result = self.extract_first_name(q=q, language=language, use_indicator=True)
         if name_result is not None:
@@ -1155,8 +1250,6 @@ Produce a JSON structure with all variables."""
             if name_result.get("FIRST_NAME") is not None:
                 result["FIRST_NAME"] = name_result["FIRST_NAME"]
                 name_understood = True
-            # else:
-            #     intent_prob_dict = ["name_not_understood"] + [i for i in intent_prob_dict if i != "name_not_understood"]
         return name_understood, result
 
     def _substitute_day_setters_dateparser(self, tokens: List,
