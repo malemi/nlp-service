@@ -978,18 +978,16 @@ Produce a JSON structure with all variables."""
         self.logger.debug(f"Allowed intents: {allowed_intents}")
         query_vector = numpy.array(openai.Embedding.create(input=q, model=self.embedding_model)["data"][0]["embedding"])
 
-        list_final_intents = get_best_intent(df=self.embedding_training_data[language],
+        intent_list = get_best_intent(df=self.embedding_training_data[language],
                                              query_embedding=query_vector,
                                              threshold=self.embedding_threshold,
                                              accepted_types=["__EMBEDDINGS__", business_id])
-        if list_final_intents is None:
-            return {"score": "0", "text": "No intent found"}
 
-        distances = OrderedDict({})
-        for e in list_final_intents:
-            self.logger.debug(f"Intent: {e['intent_name']}, sentence: {e['sentence']}, distance: {e['dot_product']}")
-            distances[e['intent_name']] = e['dot_product']
-        print(f">>>>> {distances}")
+        print(f">>>>>>>   {intent_list}")
+        if self.logger_level == logging.DEBUG:
+            for e in intent_list:
+                self.logger.debug(f"Intent: {e['intent_name']}, sentence: {e['sentence']}, distance: {e['dot_product']}")
+
         # distances = self.compute_intent_similarity(query_vector=query_vector, language=language,
         #                                                allowed_intents=allowed_intents)
         #
@@ -1019,15 +1017,12 @@ Produce a JSON structure with all variables."""
         #
         # #self.logger.debug(f"Probabilities: {distances}, threshold: {self.probability_threshold}")
 
-        if extract_name:
-            name_understood, result = self._maybe_add_name_info(result, q, language)
-
-        extraction_output = self._build_extract_intent_output_bayes(
-            distances,
-            result,
-            name_understood,
-            variables,
-            language
+        extraction_output = self._build_extract_intent_output_embeddings(
+            query=q,
+            intent_list=intent_list,
+            extract_name=extract_name,
+            variables=variables,
+            language=language
         )
         return extraction_output
 
@@ -1086,11 +1081,11 @@ Produce a JSON structure with all variables."""
 
     def _build_extract_intent_output_embeddings(
             self,
-            distances,
-            preliminary_result,
-            name_understood,
-            variables,
-            language
+            query: str,
+            intent_list: list,
+            extract_name: bool,
+            variables: dict,
+            language: str
     ) -> Dict[str, Union[str, int]]:
         """
         Accept a list of dicts with distance, intent_name, answer and intent_integration_message.
@@ -1104,19 +1099,20 @@ Produce a JSON structure with all variables."""
         :param language:
         :return:
         """
+        result = {}
+        name_understood = False
+        if extract_name:
+            name_understood, result = self._maybe_add_name_info({}, query, language)
 
-        intent_prob_dict = OrderedDict({k: v for k, v in sorted(distances.items(), key=lambda item: item[1], reverse=True) if
-                                        v > self.probability_threshold})
-
-        if len(intent_prob_dict) == 0 and result.get("NAME_INDICATOR") is None and result.get("FIRST_NAME") is None:
-            return {"score": "0"}
+        if len(intent_list) == 0 and result.get("NAME_INDICATOR") is None and result.get("FIRST_NAME") is None:
+            return {"score": "0", "text": "Neither intent nor name found. "}
         else:
             result["score"] = "1"
             if name_understood:
                 result["INTENT_INTEGRATION_MESSAGE"] = self.intent_integration_message.get("name_understood", {}).get(
                     language, {}).get("first", "")
                 result["INTENT_ANSWER"] = self.substitute_template_variables(
-                    self.intent_answer.get("name_understood").get(language, {}).get("first", ""),
+                    self.intent_answer.get("name_understood", {}).get("first", ""),
                     variables
                 )
 
@@ -1124,27 +1120,27 @@ Produce a JSON structure with all variables."""
                 result["INTENT_INTEGRATION_MESSAGE"] = ""
                 result["INTENT_ANSWER"] = ""
 
-            if len(intent_prob_dict) == 0:
+            if len(intent_list) == 0:
                 return result
             else:
-                result["INTENT_1"], *intent_tail = intent_prob_dict
-                result["INTENT_INTEGRATION_MESSAGE"] += self.intent_integration_message.get(result["INTENT_1"], {}).get(
-                    language, {}).get("first", "")
+                intent_data, *intent_tail = intent_list
+                result["INTENT_1"] = intent_data["intent_name"]
+                result["INTENT_INTEGRATION_MESSAGE"] += intent_data["integration_message"].get("first", "")
                 result["INTENT_ANSWER"] += self.substitute_template_variables(
-                    self.intent_answer.get(result["INTENT_1"], {}).get(language, {}).get("first", ""),
+                    intent_data["answer"].get("first", ""),
                     variables
                 )
 
                 if len(intent_tail) > 0:
-                    result["INTENT_2"] = intent_tail[0]
+                    intent_data = intent_tail[0]
+                    result["INTENT_2"] = intent_data["intent_name"]
                     # Better not to have appointment_forgotten and appointment_create together
                     # or "request_information" and "request_openingtime" or "request_quotation"
                     # If that's the case, no second integration
                     if result["INTENT_1"].split("_")[0] != result["INTENT_2"].split("_")[0]:
-                        result["INTENT_INTEGRATION_MESSAGE"] += " " + self.intent_integration_message.get(
-                            result["INTENT_2"], {}).get(language, {}).get("second", "")
+                        result["INTENT_INTEGRATION_MESSAGE"] += " " + intent_data["integration_message"].get("second", "")
                         result["INTENT_ANSWER"] += " " + self.substitute_template_variables(
-                            self.intent_answer.get(result["INTENT_2"], {}).get(language, {}).get("second", ""),
+                            intent_data["answer"].get("second", ""),
                             variables)
                         result["INTENT_ANSWER_BOOL"] = "true"
                 return result

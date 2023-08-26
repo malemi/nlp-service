@@ -149,8 +149,8 @@ if not use_cached_data:
                 sentences = [s.strip() for s in row["sentences"].strip().strip(";").split(";")]
                 intent_id = row["intent_id"]
                 intent_name = row["intent_name"]
-                integration_message = row["intent_integration_message"]
-                answer = row["answer"]
+                integration_message = json.loads(row["intent_integration_message"])
+                answer = json.loads(row["answer"])
             except KeyError:
                 # Sometimes CSV produced by google doc contains lines, beyond the last one, with empty fields
                 logger.warning(f"Error reading next line")
@@ -166,44 +166,52 @@ if not use_cached_data:
                         "embedding": e['embedding'],
                         "sentence": sentences[i],
                         "intent_type": business_id,
-                        "intent_id": row["intent_id"],
-                        "intent_name": row["intent_name"],
-                        "integration_message": row["intent_integration_message"],
-                        "answer": row["answer"]
+                        "intent_id": intent_id,
+                        "intent_name": intent_name,
+                        "integration_message": integration_message,
+                        "answer": answer
                     }
                 )
-            if business_id == "__EMBEDDINGS__":
-                # store in variable smart_intent_training_data
-                for sentence in sentences:
-                    if len(sentence) > 0:
-                        sentence_embedding = np.array(get_openai_embedding(sentence, embedding_model))
-                        # if using cosine similarity, normalize vectors for faster computation
-                        # @michele they are already normalized (https://platform.openai.com/docs/guides/embeddings/which-distance-function-should-i-use)
-                        # normalized_embedding = sentence_embedding / np.linalg.norm(sentence_embedding)
-                        smart_intent_training_data[language]["intent_labels"] = smart_intent_training_data[language].get("intent_labels", []) + [intent_name]
-                        intent_matrix = smart_intent_training_data[language].get("intent_matrix", None)
-                        smart_intent_training_data[language]["intent_matrix"] = np.vstack([intent_matrix, sentence_embedding]) if intent_matrix is not None else sentence_embedding
-                # store intent_integration messages (no integration messages stored when business ID is present, see below)
-                if integration_message:
-                    intent_integration_message[intent_name] = intent_integration_message.get(intent_name, {}) | {
-                        language: json.loads(integration_message)}
-                # store intent answer (it is stored differently for oscar intents)
-                if answer:
-                    intent_answer[intent_name] = intent_answer.get(intent_name, {}) | {
-                        language: json.loads(answer)
-                    }
-            else:
-                # store in variable smart_oscar_training_data
-                intent_matrix = None
-                for sentence in sentences:
-                    if len(sentence) > 0:
-                        sentence_embedding = np.array(get_openai_embedding(sentence, embedding_model))
-                        # if using cosine similarity, normalize vectors for faster computation
-                        # already normalized
-                        # normalized_embedding = sentence_embedding / np.linalg.norm(sentence_embedding)
-                        intent_matrix = np.vstack([intent_matrix, sentence_embedding]) if intent_matrix is not None else sentence_embedding
-                smart_oscar_training_data[language][business_id] = smart_oscar_training_data[language].get(business_id, []) + [{"embeddings": intent_matrix, "answer": answer}]
-        assert len(smart_intent_training_data[language].get("intent_labels", [])) == smart_intent_training_data[language].get("intent_matrix", np.array([])).shape[0], "Mismatch between intent labels and number of intent sentence embeddings for language {}".format(language)
+            # Fill intent_integration_message and answer for bayes
+            intent_integration_message[intent_name] = intent_integration_message.get(intent_name, {}) | {
+                    language: integration_message}
+            # store intent answer (it is stored differently for oscar intents)
+            intent_answer[intent_name] = intent_answer.get(intent_name, {}) | {
+                    language: answer
+            }
+
+        #     if business_id == "__EMBEDDINGS__":
+        #         # store in variable smart_intent_training_data
+        #         for sentence in sentences:
+        #             if len(sentence) > 0:
+        #                 sentence_embedding = np.array(get_openai_embedding(sentence, embedding_model))
+        #                 # if using cosine similarity, normalize vectors for faster computation
+        #                 # @michele they are already normalized (https://platform.openai.com/docs/guides/embeddings/which-distance-function-should-i-use)
+        #                 # normalized_embedding = sentence_embedding / np.linalg.norm(sentence_embedding)
+        #                 smart_intent_training_data[language]["intent_labels"] = smart_intent_training_data[language].get("intent_labels", []) + [intent_name]
+        #                 intent_matrix = smart_intent_training_data[language].get("intent_matrix", None)
+        #                 smart_intent_training_data[language]["intent_matrix"] = np.vstack([intent_matrix, sentence_embedding]) if intent_matrix is not None else sentence_embedding
+        #         # store intent_integration messages (no integration messages stored when business ID is present, see below)
+        #         if integration_message:
+        #             intent_integration_message[intent_name] = intent_integration_message.get(intent_name, {}) | {
+        #                 language: json.loads(integration_message)}
+        #         # store intent answer (it is stored differently for oscar intents)
+        #         if answer:
+        #             intent_answer[intent_name] = intent_answer.get(intent_name, {}) | {
+        #                 language: json.loads(answer)
+        #             }
+        #     else:
+        #         # store in variable smart_oscar_training_data
+        #         intent_matrix = None
+        #         for sentence in sentences:
+        #             if len(sentence) > 0:
+        #                 sentence_embedding = np.array(get_openai_embedding(sentence, embedding_model))
+        #                 # if using cosine similarity, normalize vectors for faster computation
+        #                 # already normalized
+        #                 # normalized_embedding = sentence_embedding / np.linalg.norm(sentence_embedding)
+        #                 intent_matrix = np.vstack([intent_matrix, sentence_embedding]) if intent_matrix is not None else sentence_embedding
+        #         smart_oscar_training_data[language][business_id] = smart_oscar_training_data[language].get(business_id, []) + [{"embeddings": intent_matrix, "answer": answer}]
+        # assert len(smart_intent_training_data[language].get("intent_labels", [])) == smart_intent_training_data[language].get("intent_matrix", np.array([])).shape[0], "Mismatch between intent labels and number of intent sentence embeddings for language {}".format(language)
     for language in embedding_training_data.keys():
         embedding_training_data[language] = pd.DataFrame(embedding_training_data[language])
     with open(file=data_dir + '/cached_embedding_training_data.pickle', mode='wb') as f:
