@@ -58,6 +58,7 @@ class Extractor:
     """
     def __init__(self,
                  logger_level,
+                 supported_languages: list,
                  name_file_prefix: str,
                  intent_training_data: dict,
                  embedding_training_data: dict,
@@ -144,7 +145,7 @@ class Extractor:
             self.logger.info(f"Imported {len(self.first_names_all)} global names.")
 
         self.first_names_lang = {}
-        for l in self.intent_training_data.keys():
+        for l in supported_languages:
             with open(f"{name_file_prefix}.{l}.txt") as f:
                 self.first_names_lang[l] = set([w.lower() for w in f.read().split("\n")])
                 self.logger.info(f"Imported {len(self.first_names_lang[l])} '{l}' names.")
@@ -196,8 +197,6 @@ class Extractor:
         :return:  {"result": "0"/"1", "DATE": ["2014-05-11", "2020-11-01"], "FIRST_NAME": ["John"], "DETECTED_LANGUAGE": ["it"], "text": "..."}
         """
         language = language[:2]
-        if language not in self.intent_training_data.keys():
-            return {"score": "0", "text": f"Language '{language}' not supported"}
 
         result: Dict[str, str] = {}
         any_success = False
@@ -316,11 +315,11 @@ class Extractor:
                     any_success = True
                     extraction.pop('score', "1")
                     texts.append(extraction.pop("text", f"Phone number found with {country_alpha2}."))
-                    result.update(extraction)
+                    #result.update(extraction)
                 else:
                     extraction.pop('score', "0")
                     texts.append(extraction.pop("text", "PHONE_NUMBER found nothing."))
-                for k,v in extraction.items():
+                for k, v in extraction.items():
                     if k == "INTENT_ANSWER" and result.get("INTENT_ANSWER") is not None:
                         result["INTENT_ANSWER"] += v
                     elif k == "INTENT_INTEGRATION_MESSAGE" and result.get("INTENT_INTEGRATION_MESSAGE") is not None:
@@ -977,17 +976,21 @@ Produce a JSON structure with all variables."""
             allowed_intents = set(self.allowed_sectors_per_intent.keys())
         self.logger.debug(f"Allowed intents: {allowed_intents}")
         query_vector = numpy.array(openai.Embedding.create(input=q, model=self.embedding_model)["data"][0]["embedding"])
-
+        if language not in self.embedding_training_data.keys():
+            return {"score": "0", "text": f"Language '{language}' not found in training data."}
         intent_list = get_best_intent(df=self.embedding_training_data[language],
-                                             query_embedding=query_vector,
-                                             threshold=self.embedding_threshold,
-                                             accepted_types=["__EMBEDDINGS__", business_id])
+                                      query_embedding=query_vector,
+                                      threshold=self.embedding_threshold,
+                                      accepted_types=["__EMBEDDINGS__", business_id],
+                                      allowed_intents=allowed_intents)
 
-        print(f">>>>>>>   {intent_list}")
+        #print(f">>>>>>>   {intent_list}")
         if self.logger_level == logging.DEBUG:
-            for e in intent_list:
-                self.logger.debug(f"Intent: {e['intent_name']}, sentence: {e['sentence']}, distance: {e['dot_product']}")
-
+            if len(intent_list) > 0:
+                for e in intent_list:
+                    self.logger.debug(f"intent: {e['intent_name']}, sentence: {e['sentence']}, distance: {e['dot_product']}, query: {q}")
+            else:
+                self.logger.debug(f"No intent for {q}")
         # distances = self.compute_intent_similarity(query_vector=query_vector, language=language,
         #                                                allowed_intents=allowed_intents)
         #

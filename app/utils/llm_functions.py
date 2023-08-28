@@ -7,7 +7,7 @@ import pandas as pd
 from typing import Optional, Dict
 from logging import Logger
 import tiktoken
-from typing import List, Dict
+from typing import List, Dict, Set
 
 
 def get_openai_embedding(text: str, embedding_model: str) -> list[float]:
@@ -145,6 +145,7 @@ def get_best_intent(df: pd.DataFrame,
                     query_embedding: np.array,
                     threshold: float,
                     accepted_types: List[str],
+                    allowed_intents: Set[str],
                     filter: bool = True) -> Optional[List[Dict[str, str]]]:
     """
     Get the intent_name for embeddings which have dot product above a threshold and belong to accepted_ids.
@@ -159,8 +160,9 @@ def get_best_intent(df: pd.DataFrame,
     :returns: a list containing the intent_name of the rows where the dot product between query_embedding and the arrays composing df["embeddings"] is above "threshold" and for which df["intent_type"] is in accepted_types
     """
 
-    # Filter df based on accepted_types
+    # Filter df based on accepted_types and allowed_intents
     filtered_df = df[df["intent_type"].isin(accepted_types)]
+    filtered_df = filtered_df[filtered_df["intent_name"].isin(allowed_intents)]
 
     # Compute dot products
     dot_products = np.dot(np.vstack(filtered_df["embedding"].values), query_embedding)
@@ -170,7 +172,7 @@ def get_best_intent(df: pd.DataFrame,
     best_intents_df = filtered_df[filtered_df['dot_product'] > threshold]
 
     if best_intents_df.empty:
-        return None
+        return []
 
     if filter:
         idx = best_intents_df.groupby('intent_name')['dot_product'].transform(max) == best_intents_df['dot_product']
