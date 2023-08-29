@@ -146,11 +146,12 @@ if not use_cached_data:
 
     # "Smart" Intent training data (uses sentence embeddings):
 
-    with open(file=data_dir + '/cached_embedding_training_data.pickle', mode='rb') as f:
-        try:
+    try:
+        with open(file=data_dir + '/cached_embedding_training_data.pickle', mode='rb') as f:
             old_embedding_training_data = pickle.load(f)
-        except FileNotFoundError:
-            old_embedding_training_data = None
+    except FileNotFoundError:
+        logger.info(f"cached_embedding_training_data.pickle not found, building training data from scratch")
+        old_embedding_training_data = None
 
     logger.info("Downloading embeddings training data.")
     for language, url in smart_intent_data_training_urls.items():
