@@ -266,9 +266,9 @@ class Extractor:
         use_smart_intent = "SMART_INTENT" in entities_analyze
         if ("INTENT" in entities_analyze) or use_smart_intent:
             if sector is not None:
-                allowed_intents = self.allowed_intents_per_sector[sector]
+                allowed_intents = set(self.allowed_intents_per_sector[sector])
             else:
-                allowed_intents = None
+                allowed_intents = set(self.allowed_sectors_per_intent.keys())
             extract_intent_function, intent_extraction_type = (
             self.extract_smart_intent, "smart intent") if use_smart_intent else (self.extract_intent, "intent")
             extraction = extract_intent_function(
@@ -952,7 +952,7 @@ Produce a JSON structure with all variables."""
 
     def extract_smart_intent(self, q: str,
                              language: str,
-                             allowed_intents: Optional[tuple],
+                             allowed_intents: Optional[set],
                              extract_name: bool,
                              variables: Optional[dict]) -> Dict[str, Union[str, int]]:
         """
@@ -972,8 +972,6 @@ Produce a JSON structure with all variables."""
             return {"score": "0", "text": "Missing BUSINESS_ID"}
         if variables is None:
             variables = {}
-        if allowed_intents is None:
-            allowed_intents = set(self.allowed_sectors_per_intent.keys())
         self.logger.debug(f"Allowed intents: {allowed_intents}")
         query_vector = numpy.array(openai.Embedding.create(input=q, model=self.embedding_model)["data"][0]["embedding"])
         if language not in self.embedding_training_data.keys():
@@ -981,7 +979,8 @@ Produce a JSON structure with all variables."""
         intent_list = get_best_intent(df=self.embedding_training_data[language],
                                       query_embedding=query_vector,
                                       threshold=self.embedding_threshold,
-                                      accepted_types=["__EMBEDDINGS__", business_id],
+                                      accepted_types=["__EMBEDDINGS__"],
+                                      business_id=business_id,
                                       allowed_intents=allowed_intents)
 
         #print(f">>>>>>>   {intent_list}")

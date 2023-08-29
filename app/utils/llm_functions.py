@@ -145,6 +145,7 @@ def get_best_intent(df: pd.DataFrame,
                     query_embedding: np.array,
                     threshold: float,
                     accepted_types: List[str],
+                    business_id: str,
                     allowed_intents: Set[str],
                     filter: bool = True) -> Optional[List[Dict[str, str]]]:
     """
@@ -161,8 +162,12 @@ def get_best_intent(df: pd.DataFrame,
     """
 
     # Filter df based on accepted_types and allowed_intents
-    filtered_df = df[df["intent_type"].isin(accepted_types)]
-    filtered_df = filtered_df[filtered_df["intent_name"].isin(allowed_intents)]
+    #filtered_df = df[(df["intent_type"].isin(accepted_types) &   ]
+    filtered_df = df[
+        (df["intent_name"].isin(allowed_intents) & df["intent_type"].isin(accepted_types))
+        |
+        (df["intent_type"] == business_id)
+        ]
 
     # Compute dot products
     dot_products = np.dot(np.vstack(filtered_df["embedding"].values), query_embedding)
@@ -178,16 +183,18 @@ def get_best_intent(df: pd.DataFrame,
         idx = best_intents_df.groupby('intent_name')['dot_product'].transform(max) == best_intents_df['dot_product']
         best_intents_df = best_intents_df[idx]
 
+    best_intents_df = best_intents_df.sort_values(by="dot_product", ascending=False)
+
     if best_intents_df.shape[0] > 1:
 
-        if df.iloc[0]["intent_type"] == "__EMBEDDINGS__":
+        if best_intents_df.iloc[0]["intent_type"] == "__EMBEDDINGS__":
             # Filter df based on "__EMBEDDINGS__"
             best_intents_df = best_intents_df[best_intents_df["intent_type"] == "__EMBEDDINGS__"]
             best_intents_df = best_intents_df.iloc[:2]
 
         else:
             # If first row's "business_id" is not "__EMBEDDINGS__", return only that row
-            best_intents_df = df.iloc[[0]]
+            best_intents_df = best_intents_df.iloc[[0]]
 
     # Exclude 'embeddings' column and create list of dictionaries with required data
     result_columns = [col for col in best_intents_df.columns if col != "embedding"]
