@@ -91,17 +91,28 @@ If one of these matches, the intent in the output will be "oscar".
             {
                 "embedding": numpy.array([embedding11]),
                 "sentence": "come configuro?",
-                "intent_type": "business_id_1",
+                "intent_type": "__EMBEDDINGS__",
                 "answer": "Puoi configurare il sistema in modo che mister coll risponda solo in certe occasioni, per esempio quando...",
                 "intent_name": "configure",
                 "intent_id": "123",
             },
             {
                 "embedding": numpy.array([embedding21]),
+                "sentence": "aiuto configurazione",
                 "intent_type": "__EMBEDDINGS__",
-                "answer": "<answer2>",
-                ...
+                "answer": "Puoi configurare il sistema in modo che mister coll risponda solo in certe occasioni, per esempio quando...",
+                "intent_name": "configure",
+                "intent_id": "123"
             },
+            {
+                "embedding": numpy.array([embedding21]),
+                "sentence": "Quanto costa MrCall?"
+                "intent_type": "",  # business_id
+                "answer":  "La soluzione MrCall costa poco...",
+                "intent_name": "mrcall_pricing",
+                "intent_id": "123134"                
+                ...            
+            }
             ...
         ]
 }
@@ -119,27 +130,21 @@ oscar_questions_embeddings_dict: Dict[str, dict[(str, str), np.array]] = {}
 oscar_answers_embeddings_dict: Dict[str, dict[(str, str), np.array]] = {}
 
 if not use_cached_data:
-    # logger.info("Downloading bayes training data.")
-    # # Intent training data:
-    # for language, url in data_training_urls.items():
-    #     intent_training_data[language] = {}
-    #     req = requests.get(url)
-    #     url_content = req.content
-    #     csv_readr = list(csv.DictReader(io.StringIO(codecs.decode(url_content, 'utf-8'))))
-    #     for row in csv_readr:
-    #         if len(row["sentence"]) > 0:
-    #             intent_training_data[language].setdefault(row["intent"], []).append(row["sentence"])
-    #
-    # with open(file=data_dir + '/cached_intent_training_data.json', mode='w') as f:
-    #     json.dump(intent_training_data, f)
+    logger.info("Downloading bayes training data.")
+    # Intent training data:
+    for language, url in data_training_urls.items():
+        intent_training_data[language] = {}
+        req = requests.get(url)
+        url_content = req.content
+        csv_readr = list(csv.DictReader(io.StringIO(codecs.decode(url_content, 'utf-8'))))
+        for row in csv_readr:
+            if len(row["sentence"]) > 0:
+                intent_training_data[language].setdefault(row["intent"], []).append(row["sentence"])
+
+    with open(file=data_dir + '/cached_intent_training_data.json', mode='w') as f:
+        json.dump(intent_training_data, f)
 
     # "Smart" Intent training data (uses sentence embeddings):
-    # logger.info("Loading rows hash file for embeddings")
-    # with open(file=data_dir + '/.json', mode='r') as f:
-    #     try:
-    #         hash_dict = json.load(f)
-    #     except FileNotFoundError:
-    #         hash_dict = {}
 
     with open(file=data_dir + '/cached_embedding_training_data.pickle', mode='rb') as f:
         try:
