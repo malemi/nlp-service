@@ -186,12 +186,14 @@ def get_best_intent(df: pd.DataFrame,
     best_intents_df = best_intents_df.sort_values(by="dot_product", ascending=False)
 
     if best_intents_df.shape[0] > 1:
-
         if best_intents_df.iloc[0]["intent_type"] == "__EMBEDDINGS__":
             # Filter df based on "__EMBEDDINGS__"
             best_intents_df = best_intents_df[best_intents_df["intent_type"] == "__EMBEDDINGS__"]
-            best_intents_df = best_intents_df.iloc[:2]
-
+            # Take two intents only when they are really close to training sentences
+            if best_intents_df["dot_product"].iloc[1] > best_intents_df["dot_product"].iloc[0]*0.97:
+                best_intents_df = best_intents_df.iloc[:2]
+            else:
+                best_intents_df = best_intents_df.iloc[[0]]
         else:
             # If first row's "business_id" is not "__EMBEDDINGS__", return only that row
             best_intents_df = best_intents_df.iloc[[0]]

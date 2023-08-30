@@ -82,7 +82,7 @@ embedding_threshold = config(option='EMBEDDING_THRESHOLD', cast=float)
 # {"it": {"intent1": ["sentence1", "sentence2", ...]}, "es": {"intent1": [...]}, "en"..}
 intent_training_data = {}
 # {"it": {"intent_labels": [intent1, intent1, intent2, intent2, intent3, ...], "intent_matrix": numpy.array([embedding_intent1_1, embedding_intent1_2, embedding_intent2_1, embedding_intent2_2, embedding_intent3_1])}, "es": {"intent_labels": [...], "intent_matrix": numpy.array(...)}, "en"...}
-smart_intent_training_data = {}
+
 """
 for "Smart Oscar", I use a format that allows me to numpy.vstack embedding vectors with the BASE vectors when searching.
 If one of these matches, the intent in the output will be "oscar".
@@ -160,7 +160,6 @@ if not use_cached_data:
         else:
             old_df = pd.DataFrame()
         embedding_training_data[language] = pd.DataFrame()
-        smart_intent_training_data[language] = {}
         smart_oscar_training_data[language] = {}
         req = requests.get(url)
         url_content = req.content
@@ -219,8 +218,6 @@ if not use_cached_data:
                     ], ignore_index=True)
     with open(file=data_dir + '/cached_embedding_training_data.pickle', mode='wb') as f:
         pickle.dump(embedding_training_data, f)
-    with open(file=data_dir + '/cached_smart_intent_training_data.pickle', mode='wb') as f:
-        pickle.dump(smart_intent_training_data, f)
     with open(file=data_dir + '/cached_smart_oscar_training_data.pickle', mode='wb') as f:
         pickle.dump(smart_oscar_training_data, f)
     with open(file=data_dir + '/cached_intent_answer.json', mode='w') as f:
@@ -242,8 +239,6 @@ else:
     logger.info("Using cached training data.")
     with open(file=data_dir + '/cached_intent_training_data.json', mode='r') as f:
         intent_training_data = json.load(f)
-    with open(file=data_dir + '/cached_smart_intent_training_data.pickle', mode='rb') as f:
-        smart_intent_training_data = pickle.load(f)
     with open(file=data_dir + '/cached_smart_oscar_training_data.pickle', mode='rb') as f:
         smart_oscar_training_data = pickle.load(f)
     with open(file=data_dir + '/cached_embedding_training_data.pickle', mode='rb') as f:
@@ -325,7 +320,6 @@ extractor = Extractor(
     probability_threshold=probability_threshold,
     intent_training_data=intent_training_data,
     embedding_training_data=embedding_training_data,
-    smart_intent_training_data=smart_intent_training_data,
     smart_oscar_training_data=smart_oscar_training_data,
     intent_answer=intent_answer,
     intent_integration_message=intent_integration_message,

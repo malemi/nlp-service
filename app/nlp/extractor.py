@@ -9,7 +9,7 @@ import phonenumbers
 from phonenumbers import PhoneNumberType
 
 from utils.w2n import tokens2numbers
-from utils.humanize_arrow import humanize_arrow, humanize_opening_hours
+from utils.humanize_arrow import humanize_arrow
 import logging
 import numpy
 from nlp.dictionary import Dictionary
@@ -62,7 +62,6 @@ class Extractor:
                  name_file_prefix: str,
                  intent_training_data: dict,
                  embedding_training_data: dict,
-                 smart_intent_training_data: dict,
                  smart_oscar_training_data: dict,
                  intent_answer: dict,
                  intent_integration_message: dict,
@@ -119,7 +118,6 @@ class Extractor:
 
         self.intent_training_data = intent_training_data
         self.embedding_training_data = embedding_training_data
-        self.smart_intent_training_data = smart_intent_training_data
         self.smart_oscar_training_data = smart_oscar_training_data
         self.intent_answer = intent_answer
         self.intent_integration_message = intent_integration_message
@@ -784,26 +782,6 @@ Produce a JSON structure with all variables."""
             probabilities[intent] = 1.0 - Extractor.complementary_conjunction(pl)
         return probabilities
 
-    def compute_intent_similarity(self, query_vector, language, allowed_intents) -> OrderedDict[str, float]:
-        """
-        Same as `compute_intent_probabilities`, but returns cosine similarity between embedding vectors of
-        intent_training_data and embedding vector of query `q`
-
-        :return: {"intent_1": dist1, "intent_2": dist2...}
-        """
-
-        intents = self.smart_intent_training_data[language].get("intent_labels", [])
-        training_vectors = self.smart_intent_training_data[language].get("intent_matrix", numpy.array([]))
-
-        self.logger.debug("training_vectors.shape={}".format(training_vectors.shape))
-        cosine_similarities = numpy.dot(training_vectors, query_vector)
-        intent_similarities = {}
-        # self.logger.debug(list(zip(intents, cosine_similarities)))
-        for intent, similarity in zip(intents, cosine_similarities):
-            if intent in allowed_intents:
-                intent_similarities[intent] = max(intent_similarities.get(intent, -1), similarity)
-        intent_similarities = OrderedDict({k: v for k, v in sorted(intent_similarities.items(), key=lambda item: item[1], reverse=True)})
-        return intent_similarities
 
     def compute_oscar_intent_similarity(self, query_vector, language: str, business_id: str):
         """
@@ -990,34 +968,6 @@ Produce a JSON structure with all variables."""
                     self.logger.debug(f"intent: {e['intent_name']}, sentence: {e['sentence']}, distance: {e['dot_product']}, query: {q}")
             else:
                 self.logger.debug(f"No intent for {q}")
-        # distances = self.compute_intent_similarity(query_vector=query_vector, language=language,
-        #                                                allowed_intents=allowed_intents)
-        #
-        # self.logger.debug(f"Embedding distance: {distances}, threshold: {self.embedding_threshold}")
-        #
-        # oscar_probabilities = self.compute_oscar_intent_similarity(query_vector=query_vector,
-        #                                                            language=language,
-        #                                                            business_id=business_id)
-        # if not oscar_probabilities:
-        #     pass
-        # else:
-        #     oscar_intents_sorted = sorted(oscar_probabilities.items(), key=lambda x: x[1], reverse=True)
-        #     self.logger.debug(f"Oscar embedding distance: {oscar_intents_sorted[:5]}")
-        #     oscar_best_match_answer, oscar_best_match_similarity = oscar_intents_sorted[0]
-        #     # return oscar intent if similarity is > than the one computed for base intents and > than threshold
-        #     if oscar_best_match_similarity > max([*distances.values(), self.probability_threshold]):
-        #         self.logger.debug(f"Found good Oscar match: {oscar_intents_sorted[0][0]}")
-        #         #TODO Should maybe use _build_extract_intent_output so it can extract name if needed?
-        #         #TODO It would be nice to have as INTENT_1 an identifier of the intent instead of "oscar"
-        #         return {
-        #             "score": "1",
-        #             "INTENT_1": "oscar",
-        #             "INTENT_ANSWER": self.substitute_template_variables(oscar_best_match_answer, variables),
-        #             "OSCAR_FIRST_NAME": variables.get("OSCAR_FIRST_NAME", ""),
-        #             "OSCAR_SURNAME": variables.get("OSCAR_SURNAME", "")
-        #         }
-        #
-        # #self.logger.debug(f"Probabilities: {distances}, threshold: {self.probability_threshold}")
 
         extraction_output = self._build_extract_intent_output_embeddings(
             query=q,
