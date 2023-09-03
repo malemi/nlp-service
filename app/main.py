@@ -210,7 +210,7 @@ if not use_cached_data:
                         pd.DataFrame([{
                             "embedding": e['embedding'],
                             "sentence": sentences[i],
-                            "intent_type": business_id,
+                            "intent_type": business_id.strip(),
                             "intent_id": intent_id,
                             "intent_name": intent_name,
                             "integration_message": integration_message,
