@@ -166,7 +166,7 @@ if not use_cached_data:
         csv_readr = list(csv.DictReader(io.StringIO(codecs.decode(url_content, 'utf-8'))))
         for row in csv_readr:
             try:
-                business_id = row["business_id"]
+                business_ids = row["business_id"]
                 row_hash = hashlib.md5(str(sorted(row.items())).encode()).hexdigest()
                 sentences = [s.strip() for s in row["sentences"].strip().strip(";").split(";")]
                 intent_id = row["intent_id"]
@@ -179,7 +179,7 @@ if not use_cached_data:
                 intent_answer[intent_name] = intent_answer.get(intent_name, {}) | {
                     language: answer
                 }
-                if business_id == "__EXTERNAL__":
+                if business_ids == "__EXTERNAL__":
                     continue
                 if not old_df.empty:
                     if not old_df[old_df["intent_id"] == intent_id].empty:
@@ -204,18 +204,19 @@ if not use_cached_data:
             #embeddings = np.array([np.array(e) for e in openai.Embedding.create(input=sentences, model=embedding_model)])
 
             for i, e in enumerate(embeddings_data["data"]):
-                embedding_training_data[language] = pd.concat([
-                    embedding_training_data[language],
-                    pd.DataFrame([{
-                        "embedding": e['embedding'],
-                        "sentence": sentences[i],
-                        "intent_type": business_id,
-                        "intent_id": intent_id,
-                        "intent_name": intent_name,
-                        "integration_message": integration_message,
-                        "answer": answer,
-                        "row_hash": row_hash}])
-                    ], ignore_index=True)
+                for business_id in business_ids.split(";"):
+                    embedding_training_data[language] = pd.concat([
+                        embedding_training_data[language],
+                        pd.DataFrame([{
+                            "embedding": e['embedding'],
+                            "sentence": sentences[i],
+                            "intent_type": business_id,
+                            "intent_id": intent_id,
+                            "intent_name": intent_name,
+                            "integration_message": integration_message,
+                            "answer": answer,
+                            "row_hash": row_hash}])
+                        ], ignore_index=True)
     with open(file=data_dir + '/cached_embedding_training_data.pickle', mode='wb') as f:
         pickle.dump(embedding_training_data, f)
     with open(file=data_dir + '/cached_smart_oscar_training_data.pickle', mode='wb') as f:
