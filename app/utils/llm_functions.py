@@ -8,6 +8,7 @@ from typing import Optional, Dict
 from logging import Logger
 import tiktoken
 from typing import List, Dict, Set
+from sklearn.metrics.pairwise import cosine_similarity
 
 
 def get_openai_embedding(text: str, embedding_model: str) -> list[float]:
@@ -141,8 +142,14 @@ def num_tokens_from_string(string: str, encoding_name: str) -> int:
     return num_tokens
 
 
+def produce_windows(q: str, width: int, step: int) -> List:
+    q = q.replace("\n", " ")
+    q_list = q.split()
+    return [' '.join(q_list[i:i + width]) for i in range(0, max(len(q_list), len(q_list) - width), step)]
+
+
 def get_best_intent(df: pd.DataFrame,
-                    query_embedding: np.array,
+                    query_embeddings: np.array,
                     threshold: float,
                     accepted_types: List[str],
                     business_id: str,
@@ -154,7 +161,7 @@ def get_best_intent(df: pd.DataFrame,
     NB df["embeddings"] contains numpy arrays as values
 
     :param df: a dataframe with 3 columns: "embedding", "intent_type" and any other. "embeddings" is a numpy array. intent_type is a string
-    :param query_embedding: a numpy array
+    :param query_embeddings: a list of numpy array
     :param threshold: minimum accepted value of the dot product for the output
     :param accepted_types: list of accepted intent_type
     :param filter: only return one intent per distance
@@ -169,9 +176,15 @@ def get_best_intent(df: pd.DataFrame,
         (df["intent_type"] == business_id)
         ]
 
-    # Compute dot products
-    dot_products = np.dot(np.vstack(filtered_df["embedding"].values), query_embedding)
-    filtered_df['dot_product'] = dot_products
+    # Cosine matrix
+    embedding_list = np.array(filtered_df['embedding'].to_list())
+    similarity_matrix = cosine_similarity(embedding_list, query_embeddings)
+
+    # Find max similarity across all queries for each row in the DataFrame
+    dot_product = np.max(similarity_matrix, axis=1)
+
+    # dot_products = np.dot(np.vstack(filtered_df["embedding"].values), query_embedding)
+    filtered_df['dot_product'] = dot_product
 
     # Filter based on threshold
     best_intents_df = filtered_df[filtered_df['dot_product'] > threshold]

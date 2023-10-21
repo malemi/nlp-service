@@ -11,13 +11,13 @@ from phonenumbers import PhoneNumberType
 from utils.w2n import tokens2numbers
 from utils.humanize_arrow import humanize_arrow
 import logging
-import numpy
+import numpy as np
 from nlp.dictionary import Dictionary
 from langid.langid import LanguageIdentifier, model
 from typing import Optional, Tuple, List, Dict, Union
 from collections import defaultdict, OrderedDict
 
-from utils.llm_functions import oscar_answer_question, produce_completion_context, get_best_intent
+from utils.llm_functions import oscar_answer_question, produce_completion_context, get_best_intent, produce_windows
 
 class Extractor:
     """
@@ -73,6 +73,8 @@ class Extractor:
                  completions_model: str,
                  embedding_model: str,
                  embedding_threshold: float,
+                 embedding_word_windows_width: int,
+                 embedding_word_windows_step: int,
                  min_ngrams: int = 2,
                  max_ngrams: int = 4,
                  probability_threshold: float = 0.5
@@ -134,6 +136,8 @@ class Extractor:
         self.completions_model = completions_model
         self.embedding_model = embedding_model
         self.embedding_threshold = embedding_threshold
+        self.embedding_word_windows_width = embedding_word_windows_width
+        self.embedding_word_windows_step = embedding_word_windows_step
 
         self.identifier = LanguageIdentifier.from_modelstring(model, norm_probs=True)
         # From https://github.com/philipperemy/name-dataset
@@ -790,7 +794,7 @@ Produce a JSON structure with all variables."""
         business_specific_oscar_intents = self.smart_oscar_training_data[language].get(business_id, [])
         out = {}
         for oscar_intent in business_specific_oscar_intents:
-            intent_score = numpy.dot(oscar_intent["embeddings"], query_vector).max()
+            intent_score = np.dot(oscar_intent["embeddings"], query_vector).max()
             answer = oscar_intent.get("answer", None)
             out[answer] = intent_score
         return out
@@ -951,11 +955,14 @@ Produce a JSON structure with all variables."""
         if variables is None:
             variables = {}
         self.logger.debug(f"Allowed intents: {allowed_intents}")
-        query_vector = numpy.array(openai.Embedding.create(input=q, model=self.embedding_model)["data"][0]["embedding"])
+        #TBD query_vector = np.array(openai.Embedding.create(input=q, model=self.embedding_model)["data"][0]["embedding"])
+        query_list = produce_windows(q=q, width=self.embedding_word_windows_width, step=self.embedding_word_windows_step)
+        query_embeddings = openai.Embedding.create(input=query_list, model=self.embedding_model)["data"]
+        query_embeddings = [np.array(e["embedding"]) for e in query_embeddings]
         if language not in self.embedding_training_data.keys():
             return {"score": "0", "text": f"Language '{language}' not found in training data."}
         intent_list = get_best_intent(df=self.embedding_training_data[language],
-                                      query_embedding=query_vector,
+                                      query_embeddings=query_embeddings,
                                       threshold=self.embedding_threshold,
                                       accepted_types=["__EMBEDDINGS__"],
                                       business_id=business_id,

@@ -77,14 +77,15 @@ completions_model = config(option='COMPLETIONS_MODEL', cast=str)
 embedding_model = config(option='EMBEDDING_MODEL', cast=str)
 encoding_name = config(option='ENCODING_NAME', cast=str)
 embedding_threshold = config(option='EMBEDDING_THRESHOLD', cast=float)
-
+embedding_word_windows_width = config(option='EMBEDDING_WORD_WINDOWS_WIDTH', cast=int)
+embedding_word_windows_step = config(option='EMBEDDING_WORD_WINDOWS_STEP', cast=int)
 
 # {"it": {"intent1": ["sentence1", "sentence2", ...]}, "es": {"intent1": [...]}, "en"..}
 intent_training_data = {}
 # {"it": {"intent_labels": [intent1, intent1, intent2, intent2, intent3, ...], "intent_matrix": numpy.array([embedding_intent1_1, embedding_intent1_2, embedding_intent2_1, embedding_intent2_2, embedding_intent3_1])}, "es": {"intent_labels": [...], "intent_matrix": numpy.array(...)}, "en"...}
 
 """
-for "Smart Oscar", I use a format that allows me to numpy.vstack embedding vectors with the BASE vectors when searching.
+for "Smart Oscar", we use a format that allows me to numpy.vstack embedding vectors with the BASE vectors when searching.
 If one of these matches, the intent in the output will be "oscar".
 {
     "it": [
@@ -331,7 +332,9 @@ extractor = Extractor(
     oscar_instructions=oscar_instructions,
     completions_model=completions_model,
     embedding_model=embedding_model,
-    embedding_threshold=embedding_threshold
+    embedding_threshold=embedding_threshold,
+    embedding_word_windows_width=embedding_word_windows_width,
+    embedding_word_windows_step=embedding_word_windows_step
     )
 
 app = FastAPI()
