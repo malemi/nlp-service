@@ -151,10 +151,10 @@ def produce_opening_time_info(humanized_opening_hours: str,
     logger.debug(f"Opening time: {result}")
     return result
 
+
 def main():
 
     call_iterator = 0
-
     opening_times_result = produce_opening_time_info(humanized_opening_hours=humanized_opening_hours,
                                                      days_in_future=days_in_future)
     if opening_times_result["result"] is None:

@@ -1,7 +1,3 @@
-#TODO
-
-* estrazione mail
-
 # Scope
 
 A service which provides NLP related tasks, available through a RESTful API.
@@ -12,6 +8,11 @@ Run for test:
 ```
 cd app
 uvicorn main:app --reload --port 7999 --log-level debug
+```
+
+```
+export HOST=localhost
+export PORT=7999
 ```
 
 Documentazione in localhost:7999/docs
