@@ -948,6 +948,9 @@ Produce a JSON structure with all variables."""
         """
         result = {"score": "0"}
         name_understood = False
+        if variables is None:
+            self.logger.error("No Variables??")
+            return {"score": "0", "text": "Missing variables field"}
         business_id = variables.get("BUSINESS_ID")
         if business_id is None:
             self.logger.error("No BUSINESS_ID found in variables")
