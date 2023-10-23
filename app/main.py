@@ -60,7 +60,7 @@ name_file_prefix = config(option='NAME_FILE_PREFIX', cast=str)
 supported_languages = json.loads(config(option='SUPPORTED_LANGUAGES', cast=str))
 use_cached_data = config(option='USE_CACHED_DATA', cast=bool)
 data_dir = config(option='DATA_DIR', cast=str)
-data_training_urls = json.loads(config(option='INTENT_TRAINING_DATA', cast=str))
+bayes_training_urls = json.loads(config(option='BAYES_TRAINING_DATA', cast=str))
 smart_intent_data_training_urls = json.loads(config(option='SMART_INTENT_TRAINING_DATA', cast=str))
 allowed_sectors_url = config(option='ALLOWED_SECTORS', cast=str)
 max_ngrams = config(option='MAX_NGRAMS', cast=int)
@@ -77,8 +77,8 @@ completions_model = config(option='COMPLETIONS_MODEL', cast=str)
 embedding_model = config(option='EMBEDDING_MODEL', cast=str)
 encoding_name = config(option='ENCODING_NAME', cast=str)
 embedding_threshold = config(option='EMBEDDING_THRESHOLD', cast=float)
-embedding_word_windows_width = config(option='EMBEDDING_WORD_WINDOWS_WIDTH', cast=int)
-embedding_word_windows_step = config(option='EMBEDDING_WORD_WINDOWS_STEP', cast=int)
+word_windows_width = config(option='WORD_WINDOWS_WIDTH', cast=int)
+word_windows_step = config(option='WORD_WINDOWS_STEP', cast=int)
 
 # {"it": {"intent1": ["sentence1", "sentence2", ...]}, "es": {"intent1": [...]}, "en"..}
 intent_training_data = {}
@@ -119,7 +119,7 @@ If one of these matches, the intent in the output will be "oscar".
 }
 """
 smart_oscar_training_data = {}
-embedding_training_data = {}  #mario sostituisce smart_intent_training_data e smart_oscar_training_data
+intent_data = {}  # sostituisce smart_intent_training_data e smart_oscar_training_data
 # {"info_request": {"it": {0: "cercheremo di farle sapere quanto prima, ", 1: "e cercheremo di farle sapere quanto prima."}},...
 intent_answer = {}
 # {"info_request": {"it": {0: "sembra avere bisogno di informazioni", 1: ", inoltre sembra avere bisogno di informazioni"}},...
@@ -132,8 +132,8 @@ oscar_answers_embeddings_dict: Dict[str, dict[(str, str), np.array]] = {}
 
 if not use_cached_data:
     logger.info("Downloading bayes training data.")
-    # Intent training data:
-    for language, url in data_training_urls.items():
+    # Bayes training data:
+    for language, url in bayes_training_urls.items():
         intent_training_data[language] = {}
         req = requests.get(url)
         url_content = req.content
@@ -145,81 +145,99 @@ if not use_cached_data:
     with open(file=data_dir + '/cached_intent_training_data.json', mode='w') as f:
         json.dump(intent_training_data, f)
 
-    # "Smart" Intent training data (uses sentence embeddings):
-
+    # Embedding training data. NB all answers etc are here
     try:
-        with open(file=data_dir + '/cached_embedding_training_data.pickle', mode='rb') as f:
-            old_embedding_training_data = pickle.load(f)
+        with open(file=data_dir + '/cached_intent_data.pickle', mode='rb') as f:
+            cached_intent_data = pickle.load(f)
     except FileNotFoundError:
         logger.info(f"cached_embedding_training_data.pickle not found, building training data from scratch")
-        old_embedding_training_data = None
+        cached_intent_data = None
 
     logger.info("Downloading embeddings training data.")
     for language, url in smart_intent_data_training_urls.items():
-        if old_embedding_training_data is not None:
-            old_df = old_embedding_training_data[language]
+        if cached_intent_data is not None:
+            old_df = cached_intent_data[language]
         else:
             old_df = pd.DataFrame()
-        embedding_training_data[language] = pd.DataFrame()
+        intent_data[language] = pd.DataFrame()
         smart_oscar_training_data[language] = {}
         req = requests.get(url)
         url_content = req.content
         csv_readr = list(csv.DictReader(io.StringIO(codecs.decode(url_content, 'utf-8'))))
         for row in csv_readr:
-            try:
+            # print(row)
+            if row.get("business_id") is not None:
                 business_ids = row["business_id"]
+                extraction_type = row['extraction_type']
                 row_hash = hashlib.md5(str(sorted(row.items())).encode()).hexdigest()
-                sentences = [s.strip() for s in row["sentences"].strip().strip(";").split(";")]
+                if len(row["sentences"].strip()) > 0:
+                    sentences = [s.strip() for s in row["sentences"].strip().strip(";").split(";")]
+                else:
+                    sentences = ''
                 intent_id = row["intent_id"]
                 intent_name = row["intent_name"]
                 integration_message = json.loads(row["intent_integration_message"])
                 answer = json.loads(row["answer"])
-                # Fill intent_integration_message and answer for bayes
-                intent_integration_message[intent_name] = intent_integration_message.get(intent_name, {}) | {language: integration_message}
-                # store intent answer (it is stored differently for oscar intents)
-                intent_answer[intent_name] = intent_answer.get(intent_name, {}) | {
-                    language: answer
-                }
-                if business_ids == "__EXTERNAL__":
-                    continue
+                # 22.10.2023 cancellare?
+                # # Fill intent_integration_message and answer for bayes
+                # intent_integration_message[intent_name] = intent_integration_message.get(intent_name, {}) | {language: integration_message}
+                # # store intent answer (it is stored differently for oscar intents)
+                # intent_answer[intent_name] = intent_answer.get(intent_name, {}) | {
+                #     language: answer
+                # }
+                # Get eventually cached data
                 if not old_df.empty:
                     if not old_df[old_df["intent_id"] == intent_id].empty:
                         if old_df[old_df["intent_id"] == intent_id].iloc[0]["row_hash"] == row_hash:
-                            embedding_training_data[language] = pd.concat([embedding_training_data[language],
-                                                                       old_df[old_df["intent_id"] == intent_id]],
-                                                                        ignore_index=True
-                                                                       )
+                            intent_data[language] = pd.concat([intent_data[language],
+                                                               old_df[old_df["intent_id"] == intent_id]],
+                                                              ignore_index=True
+                                                              )
                             logger.info(f"Adding cached training data for intent {intent_id}")
                             continue
                         else:
                             logger.info(f"No cached data for intent {intent_id}")
                     else:
                         logger.info(f"ID {intent_id} is new")
-            except KeyError:
-                # Sometimes CSV produced by google doc contains lines, beyond the last one, with empty fields
-                logger.warning(f"Error reading next line")
-                continue
-            logger.info(f"Producing embeddings for intent ID {intent_id}")
-            embeddings_data = openai.Embedding.create(input=sentences, model=embedding_model)
 
-            #embeddings = np.array([np.array(e) for e in openai.Embedding.create(input=sentences, model=embedding_model)])
+                if extraction_type == "__EMBEDDINGS__":
+                    logger.info(f"Asking embeddings for intent ID {intent_id}")
+                    embeddings_data = openai.Embedding.create(input=sentences, model=embedding_model)
+                    logger.info(f"Received embeddings for intent ID {intent_id}")
 
-            for i, e in enumerate(embeddings_data["data"]):
-                for business_id in business_ids.split(";"):
-                    embedding_training_data[language] = pd.concat([
-                        embedding_training_data[language],
-                        pd.DataFrame([{
-                            "embedding": e['embedding'],
-                            "sentence": sentences[i],
-                            "intent_type": business_id.strip(),
-                            "intent_id": intent_id,
-                            "intent_name": intent_name,
-                            "integration_message": integration_message,
-                            "answer": answer,
-                            "row_hash": row_hash}])
+                    for i, e in enumerate(embeddings_data["data"]):
+                        for business_id in business_ids.split(";"):
+                            intent_data[language] = pd.concat([
+                                intent_data[language],
+                                pd.DataFrame([{
+                                    "embedding": e['embedding'],
+                                    "extraction_type": extraction_type,
+                                    "sentence": sentences[i],
+                                    "business_id": business_id.strip(),
+                                    "intent_id": intent_id,
+                                    "intent_name": intent_name,
+                                    "integration_message": integration_message,
+                                    "answer": answer,
+                                    "row_hash": row_hash}])
+                                ], ignore_index=True)
+                else:
+                    for business_id in business_ids.split(";"):
+                        intent_data[language] = pd.concat([
+                            intent_data[language],
+                            pd.DataFrame([{
+                                "embedding": None,
+                                "extraction_type": extraction_type,
+                                "sentence": "",
+                                "business_id": business_id.strip(),
+                                "intent_id": intent_id,
+                                "intent_name": intent_name,
+                                "integration_message": integration_message,
+                                "answer": answer,
+                                "row_hash": row_hash}])
                         ], ignore_index=True)
-    with open(file=data_dir + '/cached_embedding_training_data.pickle', mode='wb') as f:
-        pickle.dump(embedding_training_data, f)
+
+    with open(file=data_dir + '/cached_intent_data.pickle', mode='wb') as f:
+        pickle.dump(intent_data, f)
     with open(file=data_dir + '/cached_smart_oscar_training_data.pickle', mode='wb') as f:
         pickle.dump(smart_oscar_training_data, f)
     with open(file=data_dir + '/cached_intent_answer.json', mode='w') as f:
@@ -244,7 +262,7 @@ else:
     with open(file=data_dir + '/cached_smart_oscar_training_data.pickle', mode='rb') as f:
         smart_oscar_training_data = pickle.load(f)
     with open(file=data_dir + '/cached_embedding_training_data.pickle', mode='rb') as f:
-        embedding_training_data = pickle.load(f)
+        intent_data = pickle.load(f)
     with open(file=data_dir + '/cached_intent_answer.json', mode='r') as f:
         intent_answer = json.load(fp=f)
     with open(file=data_dir + '/cached_intent_integration_message.json', mode='r') as f:
@@ -321,7 +339,7 @@ extractor = Extractor(
     max_ngrams=max_ngrams,
     probability_threshold=probability_threshold,
     intent_training_data=intent_training_data,
-    embedding_training_data=embedding_training_data,
+    embedding_training_data=intent_data,
     smart_oscar_training_data=smart_oscar_training_data,
     intent_answer=intent_answer,
     intent_integration_message=intent_integration_message,
@@ -333,8 +351,8 @@ extractor = Extractor(
     completions_model=completions_model,
     embedding_model=embedding_model,
     embedding_threshold=embedding_threshold,
-    embedding_word_windows_width=embedding_word_windows_width,
-    embedding_word_windows_step=embedding_word_windows_step
+    word_windows_width=word_windows_width,
+    word_windows_step=word_windows_step
     )
 
 app = FastAPI()

@@ -148,32 +148,37 @@ def produce_windows(q: str, width: int, step: int) -> List:
     return [' '.join(q_list[i:i + width]) for i in range(0, max(len(q_list), len(q_list) - width), step)]
 
 
-def get_best_intent(df: pd.DataFrame,
-                    query_embeddings: np.array,
-                    threshold: float,
-                    accepted_types: List[str],
-                    business_id: str,
-                    allowed_intents: Set[str],
-                    filter: bool = True) -> Optional[List[Dict[str, str]]]:
+def get_best_intent_from_embedding(df: pd.DataFrame,
+                                   query_embeddings: np.array,
+                                   threshold: float,
+                                   accepted_types: List[str],
+                                   business_id: str,
+                                   allowed_intents: Set[str]) -> Optional[List[Dict[str, str]]]:
     """
     Get the intent_name for embeddings which have dot product above a threshold and belong to accepted_ids.
 
-    NB df["embeddings"] contains numpy arrays as values
+    ==> If an intent has business_id and the other has not, takes the one with business_id and discard the other one
+
+    NB df["embeddings"] contains numpy arrays as values.
+
+    Example of output:
+
+    ```
+    [{'sentence': 'confermo il mio arrivo', 'intent_type': '__EMBEDDINGS__', 'intent_id': '900730847256780', 'intent_name': 'appointment_confirmed', 'integration_message': {'first': "Voleva confermare l'appuntamento", 'second': ", inoltre voleva confermare l'appuntamento."}, 'answer': {'first': ', {{NLP_APPOINTMENT_CONFIRMED_MESSAGE=}}, ', 'second': ''}, 'row_hash': 'aea8700f11736dc2836917eb9c235a54', 'dot_product': 0.8672506335462569}]
 
     :param df: a dataframe with 3 columns: "embedding", "intent_type" and any other. "embeddings" is a numpy array. intent_type is a string
     :param query_embeddings: a list of numpy array
     :param threshold: minimum accepted value of the dot product for the output
     :param accepted_types: list of accepted intent_type
-    :param filter: only return one intent per distance
     :returns: a list containing the intent_name of the rows where the dot product between query_embedding and the arrays composing df["embeddings"] is above "threshold" and for which df["intent_type"] is in accepted_types
     """
 
     # Filter df based on accepted_types and allowed_intents
     #filtered_df = df[(df["intent_type"].isin(accepted_types) &   ]
     filtered_df = df[
-        (df["intent_name"].isin(allowed_intents) & df["intent_type"].isin(accepted_types))
+        (df["intent_name"].isin(allowed_intents) & df["extraction_type"].isin(accepted_types))
         |
-        (df["intent_type"] == business_id)
+        (df["business_id"] == business_id)
         ]
 
     # Cosine matrix
@@ -192,29 +197,89 @@ def get_best_intent(df: pd.DataFrame,
     if best_intents_df.empty:
         return []
 
-    if filter:
-        idx = best_intents_df.groupby('intent_name')['dot_product'].transform(max) == best_intents_df['dot_product']
-        best_intents_df = best_intents_df[idx]
+    idx = best_intents_df.groupby('intent_name')['dot_product'].transform(max) == best_intents_df['dot_product']
+    best_intents_df = best_intents_df[idx]
+    # it happened we had same distance from the same intent, remove duplcates
+    best_intents_df = best_intents_df.drop_duplicates(subset=['intent_name'])
 
     best_intents_df = best_intents_df.sort_values(by="dot_product", ascending=False)
 
+    # If first a row "business_id" is not empty return just this one
+    if len(best_intents_df.iloc[0]["business_id"]) > 0:
+        best_intents_df = best_intents_df.iloc[[0]]
+    elif best_intents_df.shape[0] >= 2:
+        if len(best_intents_df.iloc[1]["business_id"]) > 0 and len(best_intents_df.iloc[0]["business_id"]) == 0:
+            best_intents_df = best_intents_df.iloc[[1]]
+    else:
+        best_intents_df = best_intents_df.iloc[:2]
+
+    result = best_intents_df.drop(columns=['embedding']).sort_values(by='dot_product', ascending=False).to_dict(orient='records')
+
+    return result
+
+
+def get_best_intent_from_bayes(df: pd.DataFrame,
+                               intent_probabilities: Dict,  # {intent_name: prob, ...}
+                               threshold: float,
+                               accepted_types: List[str],
+                               business_id: str,
+                               allowed_intents: Set[str]) -> Optional[List[Dict[str, str]]]:
+    """
+    Get the intent_name for embeddings which have dot product above a threshold and belong to accepted_ids.
+
+    NB df["embeddings"] contains numpy arrays as values.
+
+    Example of output:
+
+    ```
+    [{'sentence': 'confermo il mio arrivo', 'extraction_type': '__BAYES__', 'intent_id': '900730847256780', 'intent_name': 'appointment_confirmed', 'integration_message': {'first': "Voleva confermare l'appuntamento", 'second': ", inoltre voleva confermare l'appuntamento."}, 'answer': {'first': ', {{NLP_APPOINTMENT_CONFIRMED_MESSAGE=}}, ', 'second': ''}, 'row_hash': 'aea8700f11736dc2836917eb9c235a54', 'probability': 0.8672506335462569}]
+
+    :param df: a dataframe with 3 columns: "embedding", "extraction_type" and any other. "embeddings" is a numpy array. extraction_type is a string
+    :param intent_probabilities: a list of numpy array
+    :param threshold: minimum accepted value of the dot product for the output
+    :param accepted_types: list of accepted extraction_type
+    :returns: a list containing the intent_name of the rows
+    """
+
+    # Filter df based on accepted_types and allowed_intents
+    filtered_df = df[
+        (df["intent_name"].isin(allowed_intents) & df["extraction_type"].isin(accepted_types))
+        |
+        (df["business_id"] == business_id)
+        ]
+
+    # Filter rows where intent_name is a key in the probabilities dictionary
+    filtered_df = filtered_df[filtered_df['intent_name'].isin(intent_probabilities.keys())]
+
+    # Create a new 'probability' column with values from the probabilities dictionary
+    filtered_df['probability'] = filtered_df['intent_name'].map(intent_probabilities)
+
+    # Filter based on threshold
+    best_intents_df = filtered_df[filtered_df['probability'] > threshold]
+
+    if best_intents_df.empty:
+        return []
+
+    # only return one intent per distance
+    idx = best_intents_df.groupby('intent_name')['probability'].transform(max) == best_intents_df['probability']
+    best_intents_df = best_intents_df[idx]
+
+    best_intents_df = best_intents_df.sort_values(by="probability", ascending=False)
+
     if best_intents_df.shape[0] > 1:
-        if best_intents_df.iloc[0]["intent_type"] == "__EMBEDDINGS__":
-            # Filter df based on "__EMBEDDINGS__"
-            best_intents_df = best_intents_df[best_intents_df["intent_type"] == "__EMBEDDINGS__"]
+        if best_intents_df.iloc[0]["extraction_type"] == "__BAYES__":
+            # Filter df based on "__BAYES__"
+            best_intents_df = best_intents_df[best_intents_df["extraction_type"] == "__BAYES__"]
             # Take two intents only when they are really close to training sentences
-            if best_intents_df["dot_product"].iloc[1] > best_intents_df["dot_product"].iloc[0]*0.97:
+            if best_intents_df["probability"].iloc[1] > best_intents_df["probability"].iloc[0]*0.97:
                 best_intents_df = best_intents_df.iloc[:2]
             else:
                 best_intents_df = best_intents_df.iloc[[0]]
         else:
-            # If first row's "business_id" is not "__EMBEDDINGS__", return only that row
+            # If first row's "business_id" is not "__BAYES__", return only that row
             best_intents_df = best_intents_df.iloc[[0]]
 
-    # Exclude 'embeddings' column and create list of dictionaries with required data
-    result_columns = [col for col in best_intents_df.columns if col != "embedding"]
-
-    result = best_intents_df[result_columns].sort_values(by='dot_product', ascending=False).to_dict(orient='records')
+    result = best_intents_df.drop(columns=['embedding']).sort_values(by='probability', ascending=False).to_dict(orient='records')
 
     return result
 

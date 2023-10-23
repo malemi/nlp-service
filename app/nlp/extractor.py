@@ -17,7 +17,7 @@ from langid.langid import LanguageIdentifier, model
 from typing import Optional, Tuple, List, Dict, Union
 from collections import defaultdict, OrderedDict
 
-from utils.llm_functions import oscar_answer_question, produce_completion_context, get_best_intent, produce_windows
+from utils.llm_functions import oscar_answer_question, produce_completion_context, get_best_intent_from_embedding, get_best_intent_from_bayes, produce_windows
 
 class Extractor:
     """
@@ -73,8 +73,8 @@ class Extractor:
                  completions_model: str,
                  embedding_model: str,
                  embedding_threshold: float,
-                 embedding_word_windows_width: int,
-                 embedding_word_windows_step: int,
+                 word_windows_width: int,
+                 word_windows_step: int,
                  min_ngrams: int = 2,
                  max_ngrams: int = 4,
                  probability_threshold: float = 0.5
@@ -109,8 +109,7 @@ class Extractor:
                                   "TIME",
                                   "PEOPLE_NUMBER",
                                   "PHONE_NUMBER",
-                                  "INTENT",
-                                  "SMART_INTENT"}
+                                  "INTENT"}
 
         self.phone_types = {PhoneNumberType.MOBILE: "mobile", PhoneNumberType.FIXED_LINE: "fixed_line",
                             PhoneNumberType.PERSONAL_NUMBER: "personal_number", PhoneNumberType.PAGER: "pager",
@@ -136,8 +135,8 @@ class Extractor:
         self.completions_model = completions_model
         self.embedding_model = embedding_model
         self.embedding_threshold = embedding_threshold
-        self.embedding_word_windows_width = embedding_word_windows_width
-        self.embedding_word_windows_step = embedding_word_windows_step
+        self.word_windows_width = word_windows_width
+        self.word_windows_step = word_windows_step
 
         self.identifier = LanguageIdentifier.from_modelstring(model, norm_probs=True)
         # From https://github.com/philipperemy/name-dataset
@@ -260,34 +259,45 @@ class Extractor:
             if extraction['score'] != "0":
                 any_success = True
                 extraction.pop('score', "1")
-                texts.append(extraction.pop("text", "Name found in long text."))
+                texts.append(extraction.pop("text", "FIRST_NAME_LONG_TEXT: Name found in long text. "))
                 result.update(extraction)
             else:
                 extraction.pop('score', "0")
-                texts.append(extraction.pop("text", "FIRST_NAME_LONG_TEXT found nothing."))
-        use_smart_intent = "SMART_INTENT" in entities_analyze
-        if ("INTENT" in entities_analyze) or use_smart_intent:
+                texts.append(extraction.pop("text", "FIRST_NAME_LONG_TEXT found nothing. "))
+
+        if "INTENT" in entities_analyze or "SMART_INTENT" in entities_analyze:
             if sector is not None:
                 allowed_intents = set(self.allowed_intents_per_sector[sector])
             else:
                 allowed_intents = set(self.allowed_sectors_per_intent.keys())
-            extract_intent_function, intent_extraction_type = (
-            self.extract_smart_intent, "smart intent") if use_smart_intent else (self.extract_intent, "intent")
-            extraction = extract_intent_function(
+            embedding_extraction = self.embedding_intent_extraction(
                 q=q,
                 language=language,
                 allowed_intents=allowed_intents,
-                extract_name=True,
                 variables=variables,
             )
-            if extraction['score'] != "0":
-                any_success = True
-                extraction.pop('score', "1")
-                texts.append(extraction.pop("text", f"Extraction of {intent_extraction_type} worked."))
-                result.update(extraction)
+            bayes_extraction = self.bayes_intent_extraction(
+                q=q,
+                language=language,
+                allowed_intents=allowed_intents,
+                variables=variables,
+            )
+
+            if embedding_extraction['score'] == "0" and bayes_extraction['score'] == '0':
+                texts.append(f"{bayes_extraction['text']} {embedding_extraction['text']} ")
             else:
-                extraction.pop('score', "0")
-                texts.append(extraction.pop("text", f"{intent_extraction_type.capitalize()} found nothing."))
+                all_results = []
+                if bayes_extraction['score'] == '1':
+                    all_results.extend(bayes_extraction['result'])
+                if embedding_extraction['score'] == '1':
+                    all_results.extend(embedding_extraction['result'])
+
+                extraction = self.build_extract_intent_output(all_results=all_results,
+                                                              variables=variables)
+
+                any_success = True
+                texts.append(f"{bayes_extraction['text']} {embedding_extraction['text']} ")
+                result.update(extraction)
 
         if "PEOPLE_NUMBER" in entities_analyze:
             # look for "... *per* 3 persone" only if we expect something else with numbers
@@ -688,10 +698,11 @@ Produce a JSON structure with all variables."""
 
                 for cardinality, ngrams in n_ngrams.items():
                     for ngram in ngrams:
-                        all_ngrams.add(ngram)
-                        ngram_count[ngram] += 1
-                        ngrams_cardinality_count[cardinality] += 1
-                        ngram_intent_count.setdefault(ngram, defaultdict(int))[intent] += 1
+                        if len(ngram) > 0:
+                            all_ngrams.add(ngram)
+                            ngram_count[ngram] += 1
+                            ngrams_cardinality_count[cardinality] += 1
+                            ngram_intent_count.setdefault(ngram, defaultdict(int))[intent] += 1
 
         for intent in intent_sentences.keys():
             if intent not in self.allowed_sectors_per_intent.keys():
@@ -785,7 +796,6 @@ Produce a JSON structure with all variables."""
             #     pl.append(0.9)
             probabilities[intent] = 1.0 - Extractor.complementary_conjunction(pl)
         return probabilities
-
 
     def compute_oscar_intent_similarity(self, query_vector, language: str, business_id: str):
         """
@@ -896,58 +906,19 @@ Produce a JSON structure with all variables."""
         # print(f"{q} {n_ngrams}, {cardinality_dict}")
         return n_ngrams, cardinality_dict
 
-    def extract_intent(self, q: str,
-                       language: str,
-                       allowed_intents: Optional[tuple],
-                       extract_name: bool,
-                       variables: Optional[dict]) -> Dict[str, Union[str,int]]:
+    def bayes_intent_extraction(self, q: str,
+                                language: str,
+                                allowed_intents: Optional[set],
+                                variables: Optional[dict]) -> Dict[str, Union[str,int]]:
         """
 
         :param q:
         :param language:
         :param allowed_intents:
-        :param extract_name:
         :param variables: State's variables from the decision table for substitution (eg HUMANIZED_OPENING_HOURS)
         :return:
         """
-        result = {"score": "0"}
-        name_understood = False
-        if variables is None:
-            variables = {}
-        if allowed_intents is None:
-            allowed_intents = set(self.allowed_sectors_per_intent.keys())
-        self.logger.debug(f"Allowd intents: {allowed_intents}")
-        probabilities = self.compute_intent_probabilities(q=q, language=language, training=False, allowed_intents=allowed_intents)
-        self.logger.debug(f"Probabilities: {probabilities}, threshold: {self.probability_threshold}")
 
-        if extract_name:
-            name_understood, result = self._maybe_add_name_info(result, q, language)
-
-        extraction_output = self._build_extract_intent_output_bayes(
-            probabilities,
-            result,
-            name_understood,
-            variables,
-            language
-        )
-        return extraction_output
-
-    def extract_smart_intent(self, q: str,
-                             language: str,
-                             allowed_intents: Optional[set],
-                             extract_name: bool,
-                             variables: Optional[dict]) -> Dict[str, Union[str, int]]:
-        """
-
-        :param q:
-        :param language:
-        :param allowed_intents:
-        :param extract_name:
-        :param variables: State's variables from the decision table for substitution (eg HUMANIZED_OPENING_HOURS)
-        :return:
-        """
-        result = {"score": "0"}
-        name_understood = False
         if variables is None:
             self.logger.error("No Variables??")
             return {"score": "0", "text": "Missing variables field"}
@@ -955,157 +926,228 @@ Produce a JSON structure with all variables."""
         if business_id is None:
             self.logger.error("No BUSINESS_ID found in variables")
             return {"score": "0", "text": "Missing BUSINESS_ID"}
-        if variables is None:
-            variables = {}
+
+        if allowed_intents is None:
+            allowed_intents = set(self.allowed_sectors_per_intent.keys())
         self.logger.debug(f"Allowed intents: {allowed_intents}")
-        #TBD query_vector = np.array(openai.Embedding.create(input=q, model=self.embedding_model)["data"][0]["embedding"])
-        query_list = produce_windows(q=q, width=self.embedding_word_windows_width, step=self.embedding_word_windows_step)
+        probabilities = {}
+        query_list = produce_windows(q=q, width=self.word_windows_width, step=self.word_windows_step)
+        for query in query_list:
+            probabilities.update(self.compute_intent_probabilities(q=query,
+                                                                   language=language,
+                                                                   training=False,
+                                                                   allowed_intents=allowed_intents))
+
+        self.logger.debug(f"Probabilities: {probabilities}, threshold: {self.probability_threshold}")
+
+        intent_list = get_best_intent_from_bayes(df=self.embedding_training_data[language],
+                                                 intent_probabilities=probabilities,
+                                                 threshold=self.probability_threshold,
+                                                 accepted_types=["__BAYES__"],
+                                                 business_id=business_id,
+                                                 allowed_intents=allowed_intents)
+
+        # Produce result
+        result_list = []
+        if len(intent_list) == 0:
+            return {"score": "0", "text": "Bayes found no intent. "}
+        else:
+            for e in intent_list:
+                self.logger.debug(f"BAYES: intent: {e['intent_name']}, probability: {e['probability']}, query: {q}")
+                #  {"answer_first": "....", "answer_second": "...", "integration_first": "....",
+                #                "integration_second": "...", "intent_name": "..."}
+                # {'sentence': 'confermo il mio arrivo', 'intent_type': '__EMBEDDINGS__', 'intent_id': '900730847256780', 'intent_name': 'appointment_confirmed', 'integration_message': {'first': "Voleva confermare l'appuntamento", 'second': ", inoltre voleva confermare l'appuntamento."}, 'answer': {'first': ', {{NLP_APPOINTMENT_CONFIRMED_MESSAGE=}}, ', 'second': ''}, 'row_hash': 'aea8700f11736dc2836917eb9c235a54', 'dot_product': 0.8672506335462569}
+                intent_dict = {"answer_first": e.get('answer', {}).get('first', ''),
+                               "answer_second": e.get('answer', {}).get('second', ''),
+                               "integration_first": e.get('integration_message', {}).get('first', ''),
+                               "integration_second": e.get('integration_message', {}).get('second', ''),
+                               "intent_name": e['intent_name']
+                               }
+                result_list.append((e['probability'], intent_dict))
+                return {"score": "1", "result": result_list, "text": "Bayes extraction worked. "}
+
+    def embedding_intent_extraction(self, q: str,
+                                    language: str,
+                                    allowed_intents: Optional[set],
+                                    variables: Optional[dict]) -> Dict[str, Union[str, int]]:
+        """
+
+        Returns:
+
+        [(probability1, {"answer_first": "....", "answer_second": "...", "integration_first": "....",
+               "integration_second": "...", "intent": "..."}),
+         (probability2, {...})
+         ...
+        ]
+
+        As it does bayes_intent_extraction
+
+        :param q:
+        :param language:
+        :param allowed_intents:
+        :param extract_name:
+        :param variables: State's variables from the decision table for substitution (eg HUMANIZED_OPENING_HOURS)
+        :return:
+        """
+
+        if variables is None:
+            self.logger.error("No Variables??")
+            return {"score": "0", "text": "Missing variables field"}
+        business_id = variables.get("BUSINESS_ID")
+        if business_id is None:
+            self.logger.error("No BUSINESS_ID found in variables")
+            return {"score": "0", "text": "Missing BUSINESS_ID"}
+
+        self.logger.debug(f"Allowed intents: {allowed_intents}")
+
+        query_list = produce_windows(q=q, width=self.word_windows_width, step=self.word_windows_step)
         query_embeddings = openai.Embedding.create(input=query_list, model=self.embedding_model)["data"]
         query_embeddings = [np.array(e["embedding"]) for e in query_embeddings]
         if language not in self.embedding_training_data.keys():
             return {"score": "0", "text": f"Language '{language}' not found in training data."}
-        intent_list = get_best_intent(df=self.embedding_training_data[language],
-                                      query_embeddings=query_embeddings,
-                                      threshold=self.embedding_threshold,
-                                      accepted_types=["__EMBEDDINGS__"],
-                                      business_id=business_id,
-                                      allowed_intents=allowed_intents)
+        intent_list = get_best_intent_from_embedding(df=self.embedding_training_data[language],
+                                                     query_embeddings=query_embeddings,
+                                                     threshold=self.embedding_threshold,
+                                                     accepted_types=["__EMBEDDINGS__"],
+                                                     business_id=business_id,
+                                                     allowed_intents=allowed_intents)
 
-        #print(f">>>>>>>   {intent_list}")
-        if self.logger_level == logging.DEBUG:
-            if len(intent_list) > 0:
-                for e in intent_list:
-                    self.logger.debug(f"intent: {e['intent_name']}, sentence: {e['sentence']}, distance: {e['dot_product']}, query: {q}")
-            else:
-                self.logger.debug(f"No intent for {q}")
-
-        extraction_output = self._build_extract_intent_output_embeddings(
-            query=q,
-            intent_list=intent_list,
-            extract_name=extract_name,
-            variables=variables,
-            language=language
-        )
-        return extraction_output
-
-    def _build_extract_intent_output_bayes(
-            self,
-            probabilities,
-            result,
-            name_understood,
-            variables,
-            language
-    ) -> Dict[str, Union[str, int]]:
-
-        intent_prob_dict = OrderedDict({k: v for k, v in sorted(probabilities.items(), key=lambda item: item[1], reverse=True) if
-                            v > self.probability_threshold})
-
-        if len(intent_prob_dict) == 0 and result.get("NAME_INDICATOR") is None and result.get("FIRST_NAME") is None:
-            return {"score": "0"}
+        # Produce result
+        result_list = []
+        if len(intent_list) == 0:
+            return {"score": "0", "text": "No intent found with embeddings"}
         else:
-            result["score"] = "1"
-            if name_understood:
-                result["INTENT_INTEGRATION_MESSAGE"] = self.intent_integration_message.get("name_understood", {}).get(
-                    language, {}).get("first", "")
-                result["INTENT_ANSWER"] = self.substitute_template_variables(
-                    self.intent_answer.get("name_understood").get(language, {}).get("first", ""),
-                    variables
-                )
+            for e in intent_list:
+                self.logger.debug(f"intent: {e['intent_name']}, sentence: {e['sentence']}, distance: {e['dot_product']}, query: {q}")
+                #  {"answer_first": "....", "answer_second": "...", "integration_first": "....",
+                #                "integration_second": "...", "intent_name": "..."}
+                # {'sentence': 'confermo il mio arrivo', 'intent_type': '__EMBEDDINGS__', 'intent_id': '900730847256780', 'intent_name': 'appointment_confirmed', 'integration_message': {'first': "Voleva confermare l'appuntamento", 'second': ", inoltre voleva confermare l'appuntamento."}, 'answer': {'first': ', {{NLP_APPOINTMENT_CONFIRMED_MESSAGE=}}, ', 'second': ''}, 'row_hash': 'aea8700f11736dc2836917eb9c235a54', 'dot_product': 0.8672506335462569}
+                intent_dict = {"answer_first": e.get('answer', {}).get('first', ''),
+                               "answer_second": e.get('answer', {}).get('second', ''),
+                               "integration_first": e.get('integration_message', {}).get('first', ''),
+                               "integration_second": e.get('integration_message', {}).get('second', ''),
+                               "intent_name": e['intent_name']
+                               }
+                result_list.append((e['dot_product'], intent_dict))
+        return {"score": "1", "result": result_list, "text": "Embedding extraction worked. "}
 
-            else:
-                result["INTENT_INTEGRATION_MESSAGE"] = ""
-                result["INTENT_ANSWER"] = ""
-
-            if len(intent_prob_dict) == 0:
-                return result
-            else:
-                result["INTENT_1"], *intent_tail = intent_prob_dict
-                result["INTENT_INTEGRATION_MESSAGE"] += self.intent_integration_message.get(result["INTENT_1"], {}).get(
-                    language, {}).get("first", "")
-                result["INTENT_ANSWER"] += self.substitute_template_variables(
-                    self.intent_answer.get(result["INTENT_1"], {}).get(language, {}).get("first", ""),
-                    variables
-                )
-
-                if len(intent_tail) > 0:
-                    result["INTENT_2"] = intent_tail[0]
-                    # Better not to have appointment_forgotten and appointment_create together
-                    # or "request_information" and "request_openingtime" or "request_quotation"
-                    # If that's the case, no second integration
-                    if result["INTENT_1"].split("_")[0] != result["INTENT_2"].split("_")[0]:
-                        result["INTENT_INTEGRATION_MESSAGE"] += " " + self.intent_integration_message.get(
-                            result["INTENT_2"], {}).get(language, {}).get("second", "")
-                        result["INTENT_ANSWER"] += " " + self.substitute_template_variables(
-                            self.intent_answer.get(result["INTENT_2"], {}).get(language, {}).get("second", ""),
-                            variables)
-                        result["INTENT_ANSWER_BOOL"] = "true"
-                return result
-
-    def _build_extract_intent_output_embeddings(
+    def build_extract_intent_output(
             self,
-            query: str,
-            intent_list: list,
-            extract_name: bool,
-            variables: dict,
-            language: str
+            all_results,
+            variables
     ) -> Dict[str, Union[str, int]]:
         """
-        Accept a list of dicts with distance, intent_name, answer and intent_integration_message.
+        Called to glue together embedding and bayes extractions.
 
-        From that builds a dict with "INTENT_INTEGRATION_MESSAGE", "INTENT_ANSWER", "INTENT_1", "INTENT_2" and "INTENT_ANSWER_BOOL"
+        order_result:    [
+                (1.0, {'answer_first': ', {{NLP_URGENCY_MESSAGE=}},', 'answer_second': ', {{NLP_URGENCY_MESSAGE=}},', 'integration_first': 'Ha manifestato una certa urgenza nella sua richiesta', 'integration_second': ', inoltre ha manifestato una certa fretta', 'intent_name': 'urgency'}),
+                (0.91, {'answer_first': "per i tamponi può prenotare l'appuntamento", 'answer_second': '', 'integration_first': 'voleva informazioni sui tamponi.', 'integration_second': '', 'intent_name': 'igea_tamponi_tampone'})]
 
-        :param distances:
-        :param preliminary_result: e.g. in case a name has already been extracted.
-        :param name_understood:
+        :param all_results:
         :param variables:
-        :param language:
         :return:
         """
         result = {}
-        name_understood = False
-        if extract_name:
-            name_understood, result = self._maybe_add_name_info({}, query, language)
+        ordered_results = [(e[0], e[1]) for e in sorted(all_results, key=lambda item: item[0], reverse=True)][:2]
 
-        if len(intent_list) == 0 and result.get("NAME_INDICATOR") is None and result.get("FIRST_NAME") is None:
-            return {"score": "0", "text": "Neither intent nor name found. "}
+        # If there are two intents get the second only if the score is very close
+        if len(ordered_results) == 2:
+            if ordered_results[0][1]["intent_name"] == "urgency":
+                intent_dict_list = [ordered_results[1][1], ordered_results[0][1]]
+            elif ordered_results[1][0] > ordered_results[0][0] * 0.93:
+                intent_dict_list = [ordered_results[0][1], ordered_results[1][1]]
+            else:
+                intent_dict_list = [ordered_results[0][1]]
         else:
-            result["score"] = "1"
-            if name_understood:
-                result["INTENT_INTEGRATION_MESSAGE"] = self.intent_integration_message.get("name_understood", {}).get(
-                    language, {}).get("first", "")
-                result["INTENT_ANSWER"] = self.substitute_template_variables(
-                    self.intent_answer.get("name_understood", {}).get("first", ""),
-                    variables
-                )
+            intent_dict_list = [ordered_results[0][1]]
 
-            else:
-                result["INTENT_INTEGRATION_MESSAGE"] = ""
-                result["INTENT_ANSWER"] = ""
+        result["INTENT_INTEGRATION_MESSAGE"] = ""
+        result["INTENT_ANSWER"] = ""
+        result["INTENT_1"] = intent_dict_list[0]["intent_name"]
+        result["INTENT_INTEGRATION_MESSAGE"] += intent_dict_list[0]["integration_first"]
+        result["INTENT_ANSWER"] += self.substitute_template_variables(
+            intent_dict_list[0]["answer_first"],
+            variables
+        )
+        result["INTENT_ANSWER_BOOL"] = "true"
 
-            if len(intent_list) == 0:
-                return result
-            else:
-                intent_data, *intent_tail = intent_list
-                result["INTENT_1"] = intent_data["intent_name"]
-                result["INTENT_INTEGRATION_MESSAGE"] += intent_data["integration_message"].get("first", "")
-                result["INTENT_ANSWER"] += self.substitute_template_variables(
-                    intent_data["answer"].get("first", ""),
-                    variables
-                )
+        if len(intent_dict_list) > 1:
+            result["INTENT_2"] = intent_dict_list[1]["intent_name"]
+            # Better not to have appointment_forgotten and appointment_create together
+            # or "request_information" and "request_openingtime" or "request_quotation"
+            # If that's the case, no second integration
+            if result["INTENT_1"].split("_")[0] != result["INTENT_2"].split("_")[0]:
+                result["INTENT_INTEGRATION_MESSAGE"] += " " + intent_dict_list[1]["integration_second"]
+                result["INTENT_ANSWER"] += " " + self.substitute_template_variables(
+                    intent_dict_list[1]["answer_second"],
+                    variables)
+        return result
 
-                if len(intent_tail) > 0:
-                    intent_data = intent_tail[0]
-                    result["INTENT_2"] = intent_data["intent_name"]
-                    # Better not to have appointment_forgotten and appointment_create together
-                    # or "request_information" and "request_openingtime" or "request_quotation"
-                    # If that's the case, no second integration
-                    if result["INTENT_1"].split("_")[0] != result["INTENT_2"].split("_")[0]:
-                        result["INTENT_INTEGRATION_MESSAGE"] += " " + intent_data["integration_message"].get("second", "")
-                        result["INTENT_ANSWER"] += " " + self.substitute_template_variables(
-                            intent_data["answer"].get("second", ""),
-                            variables)
-                        result["INTENT_ANSWER_BOOL"] = "true"
-                return result
+    # def _build_extract_intent_output_embeddings(
+    #         self,
+    #         query: str,
+    #         intent_list: list,
+    #         extract_name: bool,
+    #         variables: dict,
+    #         language: str
+    # ) -> Dict[str, Union[str, int]]:
+    #     """
+    #     Accept a list of dicts with distance, intent_name, answer and intent_integration_message.
+    #
+    #     From that builds a dict with "INTENT_INTEGRATION_MESSAGE", "INTENT_ANSWER", "INTENT_1", "INTENT_2" and "INTENT_ANSWER_BOOL"
+    #
+    #     :param distances:
+    #     :param preliminary_result: e.g. in case a name has already been extracted.
+    #     :param name_understood:
+    #     :param variables:
+    #     :param language:
+    #     :return:
+    #     """
+    #     result = {}
+    #     name_understood = False
+    #     if extract_name:
+    #         name_understood, result = self._maybe_add_name_info({}, query, language)
+    #
+    #     if len(intent_list) == 0 and result.get("NAME_INDICATOR") is None and result.get("FIRST_NAME") is None:
+    #         return {"score": "0", "text": "Neither intent nor name found. "}
+    #     else:
+    #         result["score"] = "1"
+    #         if name_understood:
+    #             result["INTENT_INTEGRATION_MESSAGE"] = self.intent_integration_message.get("name_understood", {}).get(
+    #                 language, {}).get("first", "")
+    #             result["INTENT_ANSWER"] = self.substitute_template_variables(
+    #                 self.intent_answer.get("name_understood", {}).get("first", ""),
+    #                 variables
+    #             )
+    #
+    #         else:
+    #             result["INTENT_INTEGRATION_MESSAGE"] = ""
+    #             result["INTENT_ANSWER"] = ""
+    #
+    #         if len(intent_list) == 0:
+    #             return result
+    #         else:
+    #             intent_data, *intent_tail = intent_list
+    #             result["INTENT_1"] = intent_data["intent_name"]
+    #             result["INTENT_INTEGRATION_MESSAGE"] += intent_data["integration_message"].get("first", "")
+    #             result["INTENT_ANSWER"] += self.substitute_template_variables(
+    #                 intent_data["answer"].get("first", ""),
+    #                 variables
+    #             )
+    #
+    #             if len(intent_tail) > 0:
+    #                 intent_data = intent_tail[0]
+    #                 result["INTENT_2"] = intent_data["intent_name"]
+    #                 # Better not to have appointment_forgotten and appointment_create together
+    #                 # or "request_information" and "request_openingtime" or "request_quotation"
+    #                 # If that's the case, no second integration
+    #                 if result["INTENT_1"].split("_")[0] != result["INTENT_2"].split("_")[0]:
+    #                     result["INTENT_INTEGRATION_MESSAGE"] += " " + intent_data["integration_message"].get("second", "")
+    #                     result["INTENT_ANSWER"] += " " + self.substitute_template_variables(
+    #                         intent_data["answer"].get("second", ""),
+    #                         variables)
+    #                     result["INTENT_ANSWER_BOOL"] = "true"
+    #             return result
 
     def _clean_phrase(self, q: str, language: str):
         # self.logger.debug(f"query: {q}")
@@ -1183,7 +1225,7 @@ Produce a JSON structure with all variables."""
                 first_name_indexes = token2indexes.get(names[0])
                 if first_name_indexes is not None:
                     if first_name_indexes[0] < 3:
-                        intents = self.extract_intent(q=' '.join(tokens[:first_name_indexes[0]+1]), language=language, allowed_intents=None, extract_name=False, variables=None)
+                        intents = self.bayes_intent_extraction(q=' '.join(tokens[:first_name_indexes[0] + 1]), language=language, allowed_intents=None, variables=None)
                         if intents is None:
                             first_name = names[0]
 
@@ -1196,7 +1238,7 @@ Produce a JSON structure with all variables."""
         else:
             return result
 
-    def _maybe_add_name_info(self, result: Dict, q, language) -> Tuple[bool, Dict]:
+    def add_name_info_to_result(self, result: Dict, q, language) -> Tuple[bool, Dict]:
         """
         :result: (name_understood, result with key-value "NAME_INDICATOR" and "FIRST_NAME" if...)
          """
