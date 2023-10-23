@@ -80,9 +80,7 @@ embedding_threshold = config(option='EMBEDDING_THRESHOLD', cast=float)
 word_windows_width = config(option='WORD_WINDOWS_WIDTH', cast=int)
 word_windows_step = config(option='WORD_WINDOWS_STEP', cast=int)
 
-# {"it": {"intent1": ["sentence1", "sentence2", ...]}, "es": {"intent1": [...]}, "en"..}
 intent_training_data = {}
-# {"it": {"intent_labels": [intent1, intent1, intent2, intent2, intent3, ...], "intent_matrix": numpy.array([embedding_intent1_1, embedding_intent1_2, embedding_intent2_1, embedding_intent2_2, embedding_intent3_1])}, "es": {"intent_labels": [...], "intent_matrix": numpy.array(...)}, "en"...}
 
 """
 for "Smart Oscar", we use a format that allows me to numpy.vstack embedding vectors with the BASE vectors when searching.
