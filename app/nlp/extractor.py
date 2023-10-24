@@ -109,7 +109,8 @@ class Extractor:
                                   "TIME",
                                   "PEOPLE_NUMBER",
                                   "PHONE_NUMBER",
-                                  "INTENT"}
+                                  "INTENT",
+                                  "SMART_INTENT"}
 
         self.phone_types = {PhoneNumberType.MOBILE: "mobile", PhoneNumberType.FIXED_LINE: "fixed_line",
                             PhoneNumberType.PERSONAL_NUMBER: "personal_number", PhoneNumberType.PAGER: "pager",
