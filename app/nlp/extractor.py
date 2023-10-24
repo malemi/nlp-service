@@ -613,8 +613,12 @@ Produce a JSON structure with all variables."""
         if len(numbers) == 0:
             result["score"] = "0"
             result["INTENT_INTEGRATION_MESSAGE"] = self.intent_integration_message.get("entity_phone_number_none", {}).get(language, {}).get("first", "")
+            # result["INTENT_ANSWER"] = self.substitute_template_variables(
+            #     self.intent_answer.get("entity_phone_number_none").get(language, {}).get("first", ""),
+            #     variables
+            # )
             result["INTENT_ANSWER"] = self.substitute_template_variables(
-                self.intent_answer.get("entity_phone_number_none").get(language, {}).get("first", ""),
+                "{{NLP_ENTITY_PHONE_NUMBER_NONE_MESSAGE=}}",
                 variables
             )
 
@@ -628,8 +632,12 @@ Produce a JSON structure with all variables."""
 
             result["score"] = "1"
             result["INTENT_INTEGRATION_MESSAGE"] = self.intent_integration_message.get("entity_phone_number", {}).get(language, {}).get("first", "")
+            # result["INTENT_ANSWER"] = self.substitute_template_variables(
+            #     self.intent_answer.get("entity_phone_number").get(language, {}).get("first", ""),
+            #     variables
+            # )
             result["INTENT_ANSWER"] = self.substitute_template_variables(
-                self.intent_answer.get("entity_phone_number").get(language, {}).get("first", ""),
+                "{{NLP_ENTITY_PHONE_NUMBER_MESSAGE=}}",
                 variables
             )
 
