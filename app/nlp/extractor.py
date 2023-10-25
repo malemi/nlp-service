@@ -617,6 +617,7 @@ Produce a JSON structure with all variables."""
             #     self.intent_answer.get("entity_phone_number_none").get(language, {}).get("first", ""),
             #     variables
             # )
+            #TODO bisogna prendere intent_answer dal dataframe...
             result["INTENT_ANSWER"] = self.substitute_template_variables(
                 "{{NLP_ENTITY_PHONE_NUMBER_NONE_MESSAGE=}}",
                 variables
@@ -636,6 +637,7 @@ Produce a JSON structure with all variables."""
             #     self.intent_answer.get("entity_phone_number").get(language, {}).get("first", ""),
             #     variables
             # )
+            #TODO
             result["INTENT_ANSWER"] = self.substitute_template_variables(
                 "{{NLP_ENTITY_PHONE_NUMBER_MESSAGE=}}",
                 variables

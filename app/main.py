@@ -200,7 +200,11 @@ if not use_cached_data:
 
                 if extraction_type == "__EMBEDDINGS__":
                     logger.info(f"Asking embeddings for intent ID {intent_id}")
-                    embeddings_data = openai.Embedding.create(input=sentences, model=embedding_model)
+                    try:
+                        embeddings_data = openai.Embedding.create(input=sentences, model=embedding_model)
+                    except Exception as e:
+                        logger.error(f"OpenAI EMbedding failed: {e}.\nSentences: {sentences}")
+                        continue
                     logger.info(f"Received embeddings for intent ID {intent_id}")
 
                     for i, e in enumerate(embeddings_data["data"]):
