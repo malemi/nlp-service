@@ -214,6 +214,7 @@ class Extractor:
         else:
             language = language[:2]
 
+        #self.logger.debug(f"extract_entities - entities requested: {entity_types}")
         if entity_types is None:
             entities_analyze = self.entities_accepted
         else:

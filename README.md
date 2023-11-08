@@ -13,6 +13,7 @@ uvicorn main:app --reload --port 7999 --log-level debug
 ```
 export HOST=localhost
 export PORT=7999
+export KEY=jdo238er7fhhssd8sd76
 ```
 
 Documentazione in localhost:7999/docs

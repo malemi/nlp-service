@@ -36,11 +36,11 @@ def humanize_date(date: str):
     return f"{mydate.format('dddd', locale='en')}  {mydate.day} {mydate.format('MMMM', locale='en')} {mydate.year}"
 
 
-def call_gpt(messages, model, functions=None,
-             function_call=None,
-             temperature=0.75,
-             max_token=None
-             ) -> dict:
+def call_gpt_completion(messages, model, functions=None,
+                        function_call=None,
+                        temperature=0.75,
+                        max_token=None
+                        ) -> dict:
     """
     example of "result":
     {'id': 'chatcmpl-89wyRJ45bsyptXLodWPo9HiB1IRpi',
@@ -130,9 +130,9 @@ def produce_opening_time_info(humanized_opening_hours: str,
         {"role": "system", "content": SYSTEM_CONTENT_JSON_CREATION},
         {"role": "user", "content": f"""Considering that today is {today_humanized}, {time_humanized}, update the [date_times] dictionary according to this description of my business' opening hours  {humanized_opening_hours}. All days must be in the dictionary, if the business is closed on a day, the value for that day must be 'closed'. Output must be just the JSON, no comments."""}
     ]
-    gpt_result = call_gpt(messages=messages,
-             model=gpt_model,
-             temperature=0.8)
+    gpt_result = call_gpt_completion(messages=messages,
+                                     model=gpt_model,
+                                     temperature=0.8)
     if gpt_result.get("result") is not None:
         content = gpt_result.get("result")["choices"][0]["message"]
         try:
@@ -210,9 +210,9 @@ Availabilities:
     ]
 
     # First question from Assistant.
-    gpt_result = call_gpt(messages=messages,
-                          model=gpt_model,
-                          temperature=0.8)
+    gpt_result = call_gpt_completion(messages=messages,
+                                     model=gpt_model,
+                                     temperature=0.8)
     if gpt_result.get("result") is None:
         exit(f"GPT call failed at first: {gpt_result['text']}")
     call_iterator += 1
@@ -265,11 +265,11 @@ Availabilities:
                 }
             )
 
-        gpt_result = call_gpt(messages=messages,
-                              model=gpt_model,
-                              temperature=0.8,
-                              functions=functions_input,
-                              function_call=function_call_value)
+        gpt_result = call_gpt_completion(messages=messages,
+                                         model=gpt_model,
+                                         temperature=0.8,
+                                         functions=functions_input,
+                                         function_call=function_call_value)
 
         if gpt_result.get("result") is None:
             exit(f"GPT call failed at first: {gpt_result['text']}")

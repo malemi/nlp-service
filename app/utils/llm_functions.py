@@ -9,7 +9,7 @@ from logging import Logger
 import tiktoken
 from typing import List, Dict, Set
 from sklearn.metrics.pairwise import cosine_similarity
-
+import requests
 
 def get_openai_embedding(text: str, embedding_model: str) -> list[float]:
     result = openai.Embedding.create(
@@ -283,3 +283,53 @@ def get_best_intent_from_bayes(df: pd.DataFrame,
 
     return result
 
+
+def call_gpt_completion(messages, model, functions=None,
+                        function_call=None,
+                        temperature=0.75,
+                        max_token=None
+                        ) -> dict:
+    """
+    example of "result":
+    {'id': 'chatcmpl-89wyRJ45bsyptXLodWPo9HiB1IRpi',
+     'object': 'chat.completion',
+     'created': 1697382339,
+     'model': 'gpt-4-0613',
+     'choices': [{'index': 0,
+       'message': {
+            'role': 'assistant',
+            'content': 'Sure, the first available day is Monday 16 October 2023. Would that day work for you?'
+             },
+       'finish_reason': 'stop'}],
+     'usage': {'prompt_tokens': 568, 'completion_tokens': 22, 'total_tokens': 590}}
+
+    :return: {"text": "All right", "result": Optional[dict]}
+    """
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + openai.api_key,
+    }
+
+    json_data = {"model": model, "messages": messages,
+                 "temperature": temperature}
+    if functions is not None:
+        json_data.update({"functions": functions})
+        if function_call is not None:
+            json_data.update({"function_call": function_call})
+    if max_token is not None:
+        json_data.update({"max_token": max_token})
+
+    try:
+        response = requests.post(
+            "https://api.openai.com/v1/chat/completions",
+            headers=headers,
+            json=json_data,
+        )
+        if response.status_code == 200:
+            return {"text": "call_gpt OK", "result": response.json()}
+        else:
+            return {"text": response.json().get("error", {}).get("message", "GPT did not work."),
+                    "result": None}
+
+    except Exception as e:
+        return {"text": f"Exception: {e}", "result": None}
