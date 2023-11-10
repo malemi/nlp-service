@@ -166,7 +166,9 @@ class Extractor:
         for l in self.intent_training_data.keys():
             self.probabilities_language_ngram_intent[l], self.ngram_tuple_intent[l] = self._preprocess_intent_ngrams(
                 intent_sentences=self.intent_training_data[l],
-                language=l)
+                language=l,
+                equal_probability_intent=True
+            )
 
         # Sometimes an extraction can clean the query, eg "Tomorrow for two people" in "PEOPLE_NUMBER"
         # makes self.cleaned_q = "tomorrow", and self.cleaned_q is then reused in "DATETIME".
@@ -196,8 +198,10 @@ class Extractor:
                          ) -> dict:
         """
 
-        :return:  {"result": "0"/"1", "DATE": ["2014-05-11", "2020-11-01"], "FIRST_NAME": ["John"], "DETECTED_LANGUAGE": ["it"], "text": "..."}
+        :return:  {"score": "0"/"1", "DATE": ["2014-05-11", "2020-11-01"], "FIRST_NAME": ["John"], "DETECTED_LANGUAGE": ["it"], "text": "..."}
         """
+        if len(q.replace(" ", "")) == 0:
+            return {"score": "0", "text": "Empty query"}
         language = language[:2]
 
         result: Dict[str, str] = {}
@@ -647,7 +651,8 @@ Produce a JSON structure with all variables."""
             return result
 
     def _preprocess_intent_ngrams(self, intent_sentences: dict,
-                                  language: str) -> Tuple[Dict[str,Dict[str,float]], Dict[Tuple,str]]:
+                                  language: str,
+                                  equal_probability_intent: bool) -> Tuple[Dict[str,Dict[str,float]], Dict[Tuple,str]]:
         """
         * ngram_count = {ngram: count}  // how often each ngram appears
         * ngrams_cardinality_count = {n: total n-grams for each n}
@@ -659,7 +664,10 @@ Produce a JSON structure with all variables."""
                   = ngram_intent_count[ngram][intent] / len(intent_sentences[intent])
                   ( / ngrams_cardinality_count[n] era sbagliato)
 
-        P (I) = intent_sentences[intent] / total_sentences
+        P (I) = if not equal_probability_intent:
+                    intent_sentences[intent] / total_sentences
+                else:
+                    1 / len(intent_sentences)
         P (n) = ngram_count[ngram] / total_sentences
 
         P(I | n) = P(n | I) * P(I) / P(n)
@@ -674,6 +682,7 @@ Produce a JSON structure with all variables."""
 
         :param intent_sentences: {"callback": ["richiamatemi", "richiamami"....], ....}
         :param language:
+        :param equal_probability_intent: if false all intent have the same prob
         :return {'operatore': {'talk_to_operator': 0.1, 'other_intent: 0.2, ...}, 'word': {...}},
                 {('voglio', 'prenotare'): 'reservation', ...}
         """
@@ -720,7 +729,10 @@ Produce a JSON structure with all variables."""
             if intent not in self.allowed_sectors_per_intent.keys():
                 self.logger.error(f"Training ngrams of not allowed intent: {intent}, skipping.")
                 continue
-            p_i = len(intent_sentences[intent]) / total_sentences
+            if not equal_probability_intent:
+                p_i = len(intent_sentences[intent]) / total_sentences
+            else:
+                p_i = 1. / len(self.allowed_intents_per_sector)
             self.logger.debug(f"P({intent}) with no text analysis in {language}: = {p_i}")
             for ngram in all_ngrams:
                 if ngram_intent_count[ngram][intent] == 0 or ngram_count.get(ngram, 0) == 0:

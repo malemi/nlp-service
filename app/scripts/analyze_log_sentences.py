@@ -29,19 +29,21 @@ word_windows_step = 6  # config(option='WORD_WINDOWS_STEP', cast=int)
 openai.api_key = config(option='OPENAI_KEY', cast=str)
 
 # Business's data
-company_name = "IGEA"
+# company_name = "SIF"
 # google_sheet_id = "1iFEXejmbVuHr3_L2LeEPO52rZ4Frln3CxizhhSWlczs"  # SIF
 # row_number = 6   # SIF
-# google_sheet_id = "1WOXh9AOHWpZ0rSFgD4F083-pUdsQ9R-vIBUkPYSNIgo"  # Pasqualin
-# row_number = 6   # Pasqualin
-google_sheet_id = "1Ahb7h6WbFyshmD6co5Rjhp8nT70VVaZvm18k9Jk6fIA"  # IGEA
-row_number = 5
-
-sheet_name = "Gruppo_Farmacie"
+company_name = "Pasqualin"
+google_sheet_id = "1WOXh9AOHWpZ0rSFgD4F083-pUdsQ9R-vIBUkPYSNIgo"  # Pasqualin
+sheet_name = "Chiamate"
+row_number = 6   # Pasqualin
+# company_name = "IGEA"
+# google_sheet_id = "1Ahb7h6WbFyshmD6co5Rjhp8nT70VVaZvm18k9Jk6fIA"  # IGEA
+# row_number = 5  # IGEA
+# sheet_name = "Gruppo_Farmacie"
 
 embedding_file = company_name + '_embeddings.json'
 queries_file = company_name + '_queries.json'
-use_cache = True
+use_cache = False
 
 url = f"https://docs.google.com/spreadsheets/d/{google_sheet_id}/gviz/tq?tqx=out:csv&sheet={sheet_name}"
 
@@ -52,7 +54,9 @@ if not use_cache:  # load sentences
     # Parse CSV
     csv_reader = csv.reader(io.StringIO(response.text))
     next(csv_reader)  # skip header
-    sentences = [row[row_number] for row in csv_reader if row[row_number] != "NA"]
+    rows = [row for row in csv_reader]
+    print(f"N of rows: {len(rows)}")
+    sentences = [row[row_number] for row in rows if row[row_number] != "NA"]
     print(f"N of sentences: {len(sentences)}")
     print(f"First sentence: {sentences[0]}")
 
@@ -90,7 +94,7 @@ else:
 
 assert len(embeddings) == len(queries)
 
-all_n_clusters = [5, 6, 8, 10, 12]
+all_n_clusters = [3, 4, 5, 6, 8, 10, 12]
 results = {}
 for n_clusters in all_n_clusters:
     kmeans = KMeans(n_clusters=n_clusters, init="k-means++",  n_init='auto')
@@ -100,7 +104,8 @@ for n_clusters in all_n_clusters:
     results[n_clusters] = silhouette_score(embeddings, predictions)
 
 # redo for the best
-best_size = max(results, key=results.get)
+# NB Adding 1 to best size (test)
+best_size = max(results, key=results.get) + 1
 print(f"Optimal number of cluster: {best_size}")
 kmeans = KMeans(n_clusters=best_size, init="k-means++",  n_init='auto')
 # Cluster embeddings
@@ -148,7 +153,7 @@ with open(f"{company_name}", "w") as f:
 for i, sentences in closest_to_center.items():
     print(f"Generating sentences for cluster {i}: {sentences}")
     messages = [{"role": "system",
-                 "content": "Ti do una lista di 10 frasi. Queste frasi sono scritte male. Produci 10 frasi diverse, scritte molto bene, in Italiano, con lo stesso significato. Non devono apparire nomi, cognomi, indirizzi, numeri di telefono."},
+                 "content": "Ti do una lista di 10 frasi. Queste frasi sono scritte male. Produci 10 frasi diverse, scritte molto bene, in Italiano, con lo stesso significato, separate da ';'. Non devono apparire nomi, cognomi, indirizzi, numeri di telefono."},
                 {"role": "user",
                  "content": json.dumps(sentences)}]
 
@@ -158,4 +163,5 @@ for i, sentences in closest_to_center.items():
     final_text = json.dumps(gpt_result.get("result", {}).get("choices", [{}])[0].get("message", {}).get("content", "NO CONTENT"))
     with open(company_name + "_gpt.txt", "a") as f:
         f.write(final_text)
+        f.write("\n\n")
 
