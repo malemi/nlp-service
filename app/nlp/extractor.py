@@ -77,7 +77,8 @@ class Extractor:
                  word_windows_step: int,
                  min_ngrams: int = 2,
                  max_ngrams: int = 4,
-                 probability_threshold: float = 0.5
+                 probability_threshold: float = 0.5,
+                 bayes_pattern_matching: bool = False  # if True bayes does not compute probabilities but instead looks at ngrams' presence
                  ):
 
         self.logger = logging.getLogger('Extractor')
@@ -120,6 +121,7 @@ class Extractor:
 
         self.intent_training_data = intent_training_data
         self.embedding_training_data = embedding_training_data
+
         self.smart_oscar_training_data = smart_oscar_training_data
         self.intent_answer = intent_answer
         self.intent_integration_message = intent_integration_message
@@ -160,14 +162,22 @@ class Extractor:
         self.min_ngrams = min_ngrams
         self.max_ngrams = max_ngrams
         self.probability_threshold = probability_threshold
-        self.min_q_length_for_monograms = 5
+        self.bayes_pattern_matching = bayes_pattern_matching
+
         # Each intent starts with intents_sentences_baseline in the counting of sentences
         self.intents_sentences_baseline = 0
+        self.bayes_language_biz_intents_dict = {}
         for l in self.intent_training_data.keys():
+            if self.embedding_training_data.get(l) is not None:
+                df = self.embedding_training_data.get(l)
+                bayes_df = df[(df["extraction_type"] == "__BAYES__") & df["business_id"].notna()  &
+                              (df["business_id"].str.len() > 0)]
+
+                self.bayes_language_biz_intents_dict[l] = bayes_df.groupby("business_id")["intent_name"].apply(list).to_dict()
+
             self.probabilities_language_ngram_intent[l], self.ngram_tuple_intent[l] = self._preprocess_intent_ngrams(
                 intent_sentences=self.intent_training_data[l],
-                language=l,
-                equal_probability_intent=True
+                language=l
             )
 
         # Sometimes an extraction can clean the query, eg "Tomorrow for two people" in "PEOPLE_NUMBER"
@@ -651,9 +661,10 @@ Produce a JSON structure with all variables."""
             return result
 
     def _preprocess_intent_ngrams(self, intent_sentences: dict,
-                                  language: str,
-                                  equal_probability_intent: bool) -> Tuple[Dict[str,Dict[str,float]], Dict[Tuple,str]]:
+                                  language: str) -> Tuple[Dict[str,Dict[str,float]], Dict[Tuple,str]]:
         """
+        if not self.bayes_pattern_matching:
+
         * ngram_count = {ngram: count}  // how often each ngram appears
         * ngrams_cardinality_count = {n: total n-grams for each n}
         * ngram_intent_count = {ngram: {intent: count}}
@@ -664,10 +675,8 @@ Produce a JSON structure with all variables."""
                   = ngram_intent_count[ngram][intent] / len(intent_sentences[intent])
                   ( / ngrams_cardinality_count[n] era sbagliato)
 
-        P (I) = if not equal_probability_intent:
-                    intent_sentences[intent] / total_sentences
-                else:
-                    1 / len(intent_sentences)
+        P (I) = intent_sentences[intent] / total_sentences
+
         P (n) = ngram_count[ngram] / total_sentences
 
         P(I | n) = P(n | I) * P(I) / P(n)
@@ -677,12 +686,14 @@ Produce a JSON structure with all variables."""
                  = ngram_intent_count[ngram][intent] * intent_sentences[intent]  /
                    (len(intent_sentences[intent]) * ngram_count[ngram])
 
-        # TODO Introdurre no_intent con un numero di frasi (eg 10% del totale), che viene fuori
-        # TODO nelle probabilità
+        Else:
+
+        P(I | n) = 0.9 if one ngram matches, +0.1 for each match
+
+        ==> Just record if the n-gram is there or not
 
         :param intent_sentences: {"callback": ["richiamatemi", "richiamami"....], ....}
         :param language:
-        :param equal_probability_intent: if false all intent have the same prob
         :return {'operatore': {'talk_to_operator': 0.1, 'other_intent: 0.2, ...}, 'word': {...}},
                 {('voglio', 'prenotare'): 'reservation', ...}
         """
@@ -699,7 +710,9 @@ Produce a JSON structure with all variables."""
         all_ngrams = set()
 
         for intent in intent_sentences.keys():
-            if intent not in self.allowed_sectors_per_intent.keys():
+            if intent not in self.allowed_sectors_per_intent.keys() and self.embedding_training_data[language][(self.embedding_training_data[language]["extraction_type"] == "__BAYES__") &
+                                                                                                               (self.embedding_training_data[language]["intent_name"] == intent) &
+                                                                                                               (self.embedding_training_data[language]["business_id"].notna())].empty:
                 self.logger.error(f"Intent {intent} is not allowed, skipping.")
                 continue
             for sentence in intent_sentences[intent]:
@@ -726,28 +739,27 @@ Produce a JSON structure with all variables."""
                             ngram_intent_count.setdefault(ngram, defaultdict(int))[intent] += 1
 
         for intent in intent_sentences.keys():
-            if intent not in self.allowed_sectors_per_intent.keys():
+            if intent not in self.allowed_sectors_per_intent.keys() and self.embedding_training_data[language][(self.embedding_training_data[language]["extraction_type"] == "__BAYES__") &
+                                                                                                               (self.embedding_training_data[language]["intent_name"] == intent) &
+                                                                                                               (self.embedding_training_data[language]["business_id"].notna())].empty:
                 self.logger.error(f"Training ngrams of not allowed intent: {intent}, skipping.")
                 continue
-            if not equal_probability_intent:
-                p_i = len(intent_sentences[intent]) / total_sentences
-            else:
-                p_i = 1. / len(self.allowed_intents_per_sector)
+            p_i = len(intent_sentences[intent]) / total_sentences
             self.logger.debug(f"P({intent}) with no text analysis in {language}: = {p_i}")
             for ngram in all_ngrams:
                 if ngram_intent_count[ngram][intent] == 0 or ngram_count.get(ngram, 0) == 0:
                     continue
                 # Don't count rare monograms unless they are sentences starting with %
-                elif ngram_count[ngram] <= math.sqrt(len(intent_sentences)) and ngram.count("_") == 0 and ngram[0] != '%':
-                    #self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
+                elif ngram_count[ngram] <= math.sqrt(len(intent_sentences)) and ngram.count("_") == 0 and ngram[0] != '%' and not self.bayes_pattern_matching:
+                    # self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
                     continue
                 # Don't count rare 2-grams
-                elif ngram_count[ngram] <= 2 and ngram.count("_") == 1 and ngram[0] != '%':
-                    #self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
+                elif ngram_count[ngram] <= 2 and ngram.count("_") == 1 and ngram[0] != '%' and not self.bayes_pattern_matching:
+                    # self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
                     continue
                 # Don't count n-grams appearing just once
-                elif ngram_count[ngram] < 2 and ngram[0] != '%':
-                    #self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
+                elif ngram_count[ngram] < 2 and ngram[0] != '%' and not self.bayes_pattern_matching:
+                    # self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
                     continue
                 else:
                     p_ngram_i = ngram_intent_count[ngram][intent] / len(intent_sentences[intent])
@@ -788,7 +800,7 @@ Produce a JSON structure with all variables."""
         else:
             return Extractor.complementary_conjunction(l[1:]) * (1. - l[0])
 
-    def compute_intent_probabilities(self, q, language, training: bool, allowed_intents) -> Dict[str, float]:
+    def compute_intent_probabilities(self, q, language, training: bool, allowed_intents, business_id: str = 'None') -> Dict[str, float]:
         """
         :return: {"intent_1": p1, "intent_2": p2...}
         """
@@ -808,17 +820,21 @@ Produce a JSON structure with all variables."""
                     # print(f">>>> {ngram} searched in probabilities_language_ngram_intent")
                     for intent, p in self.probabilities_language_ngram_intent[language][ngram].items():
                         self.logger.debug(f"ngram: {ngram}, intent {intent}, p {p}")
-                        if p > 0 and intent in allowed_intents:
+                        if p > 0 and (intent in allowed_intents or intent in self.bayes_language_biz_intents_dict[language].get(business_id, [])):
                             probabilities_dict.setdefault(intent, []).append(p)
         probabilities = {}  # {intent: probability}
 
+        # probabilities_dict = {"intent1": [p1, p2], "intent2": [p3, p4, p5]}
         # self.logger.debug(f"Probabilities list: {probabilities_dict}")
         for intent, pl in probabilities_dict.items():
             # self.logger.debug(f"Looking for identity for {tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))}")
             # if self.ngram_tuple_intent.get(language, {}).get(tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))) == intent:
             #     self.logger.debug(f"{tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))} has identity in {intent}, boosting by 0.9")
             #     pl.append(0.9)
-            probabilities[intent] = 1.0 - Extractor.complementary_conjunction(pl)
+            if not self.bayes_pattern_matching:
+                probabilities[intent] = 1.0 - Extractor.complementary_conjunction(pl)
+            else:
+                probabilities[intent] = min(0.9 + len(pl) * 0.1, 1.0)
         return probabilities
 
     def compute_oscar_intent_similarity(self, query_vector, language: str, business_id: str):
@@ -852,18 +868,19 @@ Produce a JSON structure with all variables."""
         "mi_chiamo ada"
 
         Keywords:
-        "*volevo domani *appuntamento"" produces con min_ngrams=2 ['volevo_domani', 'domani_appuntamento', 'volevo_appuntamento']
+        "volevo domani appuntamento"" produces con min_ngrams=2 ['volevo_domani', 'domani_appuntamento', 'volevo_appuntamento']
         "volevo domani *appuntamento"" produces con min_ngrams=2 ['volevo_domani', 'domani_appuntamento', 'appuntamento']
 
         Short sentences:
-        Training:
+        training is True:
         "%pronto" produces  ['%pronto']
         "%buongiorno a lei" produces ["%buongiorno a lei"]
-        No training:
+        training is False:
         "non sono pronto" produces [non_sono sono_pronto %non sono pronto%]
 
         :param q: "conferma quando_era"
         :param language: language for excluding certain words
+        :param training: is q a training sentence or a sentence to be analyzed
         :return:  {1: ['conferma'], 2: ['quando_era'], 3: ['conferma_quando_era', 'conferma_xxx_era']},
                   {'conferma': 1, 'quando_era': 2, 'conferma_quando_era': 3, 'conferma_xxx_era': 3}
         """
@@ -904,7 +921,7 @@ Produce a JSON structure with all variables."""
                         seed2 = t
                         for l in range(1, ng):
                             seed += "_" + tokens[i+l]
-                            # create bigrans with i and i+2:
+                            # create bigrams with i and i+2:
                             # if training only for *token, otherwise always
                             if ((seed2[0] == '*' and t[0] == '*') or training is False) and i+l+1 < len(tokens):
                                 seed2 += "_" + tokens[i+l+1]

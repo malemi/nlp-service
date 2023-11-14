@@ -83,7 +83,7 @@ word_windows_step = config(option='WORD_WINDOWS_STEP', cast=int)
 intent_training_data = {}
 
 """
-for "Smart Oscar", we use a format that allows me to numpy.vstack embedding vectors with the BASE vectors when searching.
+for the extraction with embeddings, we use a format that allows me to numpy.vstack embedding vectors with the BASE vectors when searching.
 If one of these matches, the intent in the output will be "oscar".
 {
     "it": [
@@ -94,6 +94,7 @@ If one of these matches, the intent in the output will be "oscar".
                 "answer": "Puoi configurare il sistema in modo che mister coll risponda solo in certe occasioni, per esempio quando...",
                 "intent_name": "configure",
                 "intent_id": "123",
+                "business_id": "123;345"
             },
             {
                 "embedding": numpy.array([embedding21]),
@@ -203,7 +204,7 @@ if not use_cached_data:
                     try:
                         embeddings_data = openai.Embedding.create(input=sentences, model=embedding_model)
                     except Exception as e:
-                        logger.error(f"OpenAI EMbedding failed: {e}.\nSentences: {sentences}")
+                        logger.error(f"OpenAI Embedding failed: {e}.\nSentences: {sentences}")
                         continue
                     logger.info(f"Received embeddings for intent ID {intent_id}")
 
@@ -221,7 +222,7 @@ if not use_cached_data:
                                     "integration_message": integration_message,
                                     "answer": answer,
                                     "row_hash": row_hash}])
-                                ], ignore_index=True)
+                            ], ignore_index=True)
                 else:
                     for business_id in business_ids.split(";"):
                         intent_data[language] = pd.concat([
@@ -354,8 +355,9 @@ extractor = Extractor(
     embedding_model=embedding_model,
     embedding_threshold=embedding_threshold,
     word_windows_width=word_windows_width,
-    word_windows_step=word_windows_step
-    )
+    word_windows_step=word_windows_step,
+    bayes_pattern_matching=True
+)
 
 app = FastAPI()
 
@@ -388,31 +390,31 @@ class NlpRequest(CamelModel):
     If range==0 there is no time in output.
     """
     text: str = Field(..., description="Text to be analyzed",
-                      example="Mi chiamo Anna voglio prenotare un tavolo per due persone domani alle 7 di sera")
+                      examples=["Mi chiamo Anna voglio prenotare un tavolo per due persone domani alle 7 di sera"])
     language: str = Field(..., description="Language",
-                          example="it")
+                          examples=["it"])
     country_alpha2: str = Field(None, description="Country Alpha-2 code. NB This is not the language (e.g. UK is GB)",
-                          example="GB")
+                                examples=["GB"])
     entity_types: tuple = Field(None, description="Entities to be extracted",
-                                example=("FIRST_NAME", "FIRST_NAME_LONG_TEXT", "URGENCY", "DATETIME", "TIME"))
+                                examples=[("FIRST_NAME", "FIRST_NAME_LONG_TEXT", "URGENCY", "DATETIME", "TIME")])
     variables: dict = Field(None, description="Variables from the decision table",
-                            example={"HUMANIZED_OPENING_HOURS": "Siamo aperti dal lunedì al venerdì dalle 9 alle 18."})
+                            examples=[{"HUMANIZED_OPENING_HOURS": "Siamo aperti dal lunedì al venerdì dalle 9 alle 18."}])
     detect_language: bool = Field(False)
     day_start_hour: int = Field(11, description="Anything before day_start_hour:day_start_minutes is evening.")
     day_start_minutes: int = Field(0, description="Anything before day_start_hour:day_start_minutes is evening.")
     day_timerange: int = Field(0, description="When someone says 'tomorrow' or 'today' set that as time range.")
     morning: tuple = Field((9, 0, 4*60), description="Starts at [0]:[1] and lasts [2] minutes. If [2]==0 then time won't be extracted.",
-                           example=(11, 0, 0))
+                           examples=[(11, 0, 0)])
     lunch: tuple = Field((12, 30, 2.5*60), description="Starts at [0]:[1] and lasts [2] minutes. If [2]==0 then time won't be extracted.",
-                         example=(11, 0, 0))
+                         examples=[(11, 0, 0)])
     afternoon: tuple = Field((15, 0, 4*60), description="Starts at [0]:[1] and lasts [2] minutes. If [2]==0 then time won't be extracted.",
-                             example=(11, 0, 0))
+                             examples=[(11, 0, 0)])
     evening: tuple = Field((19, 30, 4*60), description="Starts at [0]:[1] and lasts [2] minutes. If [2]==0 then time won't be extracted.",
-                           example=(11, 0, 0))
+                           examples=[(11, 0, 0)])
     night: tuple = Field((21, 0, 3*60), description="Starts at [0]:[1] and lasts [2] minutes. If [2]==0 then time won't be extracted.",
-                         example=(11, 0, 0))
+                         examples=[(11, 0, 0)])
     am_pm: str = Field("", description="Should the time be considered forcefully AM, PM or guess it (empty)",
-                       example="AM")
+                       examples=["AM"])
     extract_time_timerange: int = Field(10, description="When we extract time, the assigned time range (eg 'at five thirty' => (5,30,30) ie 5:30-6:00)")
     produce_calendar_links: bool = Field(True, description="Produce GOOGLE_CALENDAR_LINK, MS365_CALENDAR_LINK, OUTLOOK_CALENDAR_LINK")
     timezone_str: str = Field(description="Time zone.")
@@ -431,15 +433,15 @@ def read_root():
 
 @app.post("/extract")
 def extract_entities(request: NlpRequest = Body(...,
-                                                example={"text": "Mi chiamo Anna voglio prenotare un tavolo per due persone domani alle 7 di sera",
-                                                         "language": "it",
-                                                         "country_alpha2": "GB",
-                                                         "variables": {"HUMANIZED_OPENING_HOURS": "I nostri orari sono dalle 9 alle 17, dal lunedì al venerdì."},
-                                                         "entityTypes": ["FIRST_NAME", "DATETIME", "TIME", "PEOPLE_NUMBER", "INTENT"],
-                                                         "dayStartHour": 11,
-                                                         "timezoneStr": "CET",
-                                                         "sector": "health"
-                                                         }),
+                                                examples=[{"text": "Mi chiamo Anna voglio prenotare un tavolo per due persone domani alle 7 di sera",
+                                                           "language": "it",
+                                                           "country_alpha2": "GB",
+                                                           "variables": {"HUMANIZED_OPENING_HOURS": "I nostri orari sono dalle 9 alle 17, dal lunedì al venerdì."},
+                                                           "entityTypes": ["FIRST_NAME", "DATETIME", "TIME", "PEOPLE_NUMBER", "INTENT"],
+                                                           "dayStartHour": 11,
+                                                           "timezoneStr": "CET",
+                                                           "sector": "health"
+                                                           }]),
                      auth: Token = Depends(is_authorized)) -> ResponseDict:
     """
     Extract entities. Parameters can be inserted, eg day: (11, 0, 0) means that day starts at 11am
@@ -476,18 +478,18 @@ def extract_entities(request: NlpRequest = Body(...,
         return ResponseDict(score="0", text=f"Language {language} not supported. ")
 
     extraction = extractor.extract_entities(q=request.text,
-                                        timezone_str=request.timezone_str,
-                                        language=language,
-                                        country_alpha2=request.country_alpha2,
-                                        entity_types=entity_types,
-                                        detect_language=request.detect_language,
-                                        day_start_hour=request.day_start_hour,
-                                        day_start_minutes=request.day_start_minutes,
-                                        day_timerange=request.day_timerange,
-                                        produce_calendar_links=request.produce_calendar_links,
-                                        sector=request.sector,
-                                        variables=request.variables
-                                        )
+                                            timezone_str=request.timezone_str,
+                                            language=language,
+                                            country_alpha2=request.country_alpha2,
+                                            entity_types=entity_types,
+                                            detect_language=request.detect_language,
+                                            day_start_hour=request.day_start_hour,
+                                            day_start_minutes=request.day_start_minutes,
+                                            day_timerange=request.day_timerange,
+                                            produce_calendar_links=request.produce_calendar_links,
+                                            sector=request.sector,
+                                            variables=request.variables
+                                            )
 
     logger.info(f"nlp result: {extraction}")
     if extraction["score"] != "0":
@@ -498,12 +500,12 @@ def extract_entities(request: NlpRequest = Body(...,
 
 @app.post("/opening")
 def opening(request: OpeningRequest = Body(...,
-                                           example={"periods": [{"close": {"day": 1, "time": "1400"}, "open": {"day": 1, "time": "1000"}},{"close": {"day": 1, "time": "1900"}, "open": {"day": 1, "time": "1500"}}, {"close": {"day": 2, "time": "1400"}, "open": {"day": 2, "time": "1000"}}, {"close": {"day": 2, "time": "1900"}, "open": {"day": 2, "time": "1500"}}, {"close": {"day": 3, "time": "1400"}, "open": {"day": 3, "time": "1000"}}, {"close": {"day": 3, "time": "1900"}, "open": {"day": 3, "time": "1500"}}, {"close": {"day": 4, "time": "1400"}, "open": {"day": 4, "time": "1000"}}, {"close": {"day": 4, "time": "1900"}, "open": {"day": 4, "time": "1500"}}, {"close": {"day": 5, "time": "1400"}, "open": {"day": 5, "time": "1000"}}, {"close": {"day": 5, "time": "1900"}, "open": {"day": 5, "time": "1500"}}], "weekdayText": ["lunedì: 10:00–14:00, 15:00–19:00", "martedì: 10:00–14:00, 15:00–19:00", "mercoledì: 10:00–14:00, 15:00–19:00", "giovedì: 10:00–14:00, 15:00–19:00", "venerdì: 10:00–14:00, 15:00–19:00", "sabato: Chiuso", "domenica: Chiuso"]}
+                                           examples=[{"periods": [{"close": {"day": 1, "time": "1400"}, "open": {"day": 1, "time": "1000"}},{"close": {"day": 1, "time": "1900"}, "open": {"day": 1, "time": "1500"}}, {"close": {"day": 2, "time": "1400"}, "open": {"day": 2, "time": "1000"}}, {"close": {"day": 2, "time": "1900"}, "open": {"day": 2, "time": "1500"}}, {"close": {"day": 3, "time": "1400"}, "open": {"day": 3, "time": "1000"}}, {"close": {"day": 3, "time": "1900"}, "open": {"day": 3, "time": "1500"}}, {"close": {"day": 4, "time": "1400"}, "open": {"day": 4, "time": "1000"}}, {"close": {"day": 4, "time": "1900"}, "open": {"day": 4, "time": "1500"}}, {"close": {"day": 5, "time": "1400"}, "open": {"day": 5, "time": "1000"}}, {"close": {"day": 5, "time": "1900"}, "open": {"day": 5, "time": "1500"}}], "weekdayText": ["lunedì: 10:00–14:00, 15:00–19:00", "martedì: 10:00–14:00, 15:00–19:00", "mercoledì: 10:00–14:00, 15:00–19:00", "giovedì: 10:00–14:00, 15:00–19:00", "venerdì: 10:00–14:00, 15:00–19:00", "sabato: Chiuso", "domenica: Chiuso"]}]
                                            ),
             humanize: bool = Query(True, description="Humanize if closed, change status and opening hours"),
             timezoneStr: str = Query("Europe/Rome", description="Timezone (for Is open now?)."),
-            language: str = Query(None, description="Language, for humanize.", example="it"),
-            datetime: str = Query(None, description="Date and time when we want to know if it's open or closed. None means now.", example="2022-08-29T15:55"),
+            language: str = Query(None, description="Language, for humanize.", examples=["it"]),
+            datetime: str = Query(None, description="Date and time when we want to know if it's open or closed. None means now.", examples=["2022-08-29T15:55"]),
             daystart: str = Query("0400", description="Until when 'tomorrow very early' is considered 'today very late'. If a club closes at 2am the humanizer will say 'Tonight at 2am' and not 'Tomorrow at 2am'."),
             auth: Token = Depends(is_authorized)) -> ResponseDict:
 

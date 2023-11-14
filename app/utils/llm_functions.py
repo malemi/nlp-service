@@ -178,7 +178,7 @@ def get_best_intent_from_embedding(df: pd.DataFrame,
     filtered_df = df[
         (df["intent_name"].isin(allowed_intents) & df["extraction_type"].isin(accepted_types))
         |
-        (df["business_id"] == business_id)
+        ((df["business_id"] == business_id) & df["extraction_type"].isin(accepted_types))
         ]
 
     # Cosine matrix
