@@ -225,16 +225,14 @@ def get_best_intent_from_bayes(df: pd.DataFrame,
                                business_id: str,
                                allowed_intents: Set[str]) -> Optional[List[Dict[str, str]]]:
     """
-    Get the intent_name for embeddings which have dot product above a threshold and belong to accepted_ids.
-
-    NB df["embeddings"] contains numpy arrays as values.
+    Get the intent_name for embeddings which have probability above a threshold and belong to accepted_ids.
 
     Example of output:
 
     ```
     [{'sentence': 'confermo il mio arrivo', 'extraction_type': '__BAYES__', 'intent_id': '900730847256780', 'intent_name': 'appointment_confirmed', 'integration_message': {'first': "Voleva confermare l'appuntamento", 'second': ", inoltre voleva confermare l'appuntamento."}, 'answer': {'first': ', {{NLP_APPOINTMENT_CONFIRMED_MESSAGE=}}, ', 'second': ''}, 'row_hash': 'aea8700f11736dc2836917eb9c235a54', 'probability': 0.8672506335462569}]
 
-    :param df: a dataframe with 3 columns: "embedding", "extraction_type" and any other. "embeddings" is a numpy array. extraction_type is a string
+    :param df: a dataframe with columns: "embedding", "extraction_type", "business_id" and any other. "embeddings" is a numpy array. extraction_type is a string
     :param intent_probabilities: a list of numpy array
     :param threshold: minimum accepted value of the dot product for the output
     :param accepted_types: list of accepted extraction_type
@@ -245,7 +243,7 @@ def get_best_intent_from_bayes(df: pd.DataFrame,
     filtered_df = df[
         (df["intent_name"].isin(allowed_intents) & df["extraction_type"].isin(accepted_types))
         |
-        (df["business_id"] == business_id)
+        ((df["business_id"] == business_id) & df["extraction_type"].isin(accepted_types))
         ]
 
     # Filter rows where intent_name is a key in the probabilities dictionary

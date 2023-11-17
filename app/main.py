@@ -177,13 +177,7 @@ if not use_cached_data:
                 intent_name = row["intent_name"]
                 integration_message = json.loads(row["intent_integration_message"])
                 answer = json.loads(row["answer"])
-                # 22.10.2023 cancellare?
-                # # Fill intent_integration_message and answer for bayes
-                # intent_integration_message[intent_name] = intent_integration_message.get(intent_name, {}) | {language: integration_message}
-                # # store intent answer (it is stored differently for oscar intents)
-                # intent_answer[intent_name] = intent_answer.get(intent_name, {}) | {
-                #     language: answer
-                # }
+                intent_action_dict = json.loads(row["intent_action_dict"])
                 # Get eventually cached data
                 if not old_df.empty:
                     if not old_df[old_df["intent_id"] == intent_id].empty:
@@ -221,6 +215,7 @@ if not use_cached_data:
                                     "intent_name": intent_name,
                                     "integration_message": integration_message,
                                     "answer": answer,
+                                    "intent_action_dict": intent_action_dict,
                                     "row_hash": row_hash}])
                             ], ignore_index=True)
                 else:

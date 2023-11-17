@@ -290,7 +290,7 @@ class Extractor:
                 q=q,
                 language=language,
                 allowed_intents=allowed_intents,
-                variables=variables,
+                variables=variables
             )
             bayes_extraction = self.bayes_intent_extraction(
                 q=q,
@@ -868,7 +868,7 @@ Produce a JSON structure with all variables."""
         "mi_chiamo ada"
 
         Keywords:
-        "volevo domani appuntamento"" produces con min_ngrams=2 ['volevo_domani', 'domani_appuntamento', 'volevo_appuntamento']
+        "volevo domani appuntamento" produces con min_ngrams=2 ['volevo_domani', 'domani_appuntamento', 'volevo_appuntamento']
         "volevo domani *appuntamento"" produces con min_ngrams=2 ['volevo_domani', 'domani_appuntamento', 'appuntamento']
 
         Short sentences:
@@ -977,7 +977,8 @@ Produce a JSON structure with all variables."""
             probabilities.update(self.compute_intent_probabilities(q=query,
                                                                    language=language,
                                                                    training=False,
-                                                                   allowed_intents=allowed_intents))
+                                                                   allowed_intents=allowed_intents,
+                                                                   business_id=business_id))
 
         self.logger.debug(f"Probabilities: {probabilities}, threshold: {self.probability_threshold}")
 
