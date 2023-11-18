@@ -998,7 +998,9 @@ Produce a JSON structure with all variables."""
                                "answer_second": e.get('answer', {}).get('second', ''),
                                "integration_first": e.get('integration_message', {}).get('first', ''),
                                "integration_second": e.get('integration_message', {}).get('second', ''),
-                               "intent_name": e['intent_name']
+                               "intent_name": e['intent_name'],
+                               "action": e['intent_action_dict'].get(business_id, {}).get('action', ''),
+                               "action_input": e['intent_action_dict'].get(business_id, {}).get('action_input', '')
                                }
                 result_list.append((e['probability'], intent_dict))
                 return {"score": "1", "result": result_list, "text": "Bayes extraction worked. "}
@@ -1063,7 +1065,9 @@ Produce a JSON structure with all variables."""
                                "answer_second": e.get('answer', {}).get('second', ''),
                                "integration_first": e.get('integration_message', {}).get('first', ''),
                                "integration_second": e.get('integration_message', {}).get('second', ''),
-                               "intent_name": e['intent_name']
+                               "intent_name": e['intent_name'],
+                               "action": e['intent_action_dict'].get(business_id, {}).get('action', ''),
+                               "action_input": e['intent_action_dict'].get(business_id, {}).get('action_input', '')
                                }
                 result_list.append((e['dot_product'], intent_dict))
         return {"score": "1", "result": result_list, "text": "Embedding extraction worked. "}
@@ -1087,10 +1091,11 @@ Produce a JSON structure with all variables."""
         result = {}
         ordered_results = [(e[0], e[1]) for e in sorted(all_results, key=lambda item: item[0], reverse=True)][:2]
 
-        # If there are two intents get the second only if the score is very close
         if len(ordered_results) == 2:
+            # Urgency always second
             if ordered_results[0][1]["intent_name"] == "urgency":
                 intent_dict_list = [ordered_results[1][1], ordered_results[0][1]]
+            # If there are two intents get the second only if the score is very close
             elif ordered_results[1][0] > ordered_results[0][0] * 0.93:
                 intent_dict_list = [ordered_results[0][1], ordered_results[1][1]]
             else:
@@ -1101,6 +1106,8 @@ Produce a JSON structure with all variables."""
         result["INTENT_INTEGRATION_MESSAGE"] = ""
         result["INTENT_ANSWER"] = ""
         result["INTENT_1"] = intent_dict_list[0]["intent_name"]
+        result["ACTION"] = intent_dict_list[0]["action"]
+        result["ACTION_INPUT"] = intent_dict_list[0]["action_input"]
         result["INTENT_INTEGRATION_MESSAGE"] += intent_dict_list[0]["integration_first"]
         result["INTENT_ANSWER"] += self.substitute_template_variables(
             intent_dict_list[0]["answer_first"],
