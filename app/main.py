@@ -119,10 +119,6 @@ If one of these matches, the intent in the output will be "oscar".
 """
 smart_oscar_training_data = {}
 intent_data = {}  # sostituisce smart_intent_training_data e smart_oscar_training_data
-# {"info_request": {"it": {0: "cercheremo di farle sapere quanto prima, ", 1: "e cercheremo di farle sapere quanto prima."}},...
-intent_answer = {}
-# {"info_request": {"it": {0: "sembra avere bisogno di informazioni", 1: ", inoltre sembra avere bisogno di informazioni"}},...
-intent_integration_message = {}
 allowed_sectors = {}
 oscar_instructions = None
 oscar_qa_df_dict: Dict[str, pd.DataFrame] = {}
@@ -239,10 +235,6 @@ if not use_cached_data:
         pickle.dump(intent_data, f)
     with open(file=data_dir + '/cached_smart_oscar_training_data.pickle', mode='wb') as f:
         pickle.dump(smart_oscar_training_data, f)
-    with open(file=data_dir + '/cached_intent_answer.json', mode='w') as f:
-        json.dump(intent_answer, f)
-    with open(file=data_dir + '/cached_intent_integration_message.json', mode='w') as f:
-        json.dump(intent_integration_message, f)
 
     # allowed intents
     req = requests.get(allowed_sectors_url)
@@ -339,9 +331,6 @@ extractor = Extractor(
     probability_threshold=probability_threshold,
     intent_training_data=intent_training_data,
     embedding_training_data=intent_data,
-    smart_oscar_training_data=smart_oscar_training_data,
-    intent_answer=intent_answer,
-    intent_integration_message=intent_integration_message,
     allowed_sectors=allowed_sectors,
     oscar_qa_df_dict=oscar_qa_df_dict,
     oscar_questions_embeddings_dict=oscar_questions_embeddings_dict,

@@ -63,9 +63,6 @@ class Extractor:
                  name_file_prefix: str,
                  intent_training_data: dict,
                  embedding_training_data: dict,
-                 smart_oscar_training_data: dict,
-                 intent_answer: dict,
-                 intent_integration_message: dict,
                  allowed_sectors: dict,
                  oscar_qa_df_dict: dict,
                  oscar_questions_embeddings_dict: dict,
@@ -124,9 +121,6 @@ class Extractor:
         self.intent_training_data = intent_training_data
         self.embedding_training_data = embedding_training_data
 
-        self.smart_oscar_training_data = smart_oscar_training_data
-        self.intent_answer = intent_answer
-        self.intent_integration_message = intent_integration_message
         self.allowed_sectors_per_intent = allowed_sectors
         self.allowed_intents_per_sector = {}
         for intent, sectors in self.allowed_sectors_per_intent.items():
@@ -633,14 +627,18 @@ Produce a JSON structure with all variables."""
         numbers = [x.number for x in phonenumbers.PhoneNumberMatcher(q, country_alpha2.upper())]
         if len(numbers) == 0:
             result["score"] = "0"
-            result["INTENT_INTEGRATION_MESSAGE"] = self.intent_integration_message.get("entity_phone_number_none", {}).get(language, {}).get("first", "")
-            # result["INTENT_ANSWER"] = self.substitute_template_variables(
-            #     self.intent_answer.get("entity_phone_number_none").get(language, {}).get("first", ""),
-            #     variables
-            # )
-            #TODO bisogna prendere intent_answer dal dataframe...
+
+            integration_message_string = self.embedding_training_data[language][self.embedding_training_data[language]["intent_name"] == "entity_phone_number_none"]["integration_message"].to_list()[0].get("first", "")
+
+            result["INTENT_INTEGRATION_MESSAGE"] = self.substitute_template_variables(
+                integration_message_string,
+                variables
+            )
+
+            answer_string = self.embedding_training_data[language][self.embedding_training_data[language]["intent_name"] == "entity_phone_number_none"]["answer"].to_list()[0].get("first", "")
+
             result["INTENT_ANSWER"] = self.substitute_template_variables(
-                "{{NLP_ENTITY_PHONE_NUMBER_NONE_MESSAGE=}}",
+                answer_string,
                 variables
             )
 
@@ -653,14 +651,17 @@ Produce a JSON structure with all variables."""
             self.logger.debug(f"extract_phone_number: number {extracted_phone_number}, type {extracted_phone_number_type} found")
 
             result["score"] = "1"
-            result["INTENT_INTEGRATION_MESSAGE"] = self.intent_integration_message.get("entity_phone_number", {}).get(language, {}).get("first", "")
-            # result["INTENT_ANSWER"] = self.substitute_template_variables(
-            #     self.intent_answer.get("entity_phone_number").get(language, {}).get("first", ""),
-            #     variables
-            # )
-            #TODO
+            integration_message_string = self.embedding_training_data[language][self.embedding_training_data[language]["intent_name"] == "entity_phone_number"]["integration_message"].to_list()[0].get("first", "")
+
+            result["INTENT_INTEGRATION_MESSAGE"] = self.substitute_template_variables(
+                integration_message_string,
+                variables
+            )
+
+            answer_string = self.embedding_training_data[language][self.embedding_training_data[language]["intent_name"] == "entity_phone_number"]["answer"].to_list()[0].get("first", "")
+
             result["INTENT_ANSWER"] = self.substitute_template_variables(
-                "{{NLP_ENTITY_PHONE_NUMBER_MESSAGE=}}",
+                answer_string,
                 variables
             )
 
@@ -842,18 +843,6 @@ Produce a JSON structure with all variables."""
             else:
                 probabilities[intent] = min(0.9 + len(pl) * 0.1, 1.0)
         return probabilities
-
-    def compute_oscar_intent_similarity(self, query_vector, language: str, business_id: str):
-        """
-        Computes similarities between query vector and oscar training data
-        """
-        business_specific_oscar_intents = self.smart_oscar_training_data[language].get(business_id, [])
-        out = {}
-        for oscar_intent in business_specific_oscar_intents:
-            intent_score = np.dot(oscar_intent["embeddings"], query_vector).max()
-            answer = oscar_intent.get("answer", None)
-            out[answer] = intent_score
-        return out
 
     def extract_ngrams(self, q: str,
                        language: str,
