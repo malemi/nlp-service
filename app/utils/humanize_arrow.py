@@ -1,8 +1,8 @@
+from nlp.dictionary import Dictionary
 from typing import Optional, List, Tuple
 import arrow
 import datetime
 from datetime import timezone
-from nlp.dictionary import Dictionary
 import dateparser
 from collections import OrderedDict
 import logging

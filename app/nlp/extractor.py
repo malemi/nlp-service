@@ -19,6 +19,7 @@ from collections import defaultdict, OrderedDict
 
 from utils.llm_functions import oscar_answer_question, produce_completion_context, get_best_intent_from_embedding, get_best_intent_from_bayes, produce_windows
 
+
 class Extractor:
     """
 
@@ -101,6 +102,7 @@ class Extractor:
         self.night = (21, 0, 3*60)
         self.exact_time_timerange = 15  # "Alle 5 e mezza" => (17, 30, 15)
         self.am_pm = ""
+        self.humanized_today = ""
 
         self.dictionary = Dictionary()
         self.entities_accepted = {"OSCAR",
@@ -214,7 +216,11 @@ class Extractor:
             return {"score": "0", "text": "Empty query"}
         language = language[:2]
 
-        result: Dict[str, str] = {}
+        self.humanized_today = humanize_arrow(date=arrow.now(variables.get("TIMEZONE_STR", "local")), language=language, round_to_minutes=0, absolute_datetime=True, field='date')
+
+        self.humanized_now = humanize_arrow(date=arrow.now(variables.get("TIMEZONE_STR", "local")), language=language, round_to_minutes=0, absolute_datetime=True, field='time')
+
+        result: Dict[str, str] = {"HUMANIZED_TODAY": self.humanized_today, "HUMANIZED_NOW": self.humanized_now}
         any_success = False
 
         self.cleaned_q = q
@@ -222,9 +228,9 @@ class Extractor:
             lan, conf = self.identifier.classify(q)
             if language != lan and conf > 0.95:
                 language = lan
-                result = {"LANGUAGE": [language], "LANGUAGE_CHANGED": "true"}
+                result.update({"LANGUAGE": [language], "LANGUAGE_CHANGED": "true"})
             else:
-                result = {"LANGUAGE": [language], "LANGUAGE_CHANGED": "false"}
+                result.update({"LANGUAGE": [language], "LANGUAGE_CHANGED": "false"})
         else:
             language = language[:2]
 
@@ -236,7 +242,7 @@ class Extractor:
 
         self.logger.debug(f"extract_entities - entities to be analyzed: {entities_analyze}")
         if len(entities_analyze) == 0:
-            return {"score": "0", "text": f"Dont know how to extract entity {entity_types}"}
+            return {"score": "0", "text": f"Dont know how to extract entity {entity_types}", "result": result}
 
         texts = []
         if "OSCAR" in entities_analyze:
@@ -459,7 +465,7 @@ class Extractor:
                         past_conversation += f"\n Representative: {qa[1]}"
             nlp_oscar_context = variables.get("OSCAR_CONTEXT", "")
 
-        now = self.dictionary.translation_dict("if_useful_use", language=language) + self.dictionary.translation_dict("oscar_today", language=language) + humanize_arrow(date=arrow.now(variables.get("TIMEZONE_STR", "local")), language=language, round_to_minutes=0, absolute_datetime=True, field='date') + ", " + humanize_arrow(date=arrow.now(), language=language, round_to_minutes=0, absolute_datetime=True, field='time')
+        now = self.dictionary.translation_dict("if_useful_use", language=language) + self.dictionary.translation_dict("oscar_today", language=language) + self.humanized_today + ", " + self.humanized_now
 
         completion_context = produce_completion_context(question=q,
                                                         questions_embeddings=self.oscar_questions_embeddings_dict[business_id],
@@ -2010,7 +2016,6 @@ Produce a JSON structure with all variables."""
 
         # self.logger.debug(f"!!!!!!!!!!!  Timing 21.1 {(arrow.now() - start_function).microseconds}")
         # start_function = arrow.now()
-
 
         if extracted_time is not None:
             return Extractor.arrow_get(extracted_time), exact_time_timerange

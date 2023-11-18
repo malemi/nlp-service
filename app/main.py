@@ -231,6 +231,7 @@ if not use_cached_data:
                                 "intent_name": intent_name,
                                 "integration_message": integration_message,
                                 "answer": answer,
+                                "intent_action_dict": intent_action_dict,
                                 "row_hash": row_hash}])
                         ], ignore_index=True)
 
@@ -490,7 +491,7 @@ def extract_entities(request: NlpRequest = Body(...,
     if extraction["score"] != "0":
         return ResponseDict(score="1", result=extraction["result"], text=extraction["text"])
     else:
-        return ResponseDict(score="0", text=extraction["text"], result={})
+        return ResponseDict(score="0", result=extraction.get("result", ""), text=extraction["text"])
 
 
 @app.post("/opening")
