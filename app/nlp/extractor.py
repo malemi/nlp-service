@@ -100,6 +100,7 @@ class Extractor:
         self.exact_time_timerange = 15  # "Alle 5 e mezza" => (17, 30, 15)
         self.am_pm = ""
         self.humanized_today = ""
+        self.humanized_now = ""
 
         self.dictionary = Dictionary()
         self.entities_accepted = {"OSCAR",
@@ -214,6 +215,7 @@ class Extractor:
 
         self.humanized_now = humanize_arrow(date=arrow.now(variables.get("TIMEZONE_STR", "local")), language=language, round_to_minutes=0, absolute_datetime=True, field='time')
 
+        variables.update({"HUMANIZED_TODAY": self.humanized_today, "HUMANIZED_NOW": self.humanized_now})
         result: Dict[str, str] = {"HUMANIZED_TODAY": self.humanized_today, "HUMANIZED_NOW": self.humanized_now}
         any_success = False
 
