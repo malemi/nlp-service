@@ -1,5 +1,7 @@
 import json
 import logging
+import time
+from json import JSONDecodeError
 from os import path
 from typing import Dict, Optional
 import codecs
@@ -151,7 +153,10 @@ if not use_cached_data:
     logger.info("Downloading embeddings training data.")
     for language, url in smart_intent_data_training_urls.items():
         if cached_intent_data is not None:
-            old_df = cached_intent_data[language]
+            try:
+                old_df = cached_intent_data[language]
+            except KeyError:
+                old_df = pd.DataFrame()
         else:
             old_df = pd.DataFrame()
         intent_data[language] = pd.DataFrame()
@@ -171,10 +176,25 @@ if not use_cached_data:
                     sentences = ''
                 intent_id = row["intent_id"]
                 intent_name = row["intent_name"]
-                integration_message = json.loads(row["intent_integration_message"])
-                answer = json.loads(row["answer"])
-                intent_action_dict = json.loads(row["intent_action_dict"])
-                # Get eventually cached data
+                try:
+                    integration_message = json.loads(row["intent_integration_message"])
+                except JSONDecodeError:
+                    logger.error(f"Error reading intent_integration_message: {row['intent_integration_message']}")
+                    integration_message = {}
+                    time.sleep(1)
+                try:
+                    answer = json.loads(row["answer"])
+                except JSONDecodeError:
+                    logger.error(f"Error reading answer: {row['answer']}")
+                    answer = {}
+                    time.sleep(1)
+                try:
+                    intent_action_dict = json.loads(row["intent_action_dict"])
+                except JSONDecodeError:
+                    logger.error(f"Error reading intent_action_dict: {row['intent_action_dict']}")
+                    intent_action_dict = {}
+                    time.sleep(1)
+                    # Get eventually cached data
                 if not old_df.empty:
                     if not old_df[old_df["intent_id"] == intent_id].empty:
                         if old_df[old_df["intent_id"] == intent_id].iloc[0]["row_hash"] == row_hash:
