@@ -1109,7 +1109,7 @@ Produce a JSON structure with all variables."""
         result["INTENT_ANSWER"] = ""
         result["INTENT_1"] = intent_dict_list[0]["intent_name"]
         result["ACTION"] = intent_dict_list[0]["action"]
-        result["ACTION_INPUT"] = intent_dict_list[0]["action_input"]
+        result["ACTION_INPUT"] = json.dumps(intent_dict_list[0]["action_input"])
         result["INTENT_INTEGRATION_MESSAGE"] += intent_dict_list[0]["integration_first"]
         result["INTENT_ANSWER"] += self.substitute_template_variables(
             intent_dict_list[0]["answer_first"],
