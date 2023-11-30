@@ -997,15 +997,24 @@ Produce a JSON structure with all variables."""
                 #                "integration_second": "...", "intent_name": "..."}
                 # {'sentence': 'confermo il mio arrivo', 'intent_type': '__EMBEDDINGS__', 'intent_id': '900730847256780', 'intent_name': 'appointment_confirmed', 'integration_message': {'first': "Voleva confermare l'appuntamento", 'second': ", inoltre voleva confermare l'appuntamento."}, 'answer': {'first': ', {{NLP_APPOINTMENT_CONFIRMED_MESSAGE=}}, ', 'second': ''}, 'row_hash': 'aea8700f11736dc2836917eb9c235a54', 'dot_product': 0.8672506335462569}
 
+                answer_first = e.get('answer', {}).get('first', '')
+                answer_second = e.get('answer', {}).get('second', '')
+
                 if variables.get("BUSINESS_OPEN", "true") == "true":
                     action = e['intent_action_dict'].get(business_id, {}).get('open', {}).get('action', '')
                     action_input = (e['intent_action_dict']).get(business_id, {}).get('open', {}).get('action_input', '')
+                    if len(action) > 0:
+                        answer_first = e['intent_action_dict'].get(business_id, {}).get('open', {}).get('answer', {}).get('first')
+                        answer_second = e['intent_action_dict'].get(business_id, {}).get('open', {}).get('answer', {}).get('second')
                 else:
                     action = e['intent_action_dict'].get(business_id, {}).get('closed', {}).get('action', '')
                     action_input = e['intent_action_dict'].get(business_id, {}).get('closed', {}).get('action_input', '')
+                    if len(action) > 0:
+                        answer_first = e['intent_action_dict'].get(business_id, {}).get('open', {}).get('answer', {}).get('first')
+                        answer_second = e['intent_action_dict'].get(business_id, {}).get('open', {}).get('answer', {}).get('second')
 
-                intent_dict = {"answer_first": e.get('answer', {}).get('first', ''),
-                               "answer_second": e.get('answer', {}).get('second', ''),
+                intent_dict = {"answer_first": answer_first,
+                               "answer_second": answer_second,
                                "integration_first": e.get('integration_message', {}).get('first', ''),
                                "integration_second": e.get('integration_message', {}).get('second', ''),
                                "intent_name": e['intent_name'],
@@ -1073,21 +1082,31 @@ Produce a JSON structure with all variables."""
                 #                "integration_second": "...", "intent_name": "..."}
                 # {'sentence': 'confermo il mio arrivo', 'intent_type': '__EMBEDDINGS__', 'intent_id': '900730847256780', 'intent_name': 'appointment_confirmed', 'integration_message': {'first': "Voleva confermare l'appuntamento", 'second': ", inoltre voleva confermare l'appuntamento."}, 'answer': {'first': ', {{NLP_APPOINTMENT_CONFIRMED_MESSAGE=}}, ', 'second': ''}, 'row_hash': 'aea8700f11736dc2836917eb9c235a54', 'dot_product': 0.8672506335462569}
 
+                answer_first = e.get('answer', {}).get('first', '')
+                answer_second = e.get('answer', {}).get('second', '')
+
                 if variables.get("BUSINESS_OPEN", "true") == "true":
                     action = e['intent_action_dict'].get(business_id, {}).get('open', {}).get('action', '')
                     action_input = (e['intent_action_dict']).get(business_id, {}).get('open', {}).get('action_input', '')
+                    if len(action) > 0:
+                        answer_first = e['intent_action_dict'].get(business_id, {}).get('open', {}).get('answer', {}).get('first', '')
+                        answer_second = e['intent_action_dict'].get(business_id, {}).get('open', {}).get('answer', {}).get('second', '')
                 else:
                     action = e['intent_action_dict'].get(business_id, {}).get('closed', {}).get('action', '')
                     action_input = e['intent_action_dict'].get(business_id, {}).get('closed', {}).get('action_input', '')
+                    if len(action) > 0:
+                        answer_first = e['intent_action_dict'].get(business_id, {}).get('open', {}).get('answer', {}).get('first', '')
+                        answer_second = e['intent_action_dict'].get(business_id, {}).get('open', {}).get('answer', {}).get('second', '')
 
-                intent_dict = {"answer_first": e.get('answer', {}).get('first', ''),
-                               "answer_second": e.get('answer', {}).get('second', ''),
+                intent_dict = {"answer_first": answer_first,
+                               "answer_second": answer_second,
                                "integration_first": e.get('integration_message', {}).get('first', ''),
                                "integration_second": e.get('integration_message', {}).get('second', ''),
                                "intent_name": e['intent_name'],
                                "action": action,
                                "action_input": action_input
                                }
+
                 result_list.append((e['dot_product'], intent_dict))
         return {"score": "1", "result": result_list, "text": "Embedding extraction worked. "}
 
