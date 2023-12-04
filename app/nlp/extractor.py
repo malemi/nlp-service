@@ -901,35 +901,59 @@ Produce a JSON structure with all variables."""
             tokens.append(nt)
         tot_keywords = q.count('*')
         cardinality_dict = {}
+        both_tokens = list(zip(orig_tokens, tokens))
 
         if training and q[0] == '%':
             # If a training sentence begins with %, take just the sentence
-            ngrams.append(' '.join(tokens).strip())
+            s = ' '.join(tokens).strip()
+            orig_s = ' '.join(orig_tokens).strip()
+
+            ngrams.append(s)
+            if s != orig_s:
+                ngrams.append(orig_s)
         else:
             # Otherwise both the sentence and all ngrams
-            ngrams.append('%' + ' '.join(tokens).strip())
-            for i, t in enumerate(tokens):
+            s = ' '.join(tokens).strip()
+            orig_s = ' '.join(orig_tokens).strip()
+
+            ngrams.append(s)
+            if s != orig_s:
+                ngrams.append(orig_s)
+
+            for i, (orig_t, t) in enumerate(both_tokens):
                 #n_ngrams.setdefault(t.count('_') + 1, []).append(t)
                 #cardinality_dict[t] = t.count('_') + 1
                 ngrams.append(t)
+                if t != orig_t:
+                    ngrams.append(orig_t)
                 for ng in range(2, self.max_ngrams + 1):
-                    if i < len(tokens) - ng + 1:
-                        seed = t
-                        seed2 = t
+                    if i < len(both_tokens) - ng + 1:
+                        seed = orig_t
+                        seed2 = orig_t
                         for l in range(1, ng):
-                            seed += "_" + tokens[i+l]
+                            seed += "_" + both_tokens[i+l][0]
                             # create bigrams with i and i+2:
                             # if training only for *token, otherwise always
-                            if ((seed2[0] == '*' and t[0] == '*') or training is False) and i+l+1 < len(tokens):
-                                seed2 += "_" + tokens[i+l+1]
+                            if ((seed2[0] == '*' and t[0] == '*') or training is False) and i+l+1 < len(both_tokens):
+                                seed2 += "_" + both_tokens[i+l+1][0]
                         ngrams.append(seed)
+                        if t != orig_t:
+                            seed = orig_t
+                            seed2 = orig_t
+                            for l in range(1, ng):
+                                seed += "_" + both_tokens[i+l][1]
+                                # create bigrams with i and i+2:
+                                # if training only for *token, otherwise always
+                                if ((seed2[0] == '*' and t[0] == '*') or training is False) and i+l+1 < len(both_tokens):
+                                    seed2 += "_" + both_tokens[i+l+1][1]
+                            ngrams.append(seed)
 
         # produce 2-grams skipping the middle gram of a 3-gram. "pippo loves pluto" => pippo_pluto
         ngrams_copy = ngrams.copy()
         for ngram in ngrams_copy:
             # avoid that bigrams inputed as bigrams in the training sentence are split
             # eg "non_ricordo a che ora" should not produce "non_a"
-            if ngram.count('_') == 2 and ngram[0] != '%' and ngram not in tokens and ngram[:len(ngram) - ngram[::-1].index('_')-1] not in tokens and ngram[ngram.index('_')+1:] not in tokens:
+            if ngram.count('_') == 2 and ngram[0] != '%' and ngram not in tokens and ngram not in orig_tokens and ngram[:len(ngram) - ngram[::-1].index('_')-1] not in tokens and ngram[:len(ngram) - ngram[::-1].index('_')-1] not in orig_tokens and ngram[ngram.index('_')+1:] not in tokens and ngram[ngram.index('_')+1:] not in orig_tokens:
                 monos = ngram.split("_")
                 ngrams.append(monos[0] + "_" + monos[2])
 
