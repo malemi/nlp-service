@@ -170,6 +170,7 @@ def get_best_intent_from_embedding(df: pd.DataFrame,
     :param query_embeddings: a list of numpy array
     :param threshold: minimum accepted value of the dot product for the output
     :param accepted_types: list of accepted intent_type
+    :param business_id: extract also intents for this b_id
     :returns: a list containing the intent_name of the rows where the dot product between query_embedding and the arrays composing df["embeddings"] is above "threshold" and for which df["intent_type"] is in accepted_types
     """
 

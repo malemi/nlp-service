@@ -61,8 +61,7 @@ class Extractor:
                  logger_level,
                  supported_languages: list,
                  name_file_prefix: str,
-                 intent_training_data: dict,
-                 embedding_training_data: dict,
+                 training_data: dict,
                  allowed_sectors: dict,
                  oscar_qa_df_dict: dict,
                  oscar_questions_embeddings_dict: dict,
@@ -119,8 +118,8 @@ class Extractor:
                             PhoneNumberType.TOLL_FREE: "toll_free", PhoneNumberType.UAN: "uan",
                             PhoneNumberType.UNKNOWN: "unknown", PhoneNumberType.VOIP: "voip"}
 
-        self.intent_training_data = intent_training_data
-        self.embedding_training_data = embedding_training_data
+        # DELETE self.intent_training_data = intent_training_data
+        self.training_data = training_data
 
         self.allowed_sectors_per_intent = allowed_sectors
         self.allowed_intents_per_sector = {}
@@ -164,11 +163,10 @@ class Extractor:
         # Each intent starts with intents_sentences_baseline in the counting of sentences
         self.intents_sentences_baseline = 0
         self.bayes_language_biz_intents_dict = {}
-        for l in self.intent_training_data.keys():
-            if self.embedding_training_data.get(l) is not None:
-                df = self.embedding_training_data.get(l)
-                bayes_df = df[(df["extraction_type"] == "__BAYES__") & df["business_id"].notna()  &
-                              (df["business_id"].str.len() > 0)]
+        for l in self.training_data.keys():
+            if self.training_data.get(l) is not None:
+                df = self.training_data.get(l)
+                bayes_df = df[(df["extraction_type"] == "__BAYES__")]
 
                 self.bayes_language_biz_intents_dict[l] = bayes_df.groupby("business_id")["intent_name"].apply(list).to_dict()
 
@@ -630,14 +628,14 @@ Produce a JSON structure with all variables."""
         if len(numbers) == 0:
             result["score"] = "0"
 
-            integration_message_string = self.embedding_training_data[language][self.embedding_training_data[language]["intent_name"] == "entity_phone_number_none"]["integration_message"].to_list()[0].get("first", "")
+            integration_message_string = self.training_data[language][self.training_data[language]["intent_name"] == "entity_phone_number_none"]["integration_message"].to_list()[0].get("first", "")
 
             result["INTENT_INTEGRATION_MESSAGE"] = self.substitute_template_variables(
                 integration_message_string,
                 variables
             )
 
-            answer_string = self.embedding_training_data[language][self.embedding_training_data[language]["intent_name"] == "entity_phone_number_none"]["answer"].to_list()[0].get("first", "")
+            answer_string = self.training_data[language][self.training_data[language]["intent_name"] == "entity_phone_number_none"]["answer"].to_list()[0].get("first", "")
 
             result["INTENT_ANSWER"] = self.substitute_template_variables(
                 answer_string,
@@ -653,14 +651,14 @@ Produce a JSON structure with all variables."""
             self.logger.debug(f"extract_phone_number: number {extracted_phone_number}, type {extracted_phone_number_type} found")
 
             result["score"] = "1"
-            integration_message_string = self.embedding_training_data[language][self.embedding_training_data[language]["intent_name"] == "entity_phone_number"]["integration_message"].to_list()[0].get("first", "")
+            integration_message_string = self.training_data[language][self.training_data[language]["intent_name"] == "entity_phone_number"]["integration_message"].to_list()[0].get("first", "")
 
             result["INTENT_INTEGRATION_MESSAGE"] = self.substitute_template_variables(
                 integration_message_string,
                 variables
             )
 
-            answer_string = self.embedding_training_data[language][self.embedding_training_data[language]["intent_name"] == "entity_phone_number"]["answer"].to_list()[0].get("first", "")
+            answer_string = self.training_data[language][self.training_data[language]["intent_name"] == "entity_phone_number"]["answer"].to_list()[0].get("first", "")
 
             result["INTENT_ANSWER"] = self.substitute_template_variables(
                 answer_string,
@@ -719,9 +717,9 @@ Produce a JSON structure with all variables."""
         all_ngrams = set()
 
         for intent in intent_sentences.keys():
-            if intent not in self.allowed_sectors_per_intent.keys() and self.embedding_training_data[language][(self.embedding_training_data[language]["extraction_type"] == "__BAYES__") &
-                                                                                                               (self.embedding_training_data[language]["intent_name"] == intent) &
-                                                                                                               (self.embedding_training_data[language]["business_id"].notna())].empty:
+            if intent not in self.allowed_sectors_per_intent.keys() and self.training_data[language][(self.training_data[language]["extraction_type"] == "__BAYES__") &
+                                                                                                     (self.training_data[language]["intent_name"] == intent) &
+                                                                                                     (self.training_data[language]["business_id"].notna())].empty:
                 self.logger.error(f"Intent {intent} is not allowed, skipping.")
                 continue
             for sentence in intent_sentences[intent]:
@@ -748,9 +746,9 @@ Produce a JSON structure with all variables."""
                             ngram_intent_count.setdefault(ngram, defaultdict(int))[intent] += 1
 
         for intent in intent_sentences.keys():
-            if intent not in self.allowed_sectors_per_intent.keys() and self.embedding_training_data[language][(self.embedding_training_data[language]["extraction_type"] == "__BAYES__") &
-                                                                                                               (self.embedding_training_data[language]["intent_name"] == intent) &
-                                                                                                               (self.embedding_training_data[language]["business_id"].notna())].empty:
+            if intent not in self.allowed_sectors_per_intent.keys() and self.training_data[language][(self.training_data[language]["extraction_type"] == "__BAYES__") &
+                                                                                                     (self.training_data[language]["intent_name"] == intent) &
+                                                                                                     (self.training_data[language]["business_id"].notna())].empty:
                 self.logger.error(f"Training ngrams of not allowed intent: {intent}, skipping.")
                 continue
             p_i = len(intent_sentences[intent]) / total_sentences
@@ -1004,7 +1002,7 @@ Produce a JSON structure with all variables."""
 
         self.logger.debug(f"Probabilities: {probabilities}, threshold: {self.probability_threshold}")
 
-        intent_list = get_best_intent_from_bayes(df=self.embedding_training_data[language],
+        intent_list = get_best_intent_from_bayes(df=self.training_data[language],
                                                  intent_probabilities=probabilities,
                                                  threshold=self.probability_threshold,
                                                  accepted_types=["__BAYES__"],
@@ -1087,9 +1085,10 @@ Produce a JSON structure with all variables."""
         query_list = produce_windows(q=q, width=self.word_windows_width, step=self.word_windows_step)
         query_embeddings = openai.Embedding.create(input=query_list, model=self.embedding_model)["data"]
         query_embeddings = [np.array(e["embedding"]) for e in query_embeddings]
-        if language not in self.embedding_training_data.keys():
+        if language not in self.training_data.keys():
             return {"score": "0", "text": f"Language '{language}' not found in training data."}
-        intent_list = get_best_intent_from_embedding(df=self.embedding_training_data[language],
+        # Get the intents, included the ones for this business ID
+        intent_list = get_best_intent_from_embedding(df=self.training_data[language],
                                                      query_embeddings=query_embeddings,
                                                      threshold=self.embedding_threshold,
                                                      accepted_types=["__EMBEDDINGS__"],
