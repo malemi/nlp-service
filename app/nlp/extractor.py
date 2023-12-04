@@ -934,19 +934,20 @@ Produce a JSON structure with all variables."""
                             seed += "_" + both_tokens[i+l][0]
                             # create bigrams with i and i+2:
                             # if training only for *token, otherwise always
-                            if ((seed2[0] == '*' and t[0] == '*') or training is False) and i+l+1 < len(both_tokens):
+                            if ((seed2[0] == '*' and orig_t[0] == '*') or training is False) and i+l+1 < len(both_tokens):
                                 seed2 += "_" + both_tokens[i+l+1][0]
                         ngrams.append(seed)
-                        if t != orig_t:
-                            seed = orig_t
-                            seed2 = orig_t
-                            for l in range(1, ng):
-                                seed += "_" + both_tokens[i+l][1]
-                                # create bigrams with i and i+2:
-                                # if training only for *token, otherwise always
-                                if ((seed2[0] == '*' and t[0] == '*') or training is False) and i+l+1 < len(both_tokens):
-                                    seed2 += "_" + both_tokens[i+l+1][1]
-                            ngrams.append(seed)
+
+                        orig_seed = orig_t
+                        orig_seed2 = orig_t
+                        for l in range(1, ng):
+                            orig_seed += "_" + both_tokens[i+l][1]
+                            # create bigrams with i and i+2:
+                            # if training only for *token, otherwise always
+                            if ((orig_seed2[0] == '*' and t[0] == '*') or training is False) and i+l+1 < len(both_tokens):
+                                orig_seed2 += "_" + both_tokens[i+l+1][1]
+                        if orig_seed != seed:
+                            ngrams.append(orig_seed)
 
         # produce 2-grams skipping the middle gram of a 3-gram. "pippo loves pluto" => pippo_pluto
         ngrams_copy = ngrams.copy()
