@@ -873,7 +873,7 @@ Produce a JSON structure with all variables."""
         "%pronto" produces  ['%pronto']
         "%buongiorno a lei" produces ["%buongiorno a lei"]
         training is False:
-        "non sono pronto" produces [non_sono sono_pronto %non sono pronto%]
+        "non sono pronto" produces [non_sono sono_pronto %non sono pronto]
 
         :param q: "conferma quando_era"
         :param language: language for excluding certain words
@@ -905,16 +905,16 @@ Produce a JSON structure with all variables."""
 
         if training and q[0] == '%':
             # If a training sentence begins with %, take just the sentence
-            s = ' '.join(tokens).strip()
-            orig_s = ' '.join(orig_tokens).strip()
+            s = '_'.join(tokens).strip()
+            orig_s = '_'.join(orig_tokens).strip()
 
             ngrams.append(s)
             if s != orig_s:
                 ngrams.append(orig_s)
         else:
             # Otherwise both the sentence and all ngrams
-            s = ' '.join(tokens).strip()
-            orig_s = ' '.join(orig_tokens).strip()
+            s = '%' + '_'.join(tokens).strip()
+            orig_s = '%' + '_'.join(orig_tokens).strip()
 
             ngrams.append(s)
             if s != orig_s:
