@@ -152,6 +152,8 @@ if not use_cached_data:
 
     logger.info("Downloading embeddings training data.")
     for language, url in smart_intent_data_training_urls.items():
+        if language not in supported_languages:
+            continue
         if cached_intent_data is not None:
             try:
                 old_df = cached_intent_data[language]
@@ -177,19 +179,19 @@ if not use_cached_data:
             try:
                 integration_message = json.loads(row["intent_integration_message"])
             except JSONDecodeError:
-                logger.error(f"Error reading intent_integration_message: {row['intent_integration_message']}")
+                logger.error(f"Error reading intent_integration_message ({language}, {intent_id}): {row['intent_integration_message']}")
                 integration_message = {}
                 time.sleep(1)
             try:
                 answer = json.loads(row["answer"])
             except JSONDecodeError:
-                logger.error(f"Error reading answer: {row['answer']}")
+                logger.error(f"Error reading answer ({language}, {intent_id}): {row['answer']}")
                 answer = {}
                 time.sleep(1)
             try:
                 intent_action_dict = json.loads(row["intent_action_dict"])
             except JSONDecodeError:
-                logger.error(f"Error reading intent_action_dict: {row['intent_action_dict']}")
+                logger.error(f"Error reading intent_action_dict ({language}, {intent_id}): {row['intent_action_dict']}")
                 intent_action_dict = {}
                 time.sleep(1)
                 # Get eventually cached data
@@ -200,7 +202,7 @@ if not use_cached_data:
                                                            old_df[old_df["intent_id"] == intent_id]],
                                                           ignore_index=True
                                                           )
-                        logger.info(f"Adding cached training data for intent {intent_id}")
+                        logger.info(f"Adding cached training data for intent {intent_id} ({language})")
                         continue
                     else:
                         logger.info(f"No cached data for intent {intent_id}")
@@ -211,7 +213,7 @@ if not use_cached_data:
                 if len(sentences) == 0:
                     logger.error(f"Found EMBEDDINGS intent without sentences. ID {intent_id}, name: {intent_name}")
                     continue
-                logger.info(f"Asking embeddings for intent ID {intent_id}")
+                logger.info(f"Asking embeddings for intent ID {intent_id} ({language})")
                 try:
                     embeddings_data = openai.Embedding.create(input=sentences, model=embedding_model)
                 except Exception as e:

@@ -170,10 +170,12 @@ class Extractor:
 
                 self.bayes_language_biz_intents_dict[l] = bayes_df.groupby("business_id")["intent_name"].apply(list).to_dict()
 
-            self.probabilities_language_ngram_intent[l], self.ngram_tuple_intent[l] = self._preprocess_intent_ngrams(
-                intent_sentences=self.intent_training_data[l],
-                language=l
-            )
+                bayes_training_data = bayes_df.groupby('intent_name')['sentence'].apply(list).to_dict()
+
+                self.probabilities_language_ngram_intent[l], self.ngram_tuple_intent[l] = self._preprocess_intent_ngrams(
+                    intent_sentences=bayes_training_data,
+                    language=l
+                )
 
         # Sometimes an extraction can clean the query, eg "Tomorrow for two people" in "PEOPLE_NUMBER"
         # makes self.cleaned_q = "tomorrow", and self.cleaned_q is then reused in "DATETIME".
