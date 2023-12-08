@@ -132,6 +132,53 @@ def humanize_arrow(date: arrow.arrow.Arrow,
             return f"{at_hour}{and_min}"
         elif field == "date":
             return day
+
+    elif language[:2] == "de":
+        if abs(now - old_date).total_seconds() < 60 and not absolute_datetime:
+            if field is None or field == "time":
+                return "jetzt"
+            else:
+                return "heute"
+    if date.minute == 0:
+        and_min = "Uhr"
+    else:
+        and_min = f":{date.minute:02d}"
+
+    if date.datetime.date() == arrow.now().datetime.date() and not absolute_datetime:
+        day = " heute "
+    elif date.datetime.date() - arrow.now().datetime.date() == datetime.timedelta(days=1) and not absolute_datetime:
+        day = " morgen "
+    else:
+        day = f"{date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)}"
+    if field is None:
+        return f" {day} um {date.hour}{and_min}"
+    elif field == "time":
+        return f"{date.hour}{and_min}"
+    elif field == "date":
+        return day
+    elif language[:2] == "pt":
+        if abs(now - old_date).total_seconds() < 60 and not absolute_datetime:
+            if field is None or field == "time":
+                return "agora"
+            else:
+                return "hoje"
+
+    if date.minute == 0:
+        and_min = "em ponto"
+    else:
+        and_min = f":{date.minute:02d}"
+    if date.datetime.date() == arrow.now().datetime.date() and not absolute_datetime:
+        day = " hoje "
+    elif date.datetime.date() - arrow.now().datetime.date() == datetime.timedelta(days=1) and not absolute_datetime:
+        day = " amanhã "
+    else:
+        day = f"{date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)}"
+    if field is None:
+        return f" {day} às {date.hour}{and_min}"
+    elif field == "time":
+        return f"{date.hour}{and_min}"
+    elif field == "date":
+        return day
     else:
         if field is None:
             return f"{date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)} {date.format('HH:mm')}"

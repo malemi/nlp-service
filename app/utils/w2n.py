@@ -211,14 +211,106 @@ number_systems = {"en": {
         'millón': 1000000,
         'mil millones': 1000000000,
         'punto': '.'
+    },
+    "pt": {
+        'zero': 0,
+        '1o': 1,
+        'primeiro': 1,
+        'um': 1,
+        'dois': 2,
+        '2o': 2,
+        'segundo': 2,
+        'três': 3,
+        '3o': 3,
+        'terceiro': 3,
+        'quatro': 4,
+        'cinco': 5,
+        'seis': 6,
+        'sete': 7,
+        'oito': 8,
+        'nove': 9,
+        'dez': 10,
+        'onze': 11,
+        'doze': 12,
+        'treze': 13,
+        'catorze': 14,
+        'quinze': 15,
+        'dezesseis': 16,
+        'dezessete': 17,
+        'dezoito': 18,
+        'dezenove': 19,
+        'vinte': 20,
+        'trinta': 30,
+        'quarenta': 40,
+        'cinquenta': 50,
+        'sessenta': 60,
+        'setenta': 70,
+        'oitenta': 80,
+        'noventa': 90,
+        'cem': 100,
+        'mil': 1000,
+        'milhão': 1000000,
+        'bilhão': 1000000000,
+        'ponto': '.'
+    },
+    "de": {
+        'null': 0,
+        '1.': 1,
+        'erster': 1,
+        'eins': 1,
+        'zwei': 2,
+        '2.': 2,
+        'zweiter': 2,
+        'drei': 3,
+        '3.': 3,
+        'dritter': 3,
+        'vier': 4,
+        'fünf': 5,
+        'sechs': 6,
+        'sieben': 7,
+        'acht': 8,
+        'neun': 9,
+        'zehn': 10,
+        'elf': 11,
+        'zwölf': 12,
+        'dreizehn': 13,
+        'vierzehn': 14,
+        'fünfzehn': 15,
+        'sechzehn': 16,
+        'siebzehn': 17,
+        'achtzehn': 18,
+        'neunzehn': 19,
+        'zwanzig': 20,
+        'dreißig': 30,
+        'vierzig': 40,
+        'fünfzig': 50,
+        'sechzig': 60,
+        'siebzig': 70,
+        'achtzig': 80,
+        'neunzig': 90,
+        'hundert': 100,
+        'tausend': 1000,
+        'Million': 1000000,
+        'Milliarde': 1000000000,
+        'Punkt': '.'
+        }
     }
+
+decimal_words_lan = {
+    "en":
+        ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'],
+    "it":
+        ['zero', 'uno', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove'],
+    "es":
+        ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'],
+    "fr":
+        ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf'],
+    "pt":
+        ['zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove'],
+    "de":
+        ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun']
 }
 
-decimal_words_lan = {"en":
-                         ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'],
-                     "it":
-                         ['zero', 'uno', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove']
-                     }
 
 
 def tokens2numbers(tokens: List[str], language: str) -> (List[str], List[int]):
