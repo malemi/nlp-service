@@ -7,9 +7,10 @@ import pandas as pd
 from typing import Optional, Dict
 from logging import Logger
 import tiktoken
-from typing import List, Dict, Set
+from typing import List, Dict, Set, Union
 from sklearn.metrics.pairwise import cosine_similarity
 import requests
+
 
 def get_openai_embedding(text: str, embedding_model: str) -> list[float]:
     result = openai.Embedding.create(
@@ -100,7 +101,7 @@ def produce_completion_context(question: str,
 
     return context
 
-
+#TODO Delete
 def oscar_answer_question(prompt: str,
                           completions_model: str,
                           max_tokens: int) -> Dict[str, str]:
@@ -153,7 +154,7 @@ def get_best_intent_from_embedding(df: pd.DataFrame,
                                    threshold: float,
                                    accepted_types: List[str],
                                    business_id: str,
-                                   allowed_intents: Set[str]) -> Optional[List[Dict[str, str]]]:
+                                   allowed_intents: Set[str]) -> List[Dict[str, Union[str, Dict[str, str]]]]:
     """
     Get the intent_name for embeddings which have dot product above a threshold and belong to accepted_ids.
 
@@ -176,12 +177,14 @@ def get_best_intent_from_embedding(df: pd.DataFrame,
 
     # Filter df based on accepted_types and allowed_intents
     #filtered_df = df[(df["intent_type"].isin(accepted_types) &   ]
+
     filtered_df = df[
         (df["intent_name"].isin(allowed_intents) & df["extraction_type"].isin(accepted_types))
         |
         ((df["business_id"] == business_id) & df["extraction_type"].isin(accepted_types))
         ]
-
+    if len(filtered_df) == 0:
+        return []
     # Cosine matrix
     embedding_list = np.array(filtered_df['embedding'].to_list())
     similarity_matrix = cosine_similarity(embedding_list, query_embeddings)
@@ -224,7 +227,7 @@ def get_best_intent_from_bayes(df: pd.DataFrame,
                                threshold: float,
                                accepted_types: List[str],
                                business_id: str,
-                               allowed_intents: Set[str]) -> Optional[List[Dict[str, str]]]:
+                               allowed_intents: Set[str]) -> List[Dict[str, Union[str, Dict[str, str]]]]:
     """
     Get the intent_name for embeddings which have probability above a threshold and belong to accepted_ids.
 
@@ -241,46 +244,45 @@ def get_best_intent_from_bayes(df: pd.DataFrame,
     """
 
     # Filter df based on accepted_types and allowed_intents
-    filtered_df = df[
+    df = df[
         (df["intent_name"].isin(allowed_intents) & df["extraction_type"].isin(accepted_types))
         |
         ((df["business_id"] == business_id) & df["extraction_type"].isin(accepted_types))
         ]
 
     # Filter rows where intent_name is a key in the probabilities dictionary
-    filtered_df = filtered_df[filtered_df['intent_name'].isin(intent_probabilities.keys())]
+    df = df[df['intent_name'].isin(intent_probabilities.keys())]
 
     # Create a new 'probability' column with values from the probabilities dictionary
-    filtered_df['probability'] = filtered_df['intent_name'].map(intent_probabilities)
+    df['probability'] = df['intent_name'].map(intent_probabilities)
 
-    # Filter based on threshold
-    best_intents_df = filtered_df[filtered_df['probability'] > threshold]
+    # Convert empty strings in 'business_id' to None for sorting
+    df['business_id_for_sort'] = df['business_id'].replace('', None)
 
-    if best_intents_df.empty:
+    testone = df.to_dict()
+    best_intents_df = (
+        df[df["probability"] > threshold]
+        .sort_values(by=["probability", "business_id_for_sort"], ascending=[False, True])  # if business_id, should stay up
+        .drop_duplicates(subset=["intent_name"])
+        .head(2)
+    )
+
+    best_intents_df.reset_index(drop=True, inplace=True)  # reset and creat new indexes
+
+    non_empty_business_id_rows = best_intents_df[best_intents_df['business_id'] != '']
+
+    # Selecting rows based on business_id criteria
+    if not non_empty_business_id_rows.empty:
+        # If there is at least one row with a non-empty business_id, select the top one
+        selected_row = non_empty_business_id_rows.head(1)
+    else:
+        # If there are no rows with non-empty business_id, select the top two rows
+        selected_row = best_intents_df
+
+    if selected_row.empty:
         return []
-
-    # only return one intent per distance
-    idx = best_intents_df.groupby('intent_name')['probability'].transform(max) == best_intents_df['probability']
-    best_intents_df = best_intents_df[idx]
-
-    best_intents_df = best_intents_df.sort_values(by="probability", ascending=False)
-
-    if best_intents_df.shape[0] > 1:
-        if best_intents_df.iloc[0]["extraction_type"] == "__BAYES__":
-            # Filter df based on "__BAYES__"
-            best_intents_df = best_intents_df[best_intents_df["extraction_type"] == "__BAYES__"]
-            # Take two intents only when they are really close to training sentences
-            if best_intents_df["probability"].iloc[1] > best_intents_df["probability"].iloc[0]*0.97:
-                best_intents_df = best_intents_df.iloc[:2]
-            else:
-                best_intents_df = best_intents_df.iloc[[0]]
-        else:
-            # If first row's "business_id" is not "__BAYES__", return only that row
-            best_intents_df = best_intents_df.iloc[[0]]
-
-    result = best_intents_df.drop(columns=['embedding']).sort_values(by='probability', ascending=False).to_dict(orient='records')
-
-    return result
+    else:
+        return selected_row.drop(columns=['embedding', 'business_id_for_sort']).to_dict(orient='records')
 
 
 def call_gpt_completion(messages, model, functions=None,

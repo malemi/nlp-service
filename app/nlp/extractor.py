@@ -260,7 +260,8 @@ class Extractor:
         if "FIRST_NAME" in entities_analyze:
             extraction = self.extract_first_name(q=q,
                                                  language=language,
-                                                 use_indicator=False)
+                                                 use_indicator=False,
+                                                 variables=variables)
             if extraction['score'] != "0":
                 any_success = True
                 extraction.pop('score', "1")
@@ -273,7 +274,8 @@ class Extractor:
         if "FIRST_NAME_LONG_TEXT" in entities_analyze:
             extraction = self.extract_first_name(q=q,
                                                  language=language,
-                                                 use_indicator=True)
+                                                 use_indicator=True,
+                                                 variables=variables)
             if extraction['score'] != "0":
                 any_success = True
                 extraction.pop('score', "1")
@@ -285,7 +287,11 @@ class Extractor:
 
         if "INTENT" in entities_analyze or "SMART_INTENT" in entities_analyze:
             if sector is not None:
-                allowed_intents = set(self.allowed_intents_per_sector[sector])
+                if self.allowed_intents_per_sector.get(sector) is None:
+                    self.logger.warning(f"Sector {sector} not found, only private intent related to BUSINESS_ID allowed")
+                    allowed_intents = set()
+                else:
+                    allowed_intents = set(self.allowed_intents_per_sector[sector])
             else:
                 allowed_intents = set(self.allowed_sectors_per_intent.keys())
             embedding_extraction = self.embedding_intent_extraction(
@@ -703,7 +709,7 @@ Produce a JSON structure with all variables."""
 
         :param intent_sentences: {"callback": ["richiamatemi", "richiamami"....], ....}
         :param language:
-        :return {'operatore': {'talk_to_operator': 0.1, 'other_intent: 0.2, ...}, 'word': {...}},
+        :return {'operatore': {'transfer_operator': 0.1, 'other_intent: 0.2, ...}, 'word': {...}},
                 {('voglio', 'prenotare'): 'reservation', ...}
         """
         self.logger.debug(f"_preprocess_intent_ngrams called for {language}.")
@@ -815,7 +821,7 @@ Produce a JSON structure with all variables."""
         """
         n_ngrams, cardinality_dict = self.extract_ngrams(q=q, language=language, training=training)
 
-        self.logger.debug(f"extract_intent: n_ngrams: {n_ngrams} for {language}.")
+        self.logger.debug(f"compute_intent_probabilities: n_ngrams: {n_ngrams} for {language}.")
         # When we encounter a positive in the n-grams set this increases
         # the probability that the intent must be considered.
         # Specifically, as usual
@@ -983,7 +989,7 @@ Produce a JSON structure with all variables."""
         """
 
         if variables is None:
-            self.logger.error("No Variables??")
+            self.logger.warning("No Variables (allowed in ")
             return {"score": "0", "text": "Missing variables field"}
         business_id = variables.get("BUSINESS_ID")
         if business_id is None:
@@ -1048,7 +1054,7 @@ Produce a JSON structure with all variables."""
                                }
 
                 result_list.append((e['probability'], intent_dict))
-                return {"score": "1", "result": result_list, "text": "Bayes extraction worked. "}
+            return {"score": "1", "result": result_list, "text": "Bayes extraction worked. "}
 
     def embedding_intent_extraction(self, q: str,
                                     language: str,
@@ -1081,6 +1087,9 @@ Produce a JSON structure with all variables."""
         if business_id is None:
             self.logger.error("No BUSINESS_ID found in variables")
             return {"score": "0", "text": "Missing BUSINESS_ID"}
+
+        if allowed_intents is None:
+            allowed_intents = set(self.allowed_sectors_per_intent.keys())
 
         self.logger.debug(f"Allowed intents: {allowed_intents}")
 
@@ -1148,7 +1157,7 @@ Produce a JSON structure with all variables."""
                 (1.0, {'answer_first': ', {{NLP_URGENCY_MESSAGE=}},', 'answer_second': ', {{NLP_URGENCY_MESSAGE=}},', 'integration_first': 'Ha manifestato una certa urgenza nella sua richiesta', 'integration_second': ', inoltre ha manifestato una certa fretta', 'intent_name': 'urgency'}),
                 (0.91, {'answer_first': "per i tamponi può prenotare l'appuntamento", 'answer_second': '', 'integration_first': 'voleva informazioni sui tamponi.', 'integration_second': '', 'intent_name': 'igea_tamponi_tampone'})]
 
-        :param all_results:
+        :param all_results: embedding + bayes results
         :param variables:
         :return:
         """
@@ -1204,11 +1213,14 @@ Produce a JSON structure with all variables."""
 
         return tokens, n_indexes, numbers
 
-    def extract_first_name(self, q: str, language: str, use_indicator: bool = False) -> Dict[str, Union[str,int]]:
+    def extract_first_name(self, q: str, language: str,
+                           use_indicator: bool = False,
+                           variables: Optional[dict] = None) -> Dict[str, Union[str,int]]:
         """
         :param q:
         :param language:
         :param use_indicator: look for "sono ...", "mi chiamo..."
+        :param variables: the vars
         :return:  {"FIRST_NAME": "John", "NAME_INDICATOR": "true", "score": "1"}
         """
         self.logger.info(f"Called extract_first_name with query '{q}', language: {language}, use_indicator: {use_indicator}")
@@ -1261,15 +1273,9 @@ Produce a JSON structure with all variables."""
                                     else:
                                         continue
             # "Mario Rossi, chiamavo per la moto" => OK take name if at beginning
-            # "Cercavo Mario" => There is the intent talk_to_someone
-            # "Pronto Rocco?" => Intent pronto
             if first_name is None:
-                first_name_indexes = token2indexes.get(names[0])
-                if first_name_indexes is not None:
-                    if first_name_indexes[0] < 3:
-                        intents = self.bayes_intent_extraction(q=' '.join(tokens[:first_name_indexes[0] + 1]), language=language, allowed_intents=None, variables=None)
-                        if intents is None:
-                            first_name = names[0]
+                if token2indexes.get(names[0], [100])[0] == 0:
+                    first_name = names[0]
 
         if first_name is None and name_indicator:
             return {"NAME_INDICATOR": "true", "score": "1"}
@@ -1280,6 +1286,7 @@ Produce a JSON structure with all variables."""
         else:
             return result
 
+    #TODO Delete?
     def add_name_info_to_result(self, result: Dict, q, language) -> Tuple[bool, Dict]:
         """
         :result: (name_understood, result with key-value "NAME_INDICATOR" and "FIRST_NAME" if...)
