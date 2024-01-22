@@ -36,12 +36,12 @@ It can be performed with `"entity_types": ["FIRST_NAME_LONG_TEXT"]` or `"entity_
 `FIRST_NAME_LONG_TEXT` extracts only names "typical" of the language (there are 4 dataset at the moment: it, en, es, fr, see below for the sources), and only if the name is close to an identifier, in the right order, e.g.
 
 ```
-curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract"  -H 'Content-Type: application/json' -d '{"text": "Hola Carlos, habla Ariana. Llamaba para preguntarte si recibiste mi mensaje",  "language": "es", "entity_types": ["FIRST_NAME_LONG_TEXT"], "day_start_hour": 10, "timezone_str": "Europe/Rome"}' | json_pp
+curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract"  -H 'Content-Type: application/json' -d '{"text": "Hola Carlos, habla Ariana. Llamaba para preguntarte si recibiste mi mensaje",  "language": "es", "entity_types": ["FIRST_NAME_LONG_TEXT"], "day_start_hour": 10, "timezone_str": "Europe/Rome",  "variables": {"BUSINESS_ID": "f1040cce-6a5a-3cf4-9332-a75e82d1e46e",  "NLP_URGENCY_MESSAGE": "faremo il prima possibile", "NLP_HUMANIZED_NOW_IS": "sono le 7:14", "NLP_HUMANIZED_TODAY_IS": "sabato 18 novembre 2023", "NLP_ENTITY_PHONE_NUMBER_NONE_MESSAGE": "No number", "NLP_ENTITY_PHONE_NUMBER_MESSAGE": "Grazie per il numero", "BUSINESS_OPEN": "true" }}' | json_pp
 ```
  returns _Ariana_ because it is soon _after_ "habla".
 
 ```
-curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract"  -H 'Content-Type: application/json' -d '{"text": "hello John, Mario speaking",  "language": "en", "entity_types": ["FIRST_NAME_LONG_TEXT"], "day_start_hour": 10, "timezone_str": "Europe/Rome"}'
+curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract"  -H 'Content-Type: application/json' -d '{"text": "hello John, Mario speaking",  "language": "en", "entity_types": ["FIRST_NAME_LONG_TEXT"], "day_start_hour": 10, "timezone_str": "Europe/Rome",  "variables": {"BUSINESS_ID": "f1040cce-6a5a-3cf4-9332-a75e82d1e46e",  "NLP_URGENCY_MESSAGE": "faremo il prima possibile", "NLP_HUMANIZED_NOW_IS": "sono le 7:14", "NLP_HUMANIZED_TODAY_IS": "sabato 18 novembre 2023", "NLP_ENTITY_PHONE_NUMBER_NONE_MESSAGE": "No number", "NLP_ENTITY_PHONE_NUMBER_MESSAGE": "Grazie per il numero", "BUSINESS_OPEN": "true" }}'
 ```
 
 returns _Mario_ because it's closer to "speaking"
@@ -66,14 +66,7 @@ During training:
 
 During extraction:
 
-"non sono pronto" produces ["non_sono sono_pronto", "%non sono pronto"]
-
-
-There are 3 "tables":
-
-`language | sentence | intent` (at the moment there are 3 different sheets so we can use google translate)
-`intent | intent_answer | intent_integration_message`: for each intent what the assistant will answer to the caller, and how will integrate the message to the user
-`intent | allowed_sectors`: for each intent, the sectors allowed to "receive" a certain intent
+"non sono pronto" produces ["non_sono", "sono_pronto", "%non sono pronto"]
 
 ## Docker:
 ```
@@ -91,21 +84,14 @@ KEY=jdo238er7fhhssd8sd76
 curl -X GET  "http://${HOST}:${PORT}/"
 ```
 
-On test env:
-PORT=7999
-HOST=localhost
-KEY=jdo238er7fhhssd8sd76
-
-
-
 Name Long Text:
+
 ```bash
-curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract"  -H 'Content-Type: application/json' -d '{"text": "sono pippo e ho dolore",  "language": "it", "entity_types": ["INTENT"], "day_start_hour": 12 , "timezone_str": "Europe/Rome", "sector": "health"}'
+curl -X POST -H "key: ${KEY}" "http://${HOST}:${PORT}/extract"  -H 'Content-Type: application/json' -d '{"text": "sono pippo e ho dolore",  "language": "it", "entity_types": ["INTENT", "FIRST_NAME_LONG_TEXT"], "day_start_hour": 12 , "timezone_str": "Europe/Rome", "sector": "health",  "variables": {"BUSINESS_ID": "f1040cce-6a5a-3cf4-9332-a75e82d1e46e",  "NLP_URGENCY_MESSAGE": "faremo il prima possibile", "NLP_HUMANIZED_NOW_IS": "sono le 7:14", "NLP_HUMANIZED_TODAY_IS": "sabato 18 novembre 2023", "NLP_ENTITY_PHONE_NUMBER_NONE_MESSAGE": "No number", "NLP_ENTITY_PHONE_NUMBER_MESSAGE": "Grazie per il numero", "BUSINESS_OPEN": "true" }}'
 ```
 
 ```json
-{"score":"1","result":{"NAME_INDICATOR":"true","FIRST_NAME":"Pippo","INTENT_1":"name_understood","INTENT_INTEGRATION_MESSAGE":"mi ha gentilmente comunicato il suo nome, che spero aver capito bene","INTENT_ANSWER":", spero di non aver sbagliato il suo nome, nel caso la prossima volta me lo ridica"},"text":"Extraction of entities worked"}
-```
+{"result":{"HUMANIZED_TODAY":"lunedì 22 gennaio","HUMANIZED_NOW":"ore 9:25","FIRST_NAME":"Pippo","NAME_INDICATOR":"true","INTENT_INTEGRATION_MESSAGE":"Ha richiesto assistenza","INTENT_ANSWER":",","INTENT_1":"assistance_health","ACTION":"","ACTION_INPUT":"\"\"","INTENT_ANSWER_BOOL":"true"},"text":"FIRST_NAME_LONG_TEXT: Name found in long text.  Bayes found no intent.  Embedding extraction worked.  ","score":"1"}```
 
 Non trova nessun nome ma vede che c'è un indicatore:
 

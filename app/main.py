@@ -494,7 +494,7 @@ class NlpRequest(CamelModel):
     extract_time_timerange: int = Field(10, description="When we extract time, the assigned time range (eg 'at five thirty' => (5,30,30) ie 5:30-6:00)")
     produce_calendar_links: bool = Field(True, description="Produce GOOGLE_CALENDAR_LINK, MS365_CALENDAR_LINK, OUTLOOK_CALENDAR_LINK")
     timezone_str: str = Field(description="Time zone.")
-    sector: str = Field(None, description="Sector of the business receiving the call (for INTENT extraction)")
+    sector: str = Field(None, description="Sector of the business receiving the call (for INTENT extraction). If unknown, only intents related to the business are extracted.")
     needed_intents: list = Field(None, description="Alternative to sector. Give directly the needed intents.")
 
 

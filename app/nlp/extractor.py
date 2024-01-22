@@ -141,7 +141,7 @@ class Extractor:
         # From https://github.com/philipperemy/name-dataset
         firstname_file = name_file_prefix + ".all.txt"
         with open(firstname_file) as f:
-            self.first_names_all = set(f.read().split("\n"))
+            self.first_names_all = set([n.lower() for n in f.read().split("\n")])
             self.logger.info(f"Imported {len(self.first_names_all)} global names.")
 
         self.first_names_lang = {}
@@ -209,13 +209,17 @@ class Extractor:
         """
         if len(q.replace(" ", "")) == 0:
             return {"score": "0", "text": "Empty query"}
+        if variables is None or len(variables) == 0:
+            return {"score": "0", "text": "No variables"}
         language = language[:2]
 
         self.humanized_today = humanize_arrow(date=arrow.now(variables.get("TIMEZONE_STR", "local")), language=language, round_to_minutes=0, absolute_datetime=True, field='date')
 
         self.humanized_now = humanize_arrow(date=arrow.now(variables.get("TIMEZONE_STR", "local")), language=language, round_to_minutes=0, absolute_datetime=True, field='time')
 
-        variables.update({"HUMANIZED_TODAY": self.humanized_today, "HUMANIZED_NOW": self.humanized_now})
+        variables.update({"HUMANIZED_TODAY": self.humanized_today,
+                          "HUMANIZED_NOW": self.humanized_now,
+                          "HUMANIZED_TODAY_NOW": self.dictionary.translation_dict("today_now_is", language=language) + self.humanized_today + ", " + self.humanized_now})
         result: Dict[str, str] = {"HUMANIZED_TODAY": self.humanized_today, "HUMANIZED_NOW": self.humanized_now}
         any_success = False
 
@@ -312,9 +316,9 @@ class Extractor:
             else:
                 all_results = []
                 if bayes_extraction['score'] == '1':
-                    all_results.extend(bayes_extraction['result'])
+                    all_results.extend(bayes_extraction['result_list'])
                 if embedding_extraction['score'] == '1':
-                    all_results.extend(embedding_extraction['result'])
+                    all_results.extend(embedding_extraction['result_list'])
 
                 extraction = self.build_extract_intent_output(all_results=all_results,
                                                               variables=variables)
@@ -467,7 +471,7 @@ class Extractor:
                         past_conversation += f"\n Representative: {qa[1]}"
             nlp_oscar_context = variables.get("OSCAR_CONTEXT", "")
 
-        now = self.dictionary.translation_dict("if_useful_use", language=language) + self.dictionary.translation_dict("oscar_today", language=language) + self.humanized_today + ", " + self.humanized_now
+        now = self.dictionary.translation_dict("if_useful_use", language=language) + self.dictionary.translation_dict("today_now_is", language=language) + self.humanized_today + ", " + self.humanized_now
 
         completion_context = produce_completion_context(question=q,
                                                         questions_embeddings=self.oscar_questions_embeddings_dict[business_id],
@@ -1054,7 +1058,7 @@ Produce a JSON structure with all variables."""
                                }
 
                 result_list.append((e['probability'], intent_dict))
-            return {"score": "1", "result": result_list, "text": "Bayes extraction worked. "}
+            return {"score": "1", "result_list": result_list, "text": "Bayes extraction worked. "}
 
     def embedding_intent_extraction(self, q: str,
                                     language: str,
@@ -1122,13 +1126,13 @@ Produce a JSON structure with all variables."""
 
                 if variables.get("BUSINESS_OPEN", "true") == "true":
                     action = e['intent_action_dict'].get(business_id, {}).get('open', {}).get('action', '')
-                    action_input = (e['intent_action_dict']).get(business_id, {}).get('open', {}).get('action_input', '')
+                    action_input = (e['intent_action_dict']).get(business_id, {}).get('open', {}).get('action_input', '[]')
                     if len(action) > 0:
                         answer_first = e['intent_action_dict'].get(business_id, {}).get('open', {}).get('answer', {}).get('first', '')
                         answer_second = e['intent_action_dict'].get(business_id, {}).get('open', {}).get('answer', {}).get('second', '')
                 else:
                     action = e['intent_action_dict'].get(business_id, {}).get('closed', {}).get('action', '')
-                    action_input = e['intent_action_dict'].get(business_id, {}).get('closed', {}).get('action_input', '')
+                    action_input = e['intent_action_dict'].get(business_id, {}).get('closed', {}).get('action_input', '[]')
                     if len(action) > 0:
                         answer_first = e['intent_action_dict'].get(business_id, {}).get('open', {}).get('answer', {}).get('first', '')
                         answer_second = e['intent_action_dict'].get(business_id, {}).get('open', {}).get('answer', {}).get('second', '')
@@ -1143,7 +1147,7 @@ Produce a JSON structure with all variables."""
                                }
 
                 result_list.append((e['dot_product'], intent_dict))
-        return {"score": "1", "result": result_list, "text": "Embedding extraction worked. "}
+        return {"score": "1", "result_list": result_list, "text": "Embedding extraction worked. "}
 
     def build_extract_intent_output(
             self,
@@ -1180,7 +1184,7 @@ Produce a JSON structure with all variables."""
         result["INTENT_ANSWER"] = ""
         result["INTENT_1"] = intent_dict_list[0]["intent_name"]
         result["ACTION"] = intent_dict_list[0]["action"]
-        result["ACTION_INPUT"] = json.dumps(intent_dict_list[0]["action_input"])
+        result["ACTION_INPUT"] = intent_dict_list[0]["action_input"]
         result["INTENT_INTEGRATION_MESSAGE"] += intent_dict_list[0]["integration_first"]
         result["INTENT_ANSWER"] += self.substitute_template_variables(
             intent_dict_list[0]["answer_first"],
@@ -1232,7 +1236,7 @@ Produce a JSON structure with all variables."""
             token2indexes.setdefault(p, []).append(i)
 
         if not use_indicator:
-            names = [w for w in tokens if w in self.first_names_all]
+            names = [w.capitalize() for w in tokens if w.lower() in self.first_names_all]
             if len(names) > 0:
                 return {"FIRST_NAME": names[0].capitalize(), "score": "1"}
             else:
