@@ -1037,13 +1037,13 @@ Produce a JSON structure with all variables."""
 
                 if variables.get("BUSINESS_OPEN", "true") == "true":
                     action = e['intent_action_dict'].get(business_id, {}).get('open', {}).get('action', '')
-                    action_input = (e['intent_action_dict']).get(business_id, {}).get('open', {}).get('action_input', '')
+                    action_input = (e['intent_action_dict']).get(business_id, {}).get('open', {}).get('action_input', list())
                     if len(action) > 0:
                         answer_first = e['intent_action_dict'].get(business_id, {}).get('open', {}).get('answer', {}).get('first')
                         answer_second = e['intent_action_dict'].get(business_id, {}).get('open', {}).get('answer', {}).get('second')
                 else:
                     action = e['intent_action_dict'].get(business_id, {}).get('closed', {}).get('action', '')
-                    action_input = e['intent_action_dict'].get(business_id, {}).get('closed', {}).get('action_input', '')
+                    action_input = e['intent_action_dict'].get(business_id, {}).get('closed', {}).get('action_input', list())
                     if len(action) > 0:
                         answer_first = e['intent_action_dict'].get(business_id, {}).get('open', {}).get('answer', {}).get('first')
                         answer_second = e['intent_action_dict'].get(business_id, {}).get('open', {}).get('answer', {}).get('second')
@@ -1126,13 +1126,13 @@ Produce a JSON structure with all variables."""
 
                 if variables.get("BUSINESS_OPEN", "true") == "true":
                     action = e['intent_action_dict'].get(business_id, {}).get('open', {}).get('action', '')
-                    action_input = (e['intent_action_dict']).get(business_id, {}).get('open', {}).get('action_input', '[]')
+                    action_input = (e['intent_action_dict']).get(business_id, {}).get('open', {}).get('action_input', list())
                     if len(action) > 0:
                         answer_first = e['intent_action_dict'].get(business_id, {}).get('open', {}).get('answer', {}).get('first', '')
                         answer_second = e['intent_action_dict'].get(business_id, {}).get('open', {}).get('answer', {}).get('second', '')
                 else:
                     action = e['intent_action_dict'].get(business_id, {}).get('closed', {}).get('action', '')
-                    action_input = e['intent_action_dict'].get(business_id, {}).get('closed', {}).get('action_input', '[]')
+                    action_input = e['intent_action_dict'].get(business_id, {}).get('closed', {}).get('action_input', list())
                     if len(action) > 0:
                         answer_first = e['intent_action_dict'].get(business_id, {}).get('open', {}).get('answer', {}).get('first', '')
                         answer_second = e['intent_action_dict'].get(business_id, {}).get('open', {}).get('answer', {}).get('second', '')
@@ -1184,7 +1184,7 @@ Produce a JSON structure with all variables."""
         result["INTENT_ANSWER"] = ""
         result["INTENT_1"] = intent_dict_list[0]["intent_name"]
         result["ACTION"] = intent_dict_list[0]["action"]
-        result["ACTION_INPUT"] = intent_dict_list[0]["action_input"]
+        result["ACTION_INPUT"] = json.dumps(intent_dict_list[0]["action_input"])
         result["INTENT_INTEGRATION_MESSAGE"] += intent_dict_list[0]["integration_first"]
         result["INTENT_ANSWER"] += self.substitute_template_variables(
             intent_dict_list[0]["answer_first"],
