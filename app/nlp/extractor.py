@@ -418,7 +418,11 @@ class Extractor:
                 texts.append(extraction.pop("text", "TIME found nothing."))
 
         if result.get("INTENT_ANSWER") is not None:
-            result["INTENT_ANSWER"] = re.sub(',+', ',', re.sub(', +,', ',', re.sub(', +,', ',', re.sub(', +,', ',', result["INTENT_ANSWER"]))))
+            if re.match(r'^[\s,.;\n]*$', result["INTENT_ANSWER"]):
+                result["INTENT_ANSWER"]  = ''
+                result["INTENT_ANSWER_BOOL"]  = "false"
+            else:
+                result["INTENT_ANSWER"] = re.sub(',+', ',', re.sub(', +,', ',', re.sub(', +,', ',', re.sub(', +,', ',', result["INTENT_ANSWER"]))))
         if any_success:
             score = "1"
         else:
