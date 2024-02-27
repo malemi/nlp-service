@@ -1240,7 +1240,7 @@ Produce a JSON structure with all variables."""
             token2indexes.setdefault(p, []).append(i)
 
         if not use_indicator:
-            names = [w.capitalize() for w in tokens if w.lower() in self.first_names_all]
+            names = [w.capitalize() for w in tokens if w.lower() in self.first_names_lang[language]]
             if len(names) > 0:
                 return {"FIRST_NAME": names[0].capitalize(), "score": "1"}
             else:
