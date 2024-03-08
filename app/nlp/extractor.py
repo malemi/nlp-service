@@ -741,7 +741,7 @@ Produce a JSON structure with all variables."""
             for sentence in intent_sentences[intent]:
                 # print(f"intent {intent}, sentence '{sentence}'")
                 total_sentences += 1
-                # if sentence.lower() == '%cercavo nnn':
+                # if sentence.lower() == '%voglio parlare con mario':
                 #     print(f"intent {intent}, sentence '{sentence}'")
                 n_ngrams, cardinality_dict = self.extract_ngrams(q=sentence,
                                                                  language=language,
@@ -785,6 +785,9 @@ Produce a JSON structure with all variables."""
                     # self.logger.debug(f"{ngram} has count {ngram_count.get(ngram)} => P = 0.")
                     continue
                 else:
+                    if ngram_intent_count[ngram][intent] > 0 and ngram[0] == '%':
+                        probability.setdefault(ngram, {})[intent] = 1
+                        continue
                     p_ngram_i = ngram_intent_count[ngram][intent] / len(intent_sentences[intent])
                     p_ngram = ngram_count[ngram] / total_sentences
                     computed_prob = p_ngram_i * p_i / p_ngram
@@ -854,6 +857,9 @@ Produce a JSON structure with all variables."""
             # if self.ngram_tuple_intent.get(language, {}).get(tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))) == intent:
             #     self.logger.debug(f"{tuple('_'.join(n_ngrams[max(n_ngrams.keys())]).split('_'))} has identity in {intent}, boosting by 0.9")
             #     pl.append(0.9)
+            if 1 in pl:
+                probabilities[intent] = 1.0
+                break
             if not self.bayes_pattern_matching:
                 probabilities[intent] = 1.0 - Extractor.complementary_conjunction(pl)
             else:
@@ -884,8 +890,9 @@ Produce a JSON structure with all variables."""
 
         Short sentences:
         training is True:
-        "%pronto" produces  ['%pronto']
-        "%buongiorno a lei" produces ["%buongiorno a lei"]
+        "%pronto" =>  ['%pronto']
+        "%buongiorno a lei" => ["%buongiorno a lei"]
+        "call us back" => {1: ['call'], 2: ['call_us', 'call_back'], 3: ['%call_us_back', 'call_us_back']}
         training is False:
         "non sono pronto" produces [non_sono sono_pronto %non sono pronto]
 
@@ -919,20 +926,13 @@ Produce a JSON structure with all variables."""
 
         if training and q[0] == '%':
             # If a training sentence begins with %, take just the sentence
-            s = '_'.join(tokens).strip()
-            orig_s = '_'.join(orig_tokens).strip()
-
-            ngrams.append(s)
-            if s != orig_s:
-                ngrams.append(orig_s)
+            # *without the substitution* otherwise "%I want to talk to mario" becomes
+            # "%I want to talk to Nnn" and "%I want to talk to pippo" has a perfect match
+            ngrams.append('_'.join(orig_tokens).strip())
         else:
-            # Otherwise both the sentence and all ngrams
+            # Otherwise the original sentence and all ngrams
             s = '%' + '_'.join(tokens).strip()
-            orig_s = '%' + '_'.join(orig_tokens).strip()
-
-            ngrams.append(s)
-            if s != orig_s:
-                ngrams.append(orig_s)
+            ngrams.append('%' + '_'.join(orig_tokens).strip())
 
             for i, (orig_t, t) in enumerate(both_tokens):
                 #n_ngrams.setdefault(t.count('_') + 1, []).append(t)
