@@ -1929,7 +1929,7 @@ Produce a JSON structure with all variables."""
                 time_range = self.exact_time_timerange
         elif len(numbers) == 3:
             self.logger.debug(f"Extractor.extract_hours_minutes: >=3 ({len(numbers)}) numbers after separator.")
-            # "at two thirty seven => 37"
+            # "at two thirty-seven => 37"
             self.logger.debug(f"NUMBERS {numbers},  {token2index}")
             if (token2index[str(numbers[1])] + 1 == token2index[str(numbers[2])] and
                     numbers[1] % 10 == 0 and 0 < numbers[2] < 10 and
@@ -1937,7 +1937,7 @@ Produce a JSON structure with all variables."""
                 minute = numbers[1] + numbers[2]
                 hour = numbers[0]
                 time_range = self.exact_time_timerange
-            # "at twenty two thirty
+            # "at twenty-two thirty
             elif (token2index[str(numbers[0])] + 1 == token2index[str(numbers[1])] and
                   numbers[0] % 10 == 0 and 0 < numbers[1] < 10 and
                   20 < numbers[0] + numbers[1] < 25):
@@ -2006,7 +2006,8 @@ Produce a JSON structure with all variables."""
                 if 0 <= hour < int(day[0]):
                     self.logger.debug(f"Extractor.extract_hours_minutes: Converting {hour} AM to PM")
                     hour = hour + 12
-                if arrow.get(dateparser.parse(f"{hour:02d}:{minute:02d}{am_pm}")) < arrow.now():
+                # the user says today at 10, and now it's 11. Clearly it must be 22
+                if extracted_day.replace(hour=hour, minute=minute) < arrow.now() and extracted_day.date() == arrow.now(extracted_day.tzinfo).date():
                     am_pm = 'PM'
             else:
                 if 13 <= hour <= 24 and am_pm == 'PM':

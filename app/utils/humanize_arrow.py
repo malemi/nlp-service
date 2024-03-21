@@ -52,7 +52,7 @@ def humanize_arrow(date: arrow.arrow.Arrow,
         elif date.datetime.date() - arrow.now().datetime.date() == datetime.timedelta(days=1) and not absolute_datetime:
             day = "domani"
         else:
-            day = f"{date.format('dddd', locale=language)} {date.day} {date.format('MMMM', locale=language)}"
+            day = f"{date.format('dddd', locale=language)} {date.day} {date.format('MMMM', locale=language)} {date.format('YYYY')}"
         if field is None:
             return f"{day} alle {at_hour}{and_min}"
         elif field == "time":
@@ -76,7 +76,7 @@ def humanize_arrow(date: arrow.arrow.Arrow,
         elif date.datetime.date() - arrow.now().datetime.date() == datetime.timedelta(days=1) and not absolute_datetime:
             day = " tomorrow "
         else:
-            day = f"{date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)}"
+            day = f"{date.format('dddd', locale=language)}, {date.format('MMMM', locale=language)} {date.day}  {date.format('YYYY')}"
         if field is None:
             return f" {day} at {date.hour}{and_min}"
         elif field == "time":
@@ -97,7 +97,7 @@ def humanize_arrow(date: arrow.arrow.Arrow,
         elif date.datetime.date() - arrow.now().datetime.date() == datetime.timedelta(days=1) and not absolute_datetime:
             day = "demain"
         else:
-            day = f"{date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)}"
+            day = f"{date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)} {date.format('YYYY')}"
         if field is None:
             return f"{day} à {date.hour} heur {and_min}"
         elif field == "time":
@@ -125,7 +125,7 @@ def humanize_arrow(date: arrow.arrow.Arrow,
         elif date.datetime.date() - arrow.now().datetime.date() == datetime.timedelta(days=1) and not absolute_datetime:
             day = "mañana"
         else:
-            day = f"{date.format('dddd', locale=language)} {date.day} {date.format('MMMM', locale=language)}"
+            day = f"{date.format('dddd', locale=language)} {date.day} {date.format('MMMM', locale=language)} {date.format('YYYY')}"
         if field is None:
             return f"{day} a las {at_hour}{and_min}"
         elif field == "time":
@@ -149,7 +149,7 @@ def humanize_arrow(date: arrow.arrow.Arrow,
     elif date.datetime.date() - arrow.now().datetime.date() == datetime.timedelta(days=1) and not absolute_datetime:
         day = " morgen "
     else:
-        day = f"{date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)}"
+        day = f"{date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)} {date.format('YYYY')}"
     if field is None:
         return f" {day} um {date.hour}{and_min}"
     elif field == "time":
@@ -172,7 +172,7 @@ def humanize_arrow(date: arrow.arrow.Arrow,
     elif date.datetime.date() - arrow.now().datetime.date() == datetime.timedelta(days=1) and not absolute_datetime:
         day = " amanhã "
     else:
-        day = f"{date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)}"
+        day = f"{date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)} {date.format('YYYY')}"
     if field is None:
         return f" {day} às {date.hour}{and_min}"
     elif field == "time":
@@ -181,11 +181,11 @@ def humanize_arrow(date: arrow.arrow.Arrow,
         return day
     else:
         if field is None:
-            return f"{date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)} {date.format('HH:mm')}"
+            return f"{date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)}  {date.format('YYYY')} {date.format('HH:mm')}"
         elif field == "time":
             return f"{date.format('HH:mm')}"
         elif field == "date":
-            return f"{date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)}"
+            return f"{date.format('dddd', locale=language)}  {date.day} {date.format('MMMM', locale=language)} {date.format('YYYY')}"
 
 
 def relativize_date(date: arrow.arrow.Arrow,
