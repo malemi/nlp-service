@@ -2007,8 +2007,9 @@ Produce a JSON structure with all variables."""
                     self.logger.debug(f"Extractor.extract_hours_minutes: Converting {hour} AM to PM")
                     hour = hour + 12
                 # the user says today at 10, and now it's 11. Clearly it must be 22
-                if extracted_day.replace(hour=hour, minute=minute) < arrow.now() and extracted_day.date() == arrow.now(extracted_day.tzinfo).date():
-                    am_pm = 'PM'
+                if extracted_day is not None:
+                    if extracted_day.replace(hour=hour, minute=minute) < arrow.now() and extracted_day.date() == arrow.now(extracted_day.tzinfo).date():
+                        am_pm = 'PM'
             else:
                 if 13 <= hour <= 24 and am_pm == 'PM':
                     am_pm = ''
