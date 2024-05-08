@@ -110,7 +110,8 @@ class Extractor:
                                   "PEOPLE_NUMBER",
                                   "PHONE_NUMBER",
                                   "INTENT",
-                                  "SMART_INTENT"}
+                                  "SMART_INTENT",
+                                  "NONE"}
 
         self.phone_types = {PhoneNumberType.MOBILE: "mobile", PhoneNumberType.FIXED_LINE: "fixed_line",
                             PhoneNumberType.PERSONAL_NUMBER: "personal_number", PhoneNumberType.PAGER: "pager",
@@ -213,14 +214,26 @@ class Extractor:
             return {"score": "0", "text": "No variables"}
         language = language[:2]
 
-        self.humanized_today = humanize_arrow(date=arrow.now(variables.get("TIMEZONE_STR", "local")), language=language, round_to_minutes=0, absolute_datetime=True, field='date')
+        today = arrow.now(variables.get("TIMEZONE_STR", "local"))
+        self.humanized_today = f"{today.format('dddd', locale=language)} {today.day} {today.format('MMMM', locale=language)} {today.format('YYYY')}"  # humanize_arrow(date=arrow.now(variables.get("TIMEZONE_STR", "local")), language=language, round_to_minutes=0, absolute_datetime=True, field='date')
 
-        self.humanized_now = humanize_arrow(date=arrow.now(variables.get("TIMEZONE_STR", "local")), language=language, round_to_minutes=0, absolute_datetime=True, field='time')
+        self.humanized_now = f"{today.hour}:{today.minute:02d}"  # humanize_arrow(date=arrow.now(variables.get("TIMEZONE_STR", "local")), language=language, round_to_minutes=0, absolute_datetime=True, field='time')
+
+        self.today_day_of_week = today.format('dddd', locale='it')
+
+        self.tomorrow_day_of_week = (arrow.arrow.timedelta(minutes=60*24) + arrow.now(variables.get("TIMEZONE_STR", "local"))).format('dddd', locale='it')
 
         variables.update({"HUMANIZED_TODAY": self.humanized_today,
                           "HUMANIZED_NOW": self.humanized_now,
+                          "HUMANIZED_DAY_OF_WEEK": self.today_day_of_week,
+                          "HUMANIZED_TOMORROW_DAY_OF_WEEK": self.tomorrow_day_of_week,
                           "HUMANIZED_TODAY_NOW": self.dictionary.translation_dict("today_now_is", language=language) + self.humanized_today + ", " + self.humanized_now})
-        result: Dict[str, str] = {"HUMANIZED_TODAY": self.humanized_today, "HUMANIZED_NOW": self.humanized_now}
+
+        result: Dict[str, str] = {"HUMANIZED_TODAY": self.humanized_today,
+                                  "HUMANIZED_NOW": self.humanized_now,
+                                  "HUMANIZED_DAY_OF_WEEK": self.today_day_of_week,
+                                  "HUMANIZED_TOMORROW_DAY_OF_WEEK": self.tomorrow_day_of_week
+                                  }
         any_success = False
 
         self.cleaned_q = q
@@ -245,6 +258,9 @@ class Extractor:
             return {"score": "0", "text": f"Dont know how to extract entity {entity_types}", "result": result}
 
         texts = []
+        if "NONE" in entities_analyze:
+            texts.append("Humanized variables produced. ")
+            any_success = True
         if "OSCAR" in entities_analyze:
             extraction = self.extract_oscar(q=q,
                                             language=language,
