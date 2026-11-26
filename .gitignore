@@ -85,3 +85,6 @@ dmypy.json
 
 # Cython debug symbols
 cython_debug/~
+
+# Runtime documentation session records
+docs/sessions/
